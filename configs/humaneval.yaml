@@ -1,0 +1,48 @@
+backend: gemini
+model: gemini-3.5-flash-lite
+agents: 4
+rounds: 2
+topology: fully_connected
+seed: 42
+max_output_tokens: 2048
+temperature: null
+timeout: 60
+max_retries: 0
+gemini_free_tier_confirmed: false
+gemini_rate_limits:
+  rpm: null
+  tpm: null
+  rpd: null
+gemini_thinking_budget: null
+gemini_thinking_level: minimal
+allow_self_loops: false
+sparse_edges:
+- - 0
+  - 1
+- - 1
+  - 2
+- - 2
+  - 3
+heuristic_threshold: 0.35
+heuristic_disagreement_weight: 0.6
+heuristic_consensus_weight: 0.2
+heuristic_novelty_weight: 0.2
+mlp_threshold: 0.5
+top_k: null
+mlp_checkpoint: null
+benchmark: humaneval
+split: validation
+limit: null
+output: results/humaneval_validation.jsonl
+prepared_data: data/prepared/humaneval_v1
+selection_seed: 42
+evaluator:
+  context: colima-humaneval
+  image: sha256:12b31c9bc18c50e4e97de29cbd34c4f085e3de6f92d7fdfed7595e34f677e30e
+  timeout: 3.0
+  outer_timeout: 30.0
+  memory_mb: 512
+  cpus: 1
+  pids_limit: 64
+  tmp_mb: 64
+  output_limit: 65536

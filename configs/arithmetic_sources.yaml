@@ -1,0 +1,30 @@
+schema_version: 1
+sources:
+  multi_arith:
+    repository: ChilleD/MultiArith
+    configuration: default
+    revision: 144d44c3fb87c0b9097ac9593c789e716a282e3e
+    formatting_version: 1
+    files:
+      train:
+        path: train.json
+        count: 420
+        sha256: 36a88b1587623e6b8acfdd365722afd7bc2889b56d57a5b3db3ed50b4751fdca
+      test:
+        path: test.json
+        count: 180
+        sha256: c3a154a48f87e7c38b41f2ad9d878f4b274c843efdabb4ebc0b9958d61f5887c
+  svamp:
+    repository: ChilleD/SVAMP
+    configuration: default
+    revision: 5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef
+    formatting_version: 1
+    files:
+      train:
+        path: train.json
+        count: 700
+        sha256: bb3b4cd2957f07643bbf9f8f8f5faba3bfb47fcb1d9034655b03060a76675e2b
+      test:
+        path: test.json
+        count: 300
+        sha256: 9b5590fce66ea78ecfc7d0fc4a91fb801ffe289340269f8d9d28b21acad04ae6

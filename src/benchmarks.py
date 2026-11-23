@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import re
+from pathlib import Path
 from typing import Protocol
 import numpy as np
 from .evaluation import exact_match, option_exact_match
@@ -124,3 +125,108 @@ def partition_indices(size: int, split: str, seed: int, fraction: float) -> list
     if split == 'test':
         return ids
     raise ValueError('Unknown split.')
+
+
+class _PreparedNumericBenchmark:
+    """Published train/test membership with frozen project validation membership."""
+    answer_format = 'numeric'
+    name: str
+
+    def __init__(self, prepared_data: str | Path):
+        self.prepared_data = Path(prepared_data)
+
+    def load(self, split: str, limit: int = 40, seed: int = 42) -> list[BenchmarkItem]:
+        from .arithmetic_data import prepared_items
+        if type(limit) is not int or limit < 1:
+            raise ValueError('Use a positive integer limit; load_all selects a full partition.')
+        return prepared_items(self.prepared_data, self.name, split, limit, seed)
+
+    def load_all(self, split: str, seed: int = 42) -> list[BenchmarkItem]:
+        from .arithmetic_data import prepared_items
+        return prepared_items(self.prepared_data, self.name, split, None, seed)
+
+    @staticmethod
+    def evaluate(prediction: str | None, reference: str) -> bool:
+        return exact_match(prediction, reference)
+
+
+class MultiArith(_PreparedNumericBenchmark):
+    name = 'multi_arith'
+
+
+class SVAMP(_PreparedNumericBenchmark):
+    name = 'svamp'
+
+
+class MMLU:
+    answer_format = 'option'
+    option_labels = 'ABCD'
+
+    def __init__(self, prepared_data: str | Path):
+        self.prepared_data = Path(prepared_data)
+
+    def load(self, split: str, limit: int, seed: int = 42) -> list[BenchmarkItem]:
+        from .mmlu_data import prepared_items
+        if type(limit) is not int or limit < 1:
+            raise ValueError('Use a positive limit or load_all for the complete MMLU partition.')
+        return prepared_items(self.prepared_data, 'mmlu', split, limit, seed)
+
+    def load_all(self, split: str, seed: int = 42) -> list[BenchmarkItem]:
+        from .mmlu_data import prepared_items
+        return prepared_items(self.prepared_data, 'mmlu', split, None, seed)
+
+    @staticmethod
+    def evaluate(prediction: str | None, reference: str) -> bool:
+        return option_exact_match(prediction, reference, option_labels='ABCD')
+
+
+class HumanEval:
+    answer_format = 'code'
+
+    def __init__(self, prepared_data: str | Path, evaluator=None):
+        self.prepared_data, self.evaluator = Path(prepared_data), evaluator
+
+    def load(self, split: str, limit: int, seed: int = 42) -> list[BenchmarkItem]:
+        from .humaneval_data import prepared_items
+        if type(limit) is not int or limit < 1:
+            raise ValueError('Use a positive limit or load_all for HumanEval.')
+        return prepared_items(self.prepared_data, 'humaneval', split, limit, seed)
+
+    def load_all(self, split: str, seed: int = 42) -> list[BenchmarkItem]:
+        from .humaneval_data import prepared_items
+        return prepared_items(self.prepared_data, 'humaneval', split, None, seed)
+
+    def evaluate(self, prediction: str | None, reference: str) -> bool:
+        if self.evaluator is None:
+            raise RuntimeError('HumanEval scoring requires an explicit isolated evaluator; use evaluate_humaneval.')
+        from .humaneval_data import evaluator_tasks
+        for split in ('train', 'validation', 'test'):
+            tasks = evaluator_tasks(self.prepared_data, split)
+            if reference in tasks:
+                result = self.evaluator.evaluate(tasks[reference], prediction)
+                if result['passed'] is None:
+                    raise RuntimeError('HumanEval evaluator infrastructure failure; correctness unknown.')
+                return result['passed']
+        raise ValueError('Unknown HumanEval task reference.')
+
+
+def make_benchmark(config: dict) -> Benchmark:
+    """Shared adapter selection; demo uses the existing numerical evaluator."""
+    name = config['benchmark']
+    if name == 'humaneval':
+        if not config.get('prepared_data'):
+            raise ValueError('Set prepared_data; run experiments.prepare_humaneval prepare first.')
+        return HumanEval(config['prepared_data'])
+    if name == 'mmlu':
+        if not config.get('prepared_data'):
+            raise ValueError('Set prepared_data; run experiments.prepare_mmlu prepare first.')
+        return MMLU(config['prepared_data'])
+    if name in {'multi_arith', 'svamp'}:
+        if not config.get('prepared_data'):
+            raise ValueError('Set prepared_data; run experiments.prepare_arithmetic prepare first.')
+        return (MultiArith if name == 'multi_arith' else SVAMP)(config['prepared_data'])
+    if name == 'aqua_rat':
+        return AQUARAT(config.get('aqua_revision', AQUARAT.DEFAULT_REVISION), config.get('difficulty_selection'))
+    if name in {'gsm8k', 'demo'}:
+        return GSM8K(config['validation_fraction'], config['dataset_revision'], config.get('difficulty_selection'))
+    raise ValueError(f'Unknown benchmark: {name}')

@@ -1,0 +1,80 @@
+schema_version: 1
+repository: cais/mmlu
+configuration: all
+revision: c30699e8356da336a370243923dbaf21066bb9fe
+formatting_version: 1
+subjects:
+- abstract_algebra
+- anatomy
+- astronomy
+- business_ethics
+- clinical_knowledge
+- college_biology
+- college_chemistry
+- college_computer_science
+- college_mathematics
+- college_medicine
+- college_physics
+- computer_security
+- conceptual_physics
+- econometrics
+- electrical_engineering
+- elementary_mathematics
+- formal_logic
+- global_facts
+- high_school_biology
+- high_school_chemistry
+- high_school_computer_science
+- high_school_european_history
+- high_school_geography
+- high_school_government_and_politics
+- high_school_macroeconomics
+- high_school_mathematics
+- high_school_microeconomics
+- high_school_physics
+- high_school_psychology
+- high_school_statistics
+- high_school_us_history
+- high_school_world_history
+- human_aging
+- human_sexuality
+- international_law
+- jurisprudence
+- logical_fallacies
+- machine_learning
+- management
+- marketing
+- medical_genetics
+- miscellaneous
+- moral_disputes
+- moral_scenarios
+- nutrition
+- philosophy
+- prehistory
+- professional_accounting
+- professional_law
+- professional_medicine
+- professional_psychology
+- public_relations
+- security_studies
+- sociology
+- us_foreign_policy
+- virology
+- world_religions
+files:
+  auxiliary_train:
+    path: all/auxiliary_train-00000-of-00001.parquet
+    count: 99842
+    sha256: 5126bb35f06c8ab7ac54be3c60ab02cf33adf8b93a79dcfeb071f53cac74efde
+  dev:
+    path: all/dev-00000-of-00001.parquet
+    count: 285
+    sha256: 2b19bde1ed8ca6b482fb283abc90e8e0d9d228947029c0b91795d64b28b3bc3f
+  validation:
+    path: all/validation-00000-of-00001.parquet
+    count: 1531
+    sha256: 66cdf0b090ccb657d18d13cd81e31fdc55c3467da9642ffb178653268a97c8ef
+  test:
+    path: all/test-00000-of-00001.parquet
+    count: 14042
+    sha256: 74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7

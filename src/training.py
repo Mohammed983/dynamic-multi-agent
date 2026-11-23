@@ -24,12 +24,15 @@ class EdgeTrainingExample:
     without_run_id: str
     with_run_id: str
     feature_version: int = FEATURE_VERSION
+    feature_semantics: str = 'answer_agreement_v1'
 
 
 def _validate_example(example: EdgeTrainingExample) -> None:
     """Check offline records before any rollout, persistence, or optimization."""
     if example.split not in {'train', 'validation'}:
         raise ValueError('Test examples cannot enter offline label collection or training.')
+    if example.feature_semantics not in {'answer_agreement_v1', 'python_ast_v1'}:
+        raise ValueError('Unsupported feature semantics.')
     values = np.asarray(example.features, dtype=np.float64)
     if (values.shape != (len(FEATURE_NAMES),) or not np.isfinite(values).all()
             or np.any(np.abs(values) > np.finfo(np.float32).max)
@@ -56,14 +59,16 @@ def collect_paired_example(*, item_id: str, split: str, edge: tuple[int, int],
                            features: tuple[float, ...], context_edges: tuple[tuple[int, int], ...],
                            rollout: Callable[[tuple[tuple[int, int], ...]], bool],
                            replicate: int, experiment_id: str, snapshot_id: str,
-                           without_run_id: str, with_run_id: str) -> EdgeTrainingExample:
+                           without_run_id: str, with_run_id: str,
+                           feature_semantics: str = 'answer_agreement_v1') -> EdgeTrainingExample:
     """Rollout closure restores one frozen snapshot and evaluates against offline truth.
 
     Callback runs the agreed horizon and returns correctness. The caller must save
     rollout traces under the provided run IDs. Never connect this to test examples.
     """
     draft = EdgeTrainingExample(item_id, split, edge, features, 0., context_edges, replicate,
-                                experiment_id, snapshot_id, without_run_id, with_run_id)
+                                experiment_id, snapshot_id, without_run_id, with_run_id,
+                                feature_semantics=feature_semantics)
     _validate_example(draft)
     context = tuple(tuple(pair) for pair in context_edges)
     candidate = tuple(edge)
@@ -78,7 +83,7 @@ def collect_paired_example(*, item_id: str, split: str, edge: tuple[int, int],
     with_edge = checked_rollout(tuple(sorted((*context, candidate))))
     return EdgeTrainingExample(item_id, split, candidate, tuple(features), float(with_edge) - float(without),
                                context, replicate, experiment_id, snapshot_id,
-                               without_run_id, with_run_id)
+                               without_run_id, with_run_id, feature_semantics=feature_semantics)
 
 
 def append_example(path: str | Path, example: EdgeTrainingExample) -> None:
@@ -100,6 +105,8 @@ def train_controller(examples: list[EdgeTrainingExample], hidden_dims: tuple[int
         raise ValueError('Positive epochs and learning rate required.')
     for e in examples:
         _validate_example(e)
+    if len({e.feature_semantics for e in examples}) > 1:
+        raise ValueError('Do not mix structural-code and answer-agreement training examples.')
     train = [e for e in examples if e.split == 'train']
     validation = [e for e in examples if e.split == 'validation']
     if not train or not validation:
@@ -140,6 +147,7 @@ def train_controller(examples: list[EdgeTrainingExample], hidden_dims: tuple[int
     report = {'validated': True, 'seed': seed, 'epochs': epochs, 'best_epoch': best_epoch,
               'validation_bce': best_loss, 'train_samples': len(train),
               'validation_samples': len(validation), 'target': 'positive_paired_utility',
+              'feature_semantics': examples[0].feature_semantics,
               'train_item_ids': sorted({e.item_id for e in train}),
               'validation_item_ids': sorted({e.item_id for e in validation})}
     return MLPController(model, provenance=report), report

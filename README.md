@@ -14,7 +14,7 @@ A sparse graph reduces communication, but a fixed graph may omit a useful correc
 
 **Round 1 is independent reasoning.** Before each subsequent round, the system selects a graph and delivers messages from the completed previous round. An edge `A → B` means B receives A's previous response. Each agent also retains its own preceding response.
 
-Inference currently executes sequentially, while completed-round snapshots enforce synchronized communication: an agent cannot see a neighbor's current-round answer. Graph updates affect the following reasoning round. The final responses are aggregated and then evaluated against benchmark references.
+Inference currently executes sequentially, while completed-round snapshots enforce synchronized communication: an agent cannot see a neighbor's current-round answer. Graph updates affect the following reasoning round. Numerical and multiple-choice responses are voted; HumanEval uses one final synthesis call and separate isolated functional evaluation.
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
     G --> M["Route previous-round neighbor messages"]
     M --> R["Agents revise their own solutions"]
     R --> S
-    S -->|Final round| V["Deterministic answer vote"]
+    S -->|Final round| V["Answer vote or code synthesis"]
     V --> E["Benchmark-specific evaluation and logging"]
     T["Reference answer: evaluation only"] --> E
 ```
@@ -61,14 +61,14 @@ Answer support is a consensus-based confidence **proxy**, not calibrated model c
 | Modular LLM backend | Provider-neutral interface with the official Google Gen AI adapter and an offline mock; Gemini used in the recorded experiments |
 | Offline mock backend | Deterministic apple-problem fixture for routing tests; not a benchmark reasoning model |
 | Configurable agent roles | Step-by-step solver, alternative solver, critical reasoner and independent verifier; opt-in, with fixed role order |
-| GSM8K and AQUA-RAT | Dataset loading, provenance, split separation and benchmark-specific evaluation |
+| GSM8K, AQUA-RAT, Multi-Arith, SVAMP, MMLU and HumanEval | Dataset loading, provenance, split separation and benchmark-specific evaluation; frozen arithmetic/MMLU/HumanEval preparation |
 | Reproducible experiment artifacts | JSONL traces, frozen question manifests, configuration/source hashes and package-version records in dedicated runners |
 | Usage and failure accounting | Provider-reported tokens, request latency, graph/message traces and durable failure journals in dedicated pilot/diagnostic runners |
 | MLP and offline training code | Configurable ReLU MLP, checkpointing, paired-label interface and supervised fitting; genuine training data and research validation remain future work |
 
 GSM8K uses numerical exact match. AQUA-RAT uses five-choice option labels; v2 requires a final line such as `Final answer: B`. Voting selects the most frequent parsed answer (plurality): numeric ties choose the smallest numerical value, while option ties choose alphabetically. Missing or invalid answers abstain. References never determine the winning agent.
 
-GSM8K training/validation partitions are formed before subset selection. AQUA-RAT retains its native train/validation/test partitions. The harder-question diagnostic freezes a question-text-only complexity selection; it does not select items based on which topology performs better. This proxy is not a validated measure of difficulty. MMLU, Multi-Arith, SVAMP and HumanEval evaluation are not implemented.
+GSM8K training/validation partitions are formed before subset selection. AQUA-RAT retains its native train/validation/test partitions. Multi-Arith and SVAMP preserve pinned published test membership and derive validation from eligible training data, with an explicit overlap-exclusion audit. MMLU uses auxiliary training, published validation/test, and a separate reserved dev pool, with audited development exclusions and A-D answers. The harder-question diagnostic freezes a question-text-only complexity selection; it does not select items based on which topology performs better. This proxy is not a validated measure of difficulty. HumanEval uses a frozen custom 82/32/50 task split and isolated functional tests after generation; its code features use an explicitly labeled AST proxy.
 
 ## Preliminary experimental results
 
@@ -190,6 +190,264 @@ The analyzer recomputes choices and votes from returned text, reconciles call jo
 
 The full audit additionally requires three local-only files: `independent_diagnostic_aqua_v2_calls.jsonl`, `independent_diagnostic_aqua_v2_plan.json` and `independent_diagnostic_aqua_v2_state.json`, at their original paths in `results/`. These contain internal request/provenance metadata and are intentionally ignored by Git. The command therefore needs the preserved local artifact set; a public checkout alone is insufficient for full journal reconciliation. Public reports, summary metrics, original outcomes and frozen question/reference files remain available separately. No API request is made to recover missing artifacts.
 
+### Multi-Arith and SVAMP preparation
+
+The `multi_arith` and `svamp` adapters use pinned **ChilleD published releases**,
+matching the dataset sources identified by Guided Topology Diffusion. These are
+release-specific partitions, not a claim that every distribution uses these splits:
+
+- Multi-Arith: 420 published training records and **180 unchanged test records**.
+- SVAMP: 700 published training records and **300 unchanged test records**.
+
+Source revisions, file checksums and expected counts are tracked in
+[`configs/arithmetic_sources.yaml`](configs/arithmetic_sources.yaml). Multi-Arith
+maps `question` / `final_ans`; SVAMP combines `Body` and `Question` and scores
+`Answer`. Equations, answers and type labels never enter runtime question artifacts.
+Both adapters reuse the existing numeric prompts, exact-match evaluator and vote.
+
+Preparation derives validation from 20% of **eligible published training records**,
+using partition seed 42. Exact normalized duplicate question groups remain together.
+The published Multi-Arith training/test releases share six normalized question texts;
+matching training records are excluded and individually reported, while every test
+record is preserved. Remaining duplicate records are retained and reported. SVAMP
+has no normalized training/test overlap in the pinned release. The generated
+`splits.json` records actual counts, exclusions and cross-benchmark overlaps.
+Normalization detects exact text duplicates after NFKC, case folding and whitespace
+collapsing; it does not establish freedom from paraphrase/template contamination.
+
+Partition membership and subset ordering are separate: changing `--selection-seed`,
+the run seed, topology or subset limit never changes training/validation membership.
+Use a fixed preparation for the entire study. Cross-benchmark overlap must also be
+considered before a future pooled-controller or transfer experiment.
+
+Run the following from the repository root (use `.venv/bin/python` on macOS/Linux
+or the activated environment's `python`). Only `fetch` downloads public data;
+the other commands are offline and do not access credentials or LLM providers:
+
+```sh
+python -m experiments.prepare_arithmetic fetch
+python -m experiments.prepare_arithmetic prepare --output data/prepared/arithmetic_v1
+python -m experiments.prepare_arithmetic check --prepared-data data/prepared/arithmetic_v1
+
+# Freeze an initial 40-question training cohort; this is not paired-label collection.
+python -m experiments.prepare_arithmetic plan --prepared-data data/prepared/arithmetic_v1 --config configs/multi_arith.yaml --split train --limit 40 --output results/multi_arith_train_plan.json
+
+# Freeze complete validation/test cohorts; no inference is performed.
+python -m experiments.prepare_arithmetic plan --prepared-data data/prepared/arithmetic_v1 --config configs/svamp.yaml --split validation --all --output results/svamp_validation_plan.json
+python -m experiments.prepare_arithmetic plan --prepared-data data/prepared/arithmetic_v1 --config configs/multi_arith.yaml --split test --all --output results/multi_arith_test_plan.json
+python -m experiments.prepare_arithmetic check --plan results/multi_arith_test_plan.json
+```
+
+Preparation writes question/reference JSONL for all three partitions of both
+benchmarks, a split manifest, and a completion manifest with hashes. It refuses
+existing output directories. Checking requires the retained pinned raw cache and
+source lock and reconciles records with those sources, not just stored hashes.
+Keep the complete preparation together; paths are local absolute paths. To move
+the study to another machine, fetch the same lock and regenerate preparation and
+plans there, then compare membership. No raw datasets or private run artifacts
+are newly published by these commands.
+
+Experiment plans freeze cohort order, model/settings, roles, source code and package
+versions. They default to `empty`, `ring`, and `fully_connected`. They report
+`questions × agents × rounds × topologies` generation requests and aggregate output
+caps, excluding metadata/recovery calls. They do not verify current model access,
+quota or billing and do not authorize inference. A training budget of 40 questions
+is only a starting point; nested subsets support later training-size studies.
+
+After separately verifying current access and configuring the existing Gemini
+generation gates, a prepared plan can be consumed by the baseline runner:
+
+```sh
+python -m experiments.run_baseline --prepared-plan results/multi_arith_test_plan.json --topology ring --output results/multi_arith_test_ring.jsonl
+```
+
+The runner rejects changed data/settings, requires a topology listed in the plan
+and a fresh result path, and records the plan/cohort/preparation hashes. It does
+not provide generalized full-run recovery; a failure may leave an empty or partial
+output which must not be appended/replayed automatically. The example configs
+deliberately leave free-tier confirmation false and quotas unset. Make a new plan
+after changing experiment settings. Existing historical approval/recovery scripts
+remain specific to their archived pilots.
+
+For direct nonprepared-plan selection, both new adapters also support
+`--prepared-data data/prepared/arithmetic_v1 --benchmark multi_arith --split validation
+--all`; `--all` is mutually exclusive with an explicit `--limit`. Use frozen
+experiment plans for reported comparisons. Keep test results out of checkpoint,
+threshold and feature selection. Controller training and real baseline runs are
+separate milestones.
+
+### MMLU preparation and subject reporting
+
+MMLU uses the pinned `cais/mmlu` `all` release recorded in
+[`configs/mmlu_sources.yaml`](configs/mmlu_sources.yaml). Its designated source
+roles are retained: `auxiliary_train` becomes project `train`, published validation
+supports model selection, and published test is final evaluation. Dev remains a
+separate reserved pool for potential demonstrations. **No few-shot demonstrations
+are inserted into prompts, and no training budget is chosen.** Planning defaults
+to the complete eligible partition; only an explicit `--limit` requests a subset.
+
+The pinned source contains 99,842 auxiliary training, 285 dev, 1,531 validation,
+and 14,042 test records. An indexed audit groups normalized stems and choice-text
+sets, independent of option ordering and reference labels. Test takes precedence
+over validation, then reserved dev, then training. In this release, 28 validation
+and six dev records duplicate higher-priority tasks. Effective counts are:
+
+- **Training: 99,842**, all from auxiliary training. Subjects are unavailable and
+  are explicitly recorded as null; these are questions from other multiple-choice
+  datasets, not 99,842 additional subject-labeled MMLU evaluation questions.
+- **Validation: 1,503**, after 28 recorded exclusions.
+- **Test: all 14,042 published records**, with membership unchanged.
+- **Reserved dev: 279**, after six recorded exclusions; never selectable as training.
+
+Within-split duplicates, same-stem/different-choice tasks, and conflicting keys
+are reported. The pinned source has one duplicate-task reference conflict; no key
+is changed or independently adjudicated. Normalization cannot establish freedom
+from paraphrases, shared templates or pretraining contamination.
+
+Questions retain four choices in source order. MMLU enforces A-D in prompts,
+parsing, votes and controller agreement/support features. Invalid E answers abstain;
+ties remain alphabetical. AQUA-RAT keeps A-E, and the 12-feature MLP schema is
+unchanged. This generated-answer multi-agent protocol is not the original
+few-shot/answer-likelihood evaluation and is not automatically comparable with
+related papers' smaller MMLU cohorts.
+
+```sh
+python -m experiments.prepare_mmlu fetch
+python -m experiments.prepare_mmlu prepare --output data/prepared/mmlu_v1
+python -m experiments.prepare_mmlu check --prepared-data data/prepared/mmlu_v1
+
+# Full eligible pools; these commands only prepare plans, not rollouts or training.
+python -m experiments.prepare_mmlu plan --prepared-data data/prepared/mmlu_v1 --config configs/mmlu.yaml --split train --output results/mmlu_train_plan.json
+python -m experiments.prepare_mmlu plan --prepared-data data/prepared/mmlu_v1 --config configs/mmlu.yaml --split validation --output results/mmlu_validation_plan.json
+python -m experiments.prepare_mmlu plan --prepared-data data/prepared/mmlu_v1 --config configs/mmlu.yaml --split test --output results/mmlu_test_plan.json
+python -m experiments.prepare_mmlu check --plan results/mmlu_test_plan.json
+```
+
+Only `fetch` downloads public files. The remaining operations require the retained
+verified local cache, use no credentials/provider clients, refuse overwrite, and
+reconcile prepared questions and references against source bytes. Reserved-dev
+files are separate audit artifacts. Plans record subject coverage (or missing
+subject counts), all settings, hashes and request estimates. The full test plan
+with four agents, two rounds and empty/ring/fully-connected configurations implies
+**337,008 generation requests**; preparing it does not issue those requests.
+
+After separate current-account checks, existing generation gates and a reviewed
+execution decision, consume a plan using the same baseline runner:
+
+```sh
+python -m experiments.run_baseline --prepared-plan results/mmlu_test_plan.json --topology ring --output results/mmlu_test_ring.jsonl
+python -m experiments.summarize_mmlu results/mmlu_test_ring.jsonl --plan results/mmlu_test_plan.json --output results/mmlu_test_ring_summary.json
+```
+
+The summary recomputes votes/correctness, reconciles supplied plan membership,
+reports missing IDs, and separates incompatible experiment settings/cohorts. It
+reports question-weighted accuracy, per-subject counts/accuracy, secondary
+unweighted mean across represented subjects, invalid answers, tokens, latency,
+and mean active edges by round. Partial/sample results are labeled explicitly;
+without a plan, completeness is unverified. Duplicate IDs within an experiment
+group are rejected. Output artifacts refuse overwrite.
+
+Shared experiment planning now lives in `src/experiment_plan.py`, while arithmetic
+entrypoints remain compatible wrappers. Existing arithmetic data preparations keep
+their membership and still check. Any old source-bound experiment plans need new
+output names and regeneration after code changes; fingerprint checks are retained.
+Live experiments, paired-label collection, and controller training remain
+separate milestones. See [the implementation plan](docs/mmlu_implementation_plan.md).
+
+### HumanEval: preparation and isolated evaluation
+
+HumanEval is ready for future experiments; no real-model HumanEval results or
+controller-training data have been collected. The custom split is **82 training,
+32 validation, 50 test tasks**, frozen with seed 42. Report held-out results as a
+custom HumanEval subset, rather than the standard complete 164-task benchmark.
+Source revision/checksum and task membership are recorded in the preparation.
+The original function scaffold is preserved exactly. Tests and reference solutions
+are stored separately and never supplied to reasoning agents or synthesis.
+
+```sh
+python -m experiments.prepare_humaneval fetch
+python -m experiments.prepare_humaneval prepare --output data/prepared/humaneval_v1
+python -m experiments.prepare_humaneval check --prepared-data data/prepared/humaneval_v1
+```
+
+For macOS, the local setup used here is a dedicated Colima Linux VM, with no host
+folder mounts or change to the active Docker context. An existing local Linux
+Docker Desktop context also works; set its name in `configs/humaneval.yaml`.
+Setup is explicit and only needed when the runtime/image is absent:
+
+```sh
+brew install colima docker
+colima start humaneval --cpu 2 --memory 2 --disk 12 --mount none --activate=false --ssh-config=false
+# Pull the exact base recorded in configs/humaneval_image.yaml before building.
+docker --context colima-humaneval pull python:3.11.14-slim-bookworm@sha256:65a93d69fa75478d554f4ad27c85c1e69fa184956261b4301ebaf6dbb0a3543d
+python -m experiments.humaneval_runtime build
+python -m experiments.humaneval_runtime preflight
+```
+
+The builder sends only the three evaluator source files to Docker and writes the
+immutable local image ID to the configuration. Build before freezing plans. Image
+or evaluator changes require a fresh build and plans. Each evaluated candidate
+gets a fresh non-root container with network disabled, a read-only root, no host
+mounts, dropped capabilities, one CPU, 512 MiB memory, 64 processes, a 64 MiB
+scratch filesystem, 64 KiB captured output, and a three-second execution deadline.
+The outer container deadline is 30 seconds. Runtime/image absence stops evaluation;
+there is no automatic installation, VM startup, image pull, or host execution.
+
+```sh
+python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v1 --config configs/humaneval.yaml --split train --output results/humaneval_train_plan.json
+python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v1 --config configs/humaneval.yaml --split validation --output results/humaneval_validation_plan.json
+python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v1 --config configs/humaneval.yaml --split test --output results/humaneval_test_plan.json
+```
+
+Planning defaults to the full partition. With four agents and two rounds, each task
+uses eight reasoning calls plus one synthesis call. Across empty/ring/fully
+connected comparisons, the train/validation/test plans contain 2,214/864/1,350
+planned generation calls respectively. These are estimates, not issued requests.
+Planning makes no provider calls and does not authorize live execution.
+
+After the live-run access/quota checks described below, generation, evaluation,
+and reporting are separate steps, each with fresh output paths:
+
+```sh
+python -m experiments.run_baseline --prepared-plan results/humaneval_test_plan.json --topology ring --output results/humaneval_test_ring.jsonl
+python -m experiments.evaluate_humaneval results/humaneval_test_ring.jsonl --plan results/humaneval_test_plan.json --output results/humaneval_test_ring_evaluated.jsonl
+python -m experiments.summarize_humaneval results/humaneval_test_ring.jsonl results/humaneval_test_ring_evaluated.jsonl --plan results/humaneval_test_plan.json --output results/humaneval_test_ring_summary.json
+```
+
+Every agent uses the same continuation instruction. The final synthesizer receives
+the unchanged scaffold and final responses in agent-ID order, with the same model
+and output budget across topologies. It returns a function-body continuation.
+One enclosing Python fence is accepted; indentation is preserved and invalid or
+ambiguous output is recorded without repair or regeneration. No code runs during
+reasoning or synthesis, and generation records remain unscored until isolated
+evaluation. Synthesis tokens and latency count toward system cost. Reports show
+pass@1, confidence intervals, planned/generated/evaluated counts, missing IDs,
+failure classes, costs, and communication; agent count does not constitute pass@k.
+Infrastructure outcomes remain unknown and halt evaluation. The calls journal
+preserves successful calls in unfinished questions and provider failures.
+
+The 12 controller features retain their shape but use `python_ast_v1` for code
+agreement. Formatting/comments are ignored; names, literals, and operations remain.
+Different correct programs may disagree and matching programs may share a bug.
+This is a research concern to revisit, with code-specific checkpoint provenance
+required. It has not been validated as a predictor of useful communication.
+
+Local acceptance checks use synthetic programs and original reference solutions:
+
+```sh
+python -m pytest -q
+RUN_HUMANEVAL_CONTAINERS=1 python -m pytest tests/test_humaneval_containers.py -q
+python -m experiments.humaneval_runtime sanity --prepared-data data/prepared/humaneval_v1 --output results/humaneval_canonical_sanity.jsonl
+```
+
+All 164 original solutions passed the isolated sanity check on Linux arm64/Python
+3.11.14. This verifies evaluator compatibility and is **not model performance**.
+Ordinary tests skip container integration unless explicitly enabled. Preparation,
+plans, generations, and evaluation outputs refuse overwrite. See the
+[implementation plan](docs/humaneval_implementation_plan.md) for decisions and
+remaining research concerns. Colima can be stopped explicitly when no longer used:
+`colima stop humaneval`.
+
 ### Live experiments and approval
 
 **Verify current account access, model availability, billing status and remaining quota before requesting a live run. Use a fresh, plan-bound approval receipt for research experiments.** A historical YAML confirmation or old receipt is not a current account check.
@@ -226,7 +484,12 @@ dynamic-multi-agent/
 │   ├── gemini_client.py        # Gemini adapter, usage accounting and pacing
 │   ├── features.py             # Candidate-edge features and availability masks
 │   ├── controllers/            # Heuristic and MLP selection interfaces
-│   ├── benchmarks.py           # GSM8K/AQUA-RAT loading and provenance
+│   ├── benchmarks.py           # Five benchmark adapters and shared selection
+│   ├── arithmetic_data.py      # Pinned sources, grouped splits and integrity checks
+│   ├── arithmetic_plan.py      # Compatibility wrapper for arithmetic plans
+│   ├── experiment_plan.py      # Shared frozen cohorts/settings and estimates
+│   ├── mmlu_data.py            # Pinned MMLU sources, native roles and audits
+│   ├── mmlu_reporting.py       # Offline subject and cohort summaries
 │   ├── evaluation.py           # Numeric/option extraction, voting and scoring
 │   ├── roles.py                # Ordered role configuration
 │   ├── difficulty.py           # Question-only complexity selection
@@ -264,4 +527,4 @@ The paired-label and fitting code provides a starting point, not a completed dat
 - **No demonstrated learned-controller benefit:** no MLP has been trained and validated on genuine edge-utility data, and no dynamic-controller accuracy improvement has been shown.
 - **Approximate controller signals:** lexical similarity and consensus support can reflect shared mistakes; diverse role prompts do not guarantee independent errors.
 - **Reproducibility and latency:** frozen inputs and recorded settings do not guarantee identical hosted-model responses. Execution is sequential, and request latency differs from wall time including pacing.
-- **Evaluation scope:** only GSM8K and AQUA-RAT evaluators are implemented. Numerical/option exact match does not provide code-generation evaluation or support unimplemented benchmarks.
+- **HumanEval scope:** isolated functional evaluation is implemented on a custom task split. The 50-task test pool changes by two percentage points per outcome. AST agreement is a structural proxy, not behavioral equivalence; its usefulness needs validation before learned-controller claims.

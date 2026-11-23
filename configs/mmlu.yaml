@@ -1,0 +1,40 @@
+# Complete partitions by default; no training budget is chosen here.
+backend: gemini
+model: gemini-3.5-flash-lite
+agents: 4
+rounds: 2
+topology: fully_connected
+seed: 42
+max_output_tokens: 512
+temperature: null
+timeout: 60
+max_retries: 0
+gemini_free_tier_confirmed: false
+gemini_rate_limits:
+  rpm: null
+  tpm: null
+  rpd: null
+gemini_thinking_budget: null
+gemini_thinking_level: minimal
+allow_self_loops: false
+sparse_edges:
+- - 0
+  - 1
+- - 1
+  - 2
+- - 2
+  - 3
+heuristic_threshold: 0.35
+heuristic_disagreement_weight: 0.6
+heuristic_consensus_weight: 0.2
+heuristic_novelty_weight: 0.2
+mlp_threshold: 0.5
+top_k: null
+mlp_checkpoint: null
+benchmark: mmlu
+split: validation
+limit: null
+output: results/mmlu_validation.jsonl
+prepared_data: data/prepared/mmlu_v1
+selection_seed: 42
+option_labels: ABCD

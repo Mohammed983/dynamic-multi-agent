@@ -7,6 +7,12 @@ from typing import Iterable
 NUMBER = r"[-+]?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?:/\d+)?"
 
 
+def validate_option_labels(option_labels: str) -> str:
+    if option_labels not in ('ABCD', 'ABCDE'):
+        raise ValueError('Option labels must be ABCD or ABCDE.')
+    return option_labels
+
+
 def normalize_number(value: str) -> str | None:
     """Canonicalize decimals and exact terminating fractions without floats."""
     try:
@@ -51,47 +57,53 @@ def exact_match(prediction: str | None, reference: str) -> bool:
     return prediction is not None and expected is not None and prediction == expected
 
 
-def extract_option_answer(text: str) -> str | None:
+def extract_option_answer(text: str, *, option_labels: str = 'ABCDE') -> str | None:
     """Parse an explicit final A-E choice; never guess from numbers or prose letters."""
+    validate_option_labels(option_labels)
     if '####' in text:
         segment = text.rsplit('####', 1)[1]
     else:
         markers = list(re.finditer(r'(?:final\s+answer\s*:|answer\s*(?:is|:))\s*', text, re.I))
         segment = text[markers[-1].end():] if markers else text
     match = re.fullmatch(r'\s*(?:option\s+)?\(?([A-E])\)?[.)]?\s*', segment, re.I)
-    return match.group(1).upper() if match else None
+    return match.group(1).upper() if match and match.group(1).upper() in option_labels else None
 
 
-def majority_vote_options(answers: Iterable[str | None]) -> str | None:
+def majority_vote_options(answers: Iterable[str | None], *, option_labels: str = 'ABCDE') -> str | None:
     """Abstain on missing/invalid options; break ties alphabetically A before B."""
-    counts = Counter(answer for answer in answers if answer in {'A', 'B', 'C', 'D', 'E'})
+    validate_option_labels(option_labels)
+    counts = Counter(answer for answer in answers if answer is not None and answer in tuple(option_labels))
     return min(counts, key=lambda answer: (-counts[answer], answer)) if counts else None
 
 
-def option_exact_match(prediction: str | None, reference: str) -> bool:
-    expected = extract_option_answer(reference)
-    return prediction in {'A', 'B', 'C', 'D', 'E'} and expected is not None and prediction == expected
+def option_exact_match(prediction: str | None, reference: str, *, option_labels: str = 'ABCDE') -> bool:
+    expected = extract_option_answer(reference, option_labels=option_labels)
+    return prediction in tuple(option_labels) and expected is not None and prediction == expected
 
 
-def extract_for_format(text: str, answer_format: str = 'numeric', *, prompt_style: str = 'default') -> str | None:
+def extract_for_format(text: str, answer_format: str = 'numeric', *, prompt_style: str = 'default',
+                       option_labels: str = 'ABCDE') -> str | None:
+    validate_option_labels(option_labels)
     if prompt_style == 'concise_option_v2':
         if answer_format != 'option':
             raise ValueError('Concise option prompts require option evaluation.')
         # Require the explicit final line, not letters or quantities inside reasoning.
         match = re.fullmatch(r'Final answer:\s*([A-E])', text.strip().splitlines()[-1] if text.strip() else '')
-        return match.group(1) if match else None
+        return match.group(1) if match and match.group(1) in option_labels else None
     if prompt_style != 'default':
         raise ValueError('Unknown prompt style.')
     if answer_format == 'numeric':
         return extract_answer(text)
     if answer_format == 'option':
-        return extract_option_answer(text)
+        return extract_option_answer(text, option_labels=option_labels)
     raise ValueError('Answer format must be numeric or option.')
 
 
-def vote_for_format(answers: Iterable[str | None], answer_format: str = 'numeric') -> str | None:
+def vote_for_format(answers: Iterable[str | None], answer_format: str = 'numeric', *,
+                    option_labels: str = 'ABCDE') -> str | None:
+    validate_option_labels(option_labels)
     if answer_format == 'numeric':
         return majority_vote(answers)
     if answer_format == 'option':
-        return majority_vote_options(answers)
+        return majority_vote_options(answers, option_labels=option_labels)
     raise ValueError('Answer format must be numeric or option.')

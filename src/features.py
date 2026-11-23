@@ -1,9 +1,9 @@
 """Ground-truth-free candidate edge features, versioned for saved models."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 import numpy as np
 from .agents import Response
-from .evaluation import vote_for_format
+from .evaluation import vote_for_format, validate_option_labels
 
 FEATURE_NAMES = ('pair_agreement', 'pair_answers_available', 'source_consensus',
                  'target_consensus', 'consensus_available', 'source_support_delta',
@@ -28,7 +28,9 @@ class FeatureExtractor:
     names = FEATURE_NAMES
 
     def extract(self, history: tuple[tuple[Response, ...], ...],
-                allow_self_loops: bool = False, *, answer_format: str = 'numeric') -> EdgeFeatures:
+                allow_self_loops: bool = False, *, answer_format: str = 'numeric',
+                option_labels: str = 'ABCDE') -> EdgeFeatures:
+        validate_option_labels(option_labels)
         if not history or not history[-1]:
             raise ValueError('Completed response history is required.')
         for index, row in enumerate(history):
@@ -37,9 +39,16 @@ class FeatureExtractor:
                     or any(response.round != index + 1 for response in row)
                     or len(row) != len(history[-1])):
                 raise ValueError('History must contain complete, consecutive rounds with unique agent IDs.')
-        current = {r.agent_id: r for r in history[-1]}
-        old = {r.agent_id: r for r in history[-2]} if len(history) > 1 else {}
-        consensus = vote_for_format((r.answer for r in current.values()), answer_format)
+        def sanitized(row):
+            return {r.agent_id: replace(r, answer=None) if answer_format == 'option'
+                    and r.answer not in tuple(option_labels) else r for r in row}
+        current = sanitized(history[-1])
+        old = sanitized(history[-2]) if len(history) > 1 else {}
+        if answer_format == 'code':
+            from .code_support import code_vote
+            consensus = code_vote(r.answer for r in current.values())
+        else:
+            consensus = vote_for_format((r.answer for r in current.values()), answer_format, option_labels=option_labels)
 
         def support(rows: dict[int, Response], answer: str | None) -> float:
             return sum(r.answer == answer for r in rows.values()) / len(rows) if answer is not None else 0.0

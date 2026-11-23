@@ -1,0 +1,7 @@
+**
+!containers/
+!containers/humaneval/
+!containers/humaneval/Dockerfile
+!containers/humaneval/worker.py
+!src/
+!src/bounded_process.py
