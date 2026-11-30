@@ -58,7 +58,7 @@ def summarize_records(generations: list[dict], evaluations: list[dict], plan_pat
                 or type(index) is not int or not 0 <= index < slots
                 or kind not in {'request_started', 'call_completed', 'call_failed'}):
             raise ValueError('Call journal contains an unplanned item, method, or slot.')
-        key = (event['item_id'], index)
+        key = (event['item_id'], event.get('attempt_id'), index)
         if kind == 'request_started':
             if key in call_states:
                 raise ValueError('Call journal repeats an inference slot.')

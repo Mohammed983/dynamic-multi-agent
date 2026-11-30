@@ -355,3 +355,54 @@ def test_duplicate_group_boundary_and_bad_partition_settings(sources):
     for seed, fraction in ((-1, .2), (True, .2), (42, 0), (42, 1), (42, float('nan'))):
         with pytest.raises(ValueError):
             partition_source(raw, seed, fraction)
+
+
+def test_prepared_cli_recovery_and_offline_rejection(prepared, tmp_path, monkeypatch, capsys):
+    from src.execution import inspect_execution, paths
+    plan_path, output = tmp_path / 'plan.json', tmp_path / 'recover.jsonl'
+    plan = write_plan(plan_path, prepared, config(), limit=2, topologies=('ring',))
+    class Backend:
+        model, simulated = 'fixture-model', False
+        def __init__(self, fail=False):
+            self.usage_records, self.calls, self.closed, self.fail = [], 0, False, fail
+        def validate_free_access(self): pass
+        def close(self): self.closed = True
+        def generate(self, prompt):
+            self.calls += 1
+            if self.fail and self.calls == 10:
+                raise RuntimeError('injected failure')
+            self.usage_records.append({'prompt_token_count': 10, 'candidates_token_count': 2})
+            return Completion('#### 6', 10, 2, .01)
+    first, second = Backend(True), Backend()
+    monkeypatch.setattr('src.gemini_client.GeminiLLM', lambda *a, **k: first)
+    monkeypatch.setattr(run_baseline, 'load_dotenv', lambda *a: None)
+    monkeypatch.setattr(run_baseline, 'dotenv_values', lambda *a: {})
+    argv = ['test', '--prepared-plan', str(plan_path), '--topology', 'ring', '--output', str(output)]
+    monkeypatch.setattr(sys, 'argv', argv)
+    with pytest.raises(RuntimeError, match='injected'):
+        run_baseline.main()
+    assert first.closed and not paths(output)['lock'].exists()
+    report = inspect_execution(output)
+    assert report['completed_questions'] == 1 and report['attempted_calls'] == 10
+    failed_item = plan['item_ids'][1]
+    def forbidden(*a, **k): pytest.fail('Credentials/provider reached during rejected or completed resume')
+    monkeypatch.setattr(run_baseline, 'load_dotenv', forbidden)
+    monkeypatch.setattr('src.gemini_client.GeminiLLM', forbidden)
+    monkeypatch.setattr(sys, 'argv', argv + ['--resume'])
+    with pytest.raises(ValueError, match='restart-item'):
+        run_baseline.main()
+    monkeypatch.setattr(run_baseline, 'load_dotenv', lambda *a: None)
+    monkeypatch.setattr('src.gemini_client.GeminiLLM', lambda *a, **k: second)
+    monkeypatch.setattr(sys, 'argv', argv + ['--resume', '--restart-item', failed_item])
+    run_baseline.main()
+    assert second.calls == 8 and second.closed
+    report = inspect_execution(output)
+    assert report['completed_questions'] == 2 and report['attempted_calls'] == 18
+    assert report['known_tokens']['total_tokens'] == 17 * 12
+    assert report['unknown_usage_attempts'] == 1
+    assert len(output.read_text().splitlines()) == 2
+    monkeypatch.setattr(run_baseline, 'load_dotenv', forbidden)
+    monkeypatch.setattr('src.gemini_client.GeminiLLM', forbidden)
+    monkeypatch.setattr(sys, 'argv', argv + ['--resume'])
+    run_baseline.main()
+    capsys.readouterr()

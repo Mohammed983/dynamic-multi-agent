@@ -1,5 +1,6 @@
 """Run a small explicit experiment and append reproducible JSONL records."""
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import importlib.metadata
 import hashlib
@@ -23,6 +24,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main(default_topology: str | None = None) -> None:
+    with ExitStack() as stack:
+        _main(stack, default_topology)
+
+
+def _main(stack, default_topology=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path)
     parser.add_argument('--backend', choices=['mock', 'gemini'])
@@ -41,7 +47,11 @@ def main(default_topology: str | None = None) -> None:
     parser.add_argument('--agents', type=int)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--checkpoint', type=Path)
+    parser.add_argument('--resume', action='store_true', help='Resume a journaled prepared execution.')
+    parser.add_argument('--restart-item', action='append', default=[], help='Explicitly restart an incomplete question; repeat per ID.')
     args = parser.parse_args()
+    if (args.resume or args.restart_item) and not args.prepared_plan:
+        parser.error('Recovery requires --prepared-plan.')
     plan, planned_items, plan_sha256 = None, None, None
     if args.prepared_plan:
         from src.experiment_plan import check_plan
@@ -71,7 +81,7 @@ def main(default_topology: str | None = None) -> None:
                               (args.checkpoint, 'mlp_checkpoint')):
             if argument is not None and str(argument.resolve()) != config.get(key):
                 parser.error(f'Override conflicts with prepared plan: {key}.')
-        if args.output.exists():
+        if args.output.exists() and not args.resume:
             parser.error('Prepared run output already exists; refuse append/replay.')
         config['topology'] = args.topology
         config['limit'] = plan['selected_count']
@@ -123,26 +133,6 @@ def main(default_topology: str | None = None) -> None:
     config['selection_mode'] = 'all' if select_all or (plan is not None and plan['limit'] is None) else 'limit'
     output = args.output or ROOT / config['output']
     config['output'] = str(output)
-    # Reserve fresh prepared output before any provider construction. Empty files
-    # left by a failed preflight must not be silently reused for a later attempt.
-    if plan is not None:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with output.open('x', encoding='utf-8'):
-            pass
-    elif benchmark.answer_format == 'code':
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with output.open('x', encoding='utf-8'):
-            pass
-    if benchmark.answer_format == 'code' and output.with_suffix('.calls.jsonl').exists():
-        parser.error('Code call journal already exists; use a fresh output prefix.')
-    load_dotenv(ROOT / '.env')
-    if config['backend'] == 'gemini':
-        local = dotenv_values(ROOT / '.env')
-        if local.get('GEMINI_API_KEY') is not None:
-            os.environ['GEMINI_API_KEY'] = local['GEMINI_API_KEY']
-        config['model'] = config.get('model') or local.get('GEMINI_MODEL') or os.getenv('GEMINI_MODEL') or 'gemini-2.5-flash'
-    else:
-        config['model'] = config.get('model') or None
     random.seed(config['seed'])
     np.random.seed(config['seed'])
     roles_path = args.roles_config or config.get('roles_config')
@@ -154,19 +144,6 @@ def main(default_topology: str | None = None) -> None:
         roles = load_roles(roles_path, config['agents'])
         config['roles_config'] = str(roles_path)
         config['roles_sha256'] = hashlib.sha256(roles_path.read_bytes()).hexdigest()
-    if config['backend'] == 'gemini':
-        from src.gemini_client import GeminiLLM
-        backend = GeminiLLM(config['model'], config['max_output_tokens'], config['temperature'],
-                            config['timeout'], config.get('gemini_thinking_budget', 0),
-                            config.get('gemini_free_tier_confirmed', False), config.get('gemini_rate_limits'),
-                            thinking_level=config.get('gemini_thinking_level'))
-        try:
-            backend.validate_free_access()  # No inference when account settings are unconfirmed.
-        except Exception:
-            backend.close()
-            raise
-    elif config['backend'] == 'mock':
-        backend = MockLLM()
     controller = None
     topology = config['topology']
     if topology == 'heuristic':
@@ -185,9 +162,50 @@ def main(default_topology: str | None = None) -> None:
             parser.error('MLP checkpoint has no training/validation provenance; no inference was run.')
         config['mlp_checkpoint'] = str(checkpoint)
         config['mlp_checkpoint_sha256'] = hashlib.sha256(Path(checkpoint).read_bytes()).hexdigest()
-    if benchmark.answer_format == 'code':
-        from src.code_journal import CodeJournalBackend
-        backend = CodeJournalBackend(backend, output.with_suffix('.calls.jsonl'), config['agents'], config['rounds'])
+    execution = None
+    if plan is not None:
+        from src.execution import Execution
+        execution = Execution(output, config, items, plan_sha256, benchmark.answer_format,
+                              resume=args.resume, restart_items=args.restart_item)
+        stack.enter_context(execution)
+        items = [item for item in items if item.item_id not in execution.completed]
+        if not items:
+            print('Execution already complete; no provider initialized.')
+            return
+    elif benchmark.answer_format == 'code':
+        output.parent.mkdir(parents=True, exist_ok=True)
+        if output.with_suffix('.calls.jsonl').exists():
+            parser.error('Code call journal already exists; use a fresh output prefix.')
+        with output.open('x', encoding='utf-8'):
+            pass
+    load_dotenv(ROOT / '.env')
+    if config['backend'] == 'gemini':
+        local = dotenv_values(ROOT / '.env')
+        if local.get('GEMINI_API_KEY') is not None:
+            os.environ['GEMINI_API_KEY'] = local['GEMINI_API_KEY']
+        config['model'] = config.get('model') or local.get('GEMINI_MODEL') or os.getenv('GEMINI_MODEL') or 'gemini-2.5-flash'
+    else:
+        config['model'] = config.get('model') or None
+    if config['backend'] == 'gemini':
+        from src.gemini_client import GeminiLLM
+        backend = GeminiLLM(config['model'], config['max_output_tokens'], config['temperature'],
+                            config['timeout'], config.get('gemini_thinking_budget', 0),
+                            config.get('gemini_free_tier_confirmed', False), config.get('gemini_rate_limits'),
+                            thinking_level=config.get('gemini_thinking_level'))
+        try:
+            backend.validate_free_access()  # No inference when account settings are unconfirmed.
+        except Exception:
+            backend.close()
+            raise
+    elif config['backend'] == 'mock':
+        backend = MockLLM()
+    if hasattr(backend, 'close'):
+        stack.callback(backend.close)
+    if execution is not None or benchmark.answer_format == 'code':
+        from src.code_journal import JournalBackend
+        backend = JournalBackend(backend, output.with_suffix('.calls.jsonl'), config['agents'], config['rounds'],
+                                 execution_id=execution.manifest['execution_id'] if execution else None,
+                                 resume=args.resume)
     output.parent.mkdir(parents=True, exist_ok=True)
     versions = {}
     for package in ('google-genai', 'networkx', 'torch', 'datasets', 'numpy', 'pandas', 'scikit-learn'):
@@ -196,8 +214,9 @@ def main(default_topology: str | None = None) -> None:
         except importlib.metadata.PackageNotFoundError:
             versions[package] = None
     for item in items:
-        if benchmark.answer_format == 'code':
-            backend.start_question(item.item_id, topology)
+        attempt_id = execution.start(item.item_id) if execution else None
+        if execution is not None or benchmark.answer_format == 'code':
+            backend.start_question(item.item_id, topology, attempt_id)
         usage_start = len(backend.usage_records) if config['backend'] == 'gemini' else 0
         try:
             result = run_question(item.question, backend, config['agents'], config['rounds'],
@@ -206,9 +225,10 @@ def main(default_topology: str | None = None) -> None:
                                   answer_format=benchmark.answer_format,
                                   option_labels=getattr(benchmark, 'option_labels', 'ABCDE'),
                                   prompt_style=config.get('prompt_style', 'default'))
-        except BaseException:
-            if config['backend'] == 'gemini':
-                backend.close()
+        except BaseException as exc:
+            if execution:
+                execution.event('question_failed', item_id=item.item_id, attempt_id=attempt_id,
+                                error_type=type(exc).__name__)
             raise
         if config['backend'] == 'gemini':
             result['provider_usage'] = [{**usage, 'round': i // config['agents'] + 1,
@@ -231,11 +251,13 @@ def main(default_topology: str | None = None) -> None:
                            'preparation_sha256': plan['preparation_sha256'],
                            'partition_manifest_sha256': plan['partition_manifest_sha256'],
                            'cohort_sha256': plan['cohort_sha256']})
-        with output.open('a', encoding='utf-8') as handle:
-            handle.write(json.dumps(result) + '\n')
+        if execution:
+            result.update(execution_id=execution.manifest['execution_id'], attempt_id=attempt_id)
+            execution.commit(result)
+        else:
+            from src.pilot import append_jsonl
+            append_jsonl(output, result)
         print(json.dumps(result, indent=2))
-    if config['backend'] == 'gemini':
-        backend.close()
     print(f'Saved {len(items)} evaluation records to {output}')
 
 

@@ -448,6 +448,25 @@ plans, generations, and evaluation outputs refuse overwrite. See the
 remaining research concerns. Colima can be stopped explicitly when no longer used:
 `colima stop humaneval`.
 
+### Prepared-run progress and recovery
+
+Prepared Multi-Arith, SVAMP, MMLU, and HumanEval runs now save a plan-bound execution
+manifest, durable per-call journal, question/session progress, and an exclusive
+writer lock. Inspect progress and known/unknown usage offline:
+
+```sh
+python -m experiments.inspect_execution results/YOUR_RUN.jsonl
+```
+
+Use `--resume` with the original prepared-run command to skip completed questions.
+Failed or ambiguous questions require an explicit `--restart-item ITEM_ID` for
+whole-question restart; earlier attempts and their costs remain recorded. There
+are no automatic retries. See [the execution and recovery guide](docs/reliable_execution.md)
+for commands, artifact schemas, accounting limits, and stale-lock troubleshooting.
+Plans created before source changes must be regenerated under fresh names; never
+edit historical hashes. Legacy runs without the new manifest retain their existing
+recovery workflows. Live-access requirements below still apply.
+
 ### Live experiments and approval
 
 **Verify current account access, model availability, billing status and remaining quota before requesting a live run. Use a fresh, plan-bound approval receipt for research experiments.** A historical YAML confirmation or old receipt is not a current account check.
