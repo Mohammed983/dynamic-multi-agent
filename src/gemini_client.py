@@ -67,10 +67,23 @@ class GeminiLLM:
             http_options=types.HttpOptions(base_url='https://generativelanguage.googleapis.com',
                 api_version='v1beta', timeout=math.ceil(timeout * 1000),
                 retry_options=types.HttpRetryOptions(attempts=1))))
+        self.timeout = timeout
         self.config = types.GenerateContentConfig(
             max_output_tokens=max_output_tokens, temperature=temperature, candidate_count=1,
             response_modalities=['TEXT'], thinking_config=thinking,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
+
+    def snapshot_descriptor(self):
+        # Serialize only the explicit generation config, never the client/key.
+        from importlib.metadata import version
+        generation = self.config.model_dump(mode='json', exclude_none=True)
+        for field in ('temperature', 'thinking_config'):
+            if field not in generation:
+                generation[field] = 'provider_default'
+        return {'reasoning': {'provider': 'gemini', 'model': self.model,
+                              'simulated': self.simulated, 'generation': generation},
+                'operational': {'timeout': self.timeout, 'rate_limits': dict(self.rate_limits)},
+                'provenance': {'sdk': version('google-genai'), 'api_version': 'v1beta'}}
 
     @staticmethod
     def _safe_request(call):

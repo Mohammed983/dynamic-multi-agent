@@ -1,5 +1,5 @@
 """Configurable useful-disagreement baseline, not a learned controller."""
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 import networkx as nx
 from ..features import EdgeFeatures
 from .base import select_edges
@@ -12,6 +12,11 @@ class HeuristicController:
     disagreement_weight: float = 0.6
     consensus_weight: float = 0.2
     novelty_weight: float = 0.2
+
+    snapshot_stateless = True
+
+    def snapshot_descriptor(self):
+        return {'kind': 'heuristic', 'config': asdict(self)}
 
     def select(self, features: EdgeFeatures, count: int) -> nx.DiGraph:
         x = features.values

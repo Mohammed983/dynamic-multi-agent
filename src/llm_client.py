@@ -27,6 +27,10 @@ class MockLLM:
     model = 'offline-mock-apples-v1'
     simulated = True
 
+    def snapshot_descriptor(self):
+        return {'reasoning': {'provider': 'mock', 'model': self.model, 'simulated': True,
+                              'generation': {}}, 'operational': {}, 'provenance': {}}
+
     def generate(self, prompt: str) -> Completion:
         start = perf_counter()
         if DEMO_QUESTION not in prompt:

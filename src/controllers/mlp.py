@@ -32,6 +32,19 @@ class MLPController:
         self.model, self.threshold, self.top_k = model.cpu().eval(), threshold, top_k
         self.provenance = provenance or {}
 
+    snapshot_stateless = True
+
+    def snapshot_descriptor(self):
+        import hashlib
+        digest = hashlib.sha256()
+        for name, value in sorted(self.model.state_dict().items()):
+            digest.update(name.encode())
+            digest.update(str(tuple(value.shape)).encode())
+            digest.update(value.detach().cpu().numpy().tobytes())
+        return {'kind': 'mlp', 'weights_sha256': digest.hexdigest(),
+                'hidden_dims': list(self.model.hidden_dims), 'threshold': self.threshold,
+                'top_k': self.top_k, 'provenance': self.provenance}
+
     def predict(self, features: EdgeFeatures) -> np.ndarray:
         with torch.inference_mode():
             return torch.sigmoid(self.model(torch.from_numpy(features.values))).numpy()

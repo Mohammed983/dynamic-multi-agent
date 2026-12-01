@@ -77,6 +77,29 @@ completed question results; request costs include work that never produced one.
 HumanEval still needs its isolated evaluation and benchmark summary commands.
 Existing HumanEval journal summaries understand distinct restarted attempts.
 
+Failed-call usage is retained only when the shared journals can attribute it to
+that invocation. A backend publishes a fresh response with independent usage, or
+updates complete usage in place during its synchronous `generate` call. The
+journals snapshot usage before the call, including nested values. An unchanged
+response, or a change only to response text/metadata, leaves usage unknown (`null`).
+A new response carrying the unchanged old usage object is also ambiguous. Usage
+must contain valid nonnegative integer prompt, candidate, and total counts;
+optional thinking counts must also be valid. No token estimate or zero is supplied
+when that evidence is missing, even for a rejection before provider acceptance.
+
+Identical counts in the same response dictionary cannot establish freshness,
+including an equal replacement of its nested usage dictionary. Such backends
+must publish a fresh response with independent usage to make those counts
+attributable. Backends must not copy historical usage as new evidence; concurrent
+calls on one raw backend are outside this observation contract. Successful-call
+totals still use the returned completion. Known totals remain lower bounds when
+any attempts have unknown usage.
+
+This policy does not rewrite historical artifacts or prove that historical
+failure counts were correctly attributed. Existing journals remain readable;
+investigate suspect old evidence separately and preserve it. Source changes do
+not authorize bypassing frozen execution identities or recovery requirements.
+
 ## Controlled continuation and restart
 
 To continue an execution whose earlier questions completed, rerun the same command
@@ -124,13 +147,16 @@ from the result plus complete call evidence; it does not cause another generatio
 ## Offline verification and handoff
 
 ```sh
-python -m pytest tests/test_execution.py tests/test_arithmetic.py tests/test_mmlu.py tests/test_humaneval.py -q
+python -m pytest tests/test_code_journal.py tests/test_execution.py tests/test_paired_execution.py tests/test_gemini.py -q
+python -m pytest tests/test_arithmetic.py tests/test_mmlu.py tests/test_humaneval.py tests/test_paired_collection.py -q
 python -m pytest -q
 ```
 
 Failure-injection tests cover interruption, known/unknown usage, ambiguous starts,
 explicit restarts, duplicate/conflicting records, partial lines, writer locks,
-completed-result crash windows, and the CLI's skip/rejection behavior. Test backends
+completed-result crash windows, and the CLI's skip/rejection behavior. Tests also
+cover stale responses, nested in-place usage mutation, attributable failure usage,
+and unchanged counts across restarts and fresh-process inspection. Test backends
 are fixtures, not benchmark reasoning models. No API calls or container runtime
 are needed for these checks. Container integration remains separately opt-in.
 

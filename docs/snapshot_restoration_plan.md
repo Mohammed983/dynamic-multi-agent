@@ -1,7 +1,8 @@
 # Agent history snapshots and reasoning restoration
 
-Status: proposed. This document plans implementation; no snapshot API or live
-inference is introduced by this change.
+Status: implemented and verified offline, 2026-11-30. See [the snapshot guide](snapshots.md)
+for the finalized API and limitations. This document records the implementation
+scope. No live inference was performed.
 
 ## Goal and scope
 
@@ -16,7 +17,7 @@ final reasoning round is supported, with continuation beginning at the next roun
 Partial-round recovery, controller design/training, edge-label collection, provider
 session serialization, and automatic retry of interrupted requests are out of scope.
 
-## Existing interfaces and constraints
+## Initial interfaces and constraints
 
 - `src/agents.py` stores `Agent.history` as ordered `Response` values. Prompts use
   the most recent own response, while the complete history must survive restoration.
@@ -46,6 +47,14 @@ Document schema version 1 before wiring it into the runner. Store:
   effective generation option supported by the adapter, including temperature and
   output budget. Audit defaults and wrappers so omitted options cannot silently
   change continuation behavior. Unsupported backends require an explicit descriptor.
+  Include thinking budget/level, response modality, candidate count, and tool-call
+  behavior where applicable. Represent an omitted provider option explicitly as
+  `provider_default`, rather than inventing its effective server value. Match that
+  marker on restoration and retain available SDK/API/model revision provenance;
+  mutable provider defaults or model aliases limit reproducibility.
+- Operational settings in separate provenance metadata, including request pacing,
+  rate limits, and recorded quota allowances. Do not store credentials or treat
+  recorded access/quota information as current authorization.
 - Per-round graph/message records sufficient to audit the saved prefix, plus static
   topology settings and self-loop policy. Derive the next inbox from the final
   completed responses and the explicitly selected continuation graph.
@@ -59,6 +68,31 @@ usage/latency values, graph validity, and agreement between redundant round and
 agent records. Reuse current prompt compatibility checks, including code restrictions.
 Reject incomplete, inconsistent, or unsupported snapshots with actionable errors.
 Treat response text as opaque data; do not regenerate or reparse historical answers.
+Use the ordered per-agent histories as the authoritative response data. Validate
+trace responses against them, and verify each recorded inbox contains exactly the
+prior-round responses selected by that round's edges, in sender-ID order. Round 1
+must have empty inboxes and no communication edges. Preserve the configured static
+graph separately: its edges cannot be inferred from an independent first round.
+
+Define the canonical identity payload explicitly: schema/semantics versions,
+question, ordered roles and response histories (agent ID, round, text, and answer),
+prompt/generation descriptors, and recorded communication state projected without
+usage/latency fields or derived feature caches. Hash this payload for the snapshot ID. Store usage,
+latency, operational settings, source fingerprints, timestamps, and external IDs as
+integrity-protected provenance outside that identity. They still round-trip exactly.
+Use a separate whole-artifact digest (excluding the digest field itself). Broad
+source/config hashes are audit evidence, not automatic compatibility gates: use
+explicit semantics versions to reject incompatible implementations without blocking
+an otherwise compatible operational-only configuration change.
+
+Distinguish settings that affect reasoning from settings that manage requests.
+Question, roles, history, prompt options, model identity, and effective generation
+options must match for equivalent restoration. Operational settings such as waiting
+between requests or requests-per-minute limits may change without changing those
+reasoning inputs. Keep operational provenance outside the reasoning-state identity
+and compatibility comparison, while including it in artifact integrity protection.
+Classify adapter settings explicitly; a setting that changes prompts, generation
+parameters, or response handling must not be exempted as merely operational.
 
 Acceptance: the contract represents numeric, option, and code states losslessly,
 including null answers and agents without roles, without embedding credentials or
@@ -71,6 +105,10 @@ Capture detached state only after every agent completes a round. Write UTF-8 JSO
 with deterministic serialization and integrity validation; use an exclusive,
 no-overwrite publication strategy with flushed/fsynced data so interrupted saves
 cannot appear as valid snapshots. Preserve any existing destination unchanged.
+Specify same-directory temporary-file publication, atomic no-clobber destination
+creation, directory fsync where supported, and cleanup of unpublished temporary
+files. An interrupted save may leave no destination or a complete valid artifact,
+never a partially published destination. Test the chosen filesystem primitives.
 
 Loading validates schema, integrity, and compatibility without constructing a
 provider, reading credentials, or issuing inference. Reject unknown versions rather
@@ -85,13 +123,28 @@ destination cases fail without modifying valid artifacts.
 
 Extract the runner's initialization and completed-round loop into reusable state
 operations while preserving `run_question(...)` behavior. Add an explicit
-`restore_snapshot(snapshot, backend, ...)` operation and a continuation entrypoint
-with `additional_rounds` semantics. Require a positive additional-round count.
+`restore_snapshot(snapshot)` operation that reconstructs backend-free reasoning
+state. A separate continuation entrypoint accepts that state, a caller-supplied
+backend, and `additional_rounds`. Require a positive additional-round count.
 
-Restore fresh `Agent` objects and independent history lists, preserving all stored
-fields. Bind the caller-supplied backend only after checking its resolved descriptor
-against the snapshot. Reject settings or semantics mismatches before generation;
-do not apply present-day configuration defaults to missing saved settings.
+Expose an opt-in completed-round callback or equivalent public state-stepping API
+so callers can capture intermediate and final-round snapshots without rebuilding
+state from result JSON. Invoke it after the complete round trace is assembled and
+before final voting/synthesis. Callback/save failure stops execution before another
+generation; partial rounds are never exposed as completed snapshots. Existing
+callers receive unchanged outputs and call counts when capture is unused. Legacy
+result files are not automatically importable because they can omit required settings.
+
+Restore independent history lists and preserve all stored fields without creating
+a provider client. Construct fresh backend-bound `Agent` objects at continuation,
+only after checking the reasoning-relevant fields of its resolved descriptor
+against the snapshot. Reject reasoning-setting
+or semantics mismatches before generation; do not apply present-day configuration
+defaults to missing saved reasoning settings. Allow operational settings to differ
+and record their effective continuation values without modifying parent metadata.
+For example, increasing the delay between requests must not invalidate restoration.
+Apply current access, quota, and rate-limit checks before new requests; saved
+operational metadata never overrides current limits or grants authorization.
 
 Continue at `completed_round + 1`, using only completed prior-round messages. Share
 the same prompt construction, routing, validation, feature extraction, voting, and
@@ -99,6 +152,13 @@ code synthesis paths as fresh runs. Preserve the historical prefix and distingui
 inherited usage from new continuation usage, with explicit combined totals. Do not
 charge prior synthesis to reasoning history or replay it as part of restoration;
 code continuation performs a new final synthesis and records its new cost.
+Version 1 snapshots end before synthesis and contain reasoning usage only. A
+snapshot retained from a finished code run still excludes that run's later synthesis;
+link the parent execution for that separate cost. Define combined continuation
+totals as inherited reasoning plus new reasoning plus new final synthesis, never
+as the total cost of all ancestor executions or branches. Keep measured continuation
+wall time separate from inherited per-call latency; do not fabricate historical
+wall time or include snapshot persistence time as agent inference latency.
 
 Default static continuation to the recorded topology. Permit an explicitly supplied
 valid continuation graph/policy as a recorded branch choice, without mutating the
@@ -106,6 +166,11 @@ snapshot. Dynamic continuation requires an explicitly supplied compatible contro
 do not serialize controller objects or claim exact policy-state restoration. Stateful
 controllers need a separate future state contract. Record parent snapshot ID and
 continuation choices in each result, with a distinct child/run identity.
+For version 1, accept only controllers declared stateless with respect to prior
+selection calls, with recorded configuration/checkpoint identity. Reject unsupported
+stateful continuation explicitly. Prompt-equivalence claims apply only when the
+continuation chooses the same graph; an intentional graph intervention changes
+peer inputs and is a branch, not an equivalent replay.
 
 Acceptance: multiple branches from one snapshot cannot change each other's state
 or the parent; restoration alone makes zero generation calls.
@@ -131,8 +196,18 @@ apple-only mock as evidence of benchmark reasoning quality.
 - Reject changed question expectations, role/settings mismatches, unsupported schema
   or semantics versions, malformed histories, invalid graphs, and tampered/truncated
   files before any backend call. Test no-overwrite and interrupted-write behavior.
+- Accept changed pacing, rate limits, and quota allowances while retaining identical
+  next prompts and generation parameters. Verify that operational-only changes do
+  not change reasoning-state identity, that continuation metadata records them, and
+  that current access/quota checks can still block generation. Conversely, reject
+  changed model, temperature, output budget, or prompt settings before generation.
 - Check inherited/new/combined usage, original trace prefix, parent identity, and
   unchanged fresh-run outputs. Confirm current prepared recovery retains its rules.
+- Test capture at intermediate/final round barriers, callback failure, provider-free
+  restoration, explicit provider-default markers, inconsistent inboxes, and a saved
+  static graph after round 1. Cover stateless-controller continuation and rejection
+  of unsupported stateful controllers. Verify code accounting excludes parent
+  synthesis and capture failure prevents later reasoning/synthesis calls.
 
 Run focused agent/runner/routing/backend and snapshot tests, then the full offline
 pytest suite. No live provider requests or container execution are required unless
@@ -142,9 +217,12 @@ the implementation changes isolated code evaluation, which is outside this scope
 
 Add a short usage guide with an offline save/load/continue example, schema fields,
 completed-round boundary, compatibility errors, branching semantics, and usage
-accounting. Link it from the README. Show exact proposed API signatures once the
-implementation settles and demonstrate that changing current role/config files
-does not change restored state.
+accounting. Explain which settings must match and which operational settings may
+change, with a pacing-change example. Link it from the README. Show exact proposed
+API signatures once the implementation settles and demonstrate that changing current role/config files
+does not change restored state. Resolve the public API signatures and schema during
+the contract phase, before implementing runner integration; publish the finalized
+signatures in the guide.
 
 Keep prepared-run CLI recovery integration as a separate follow-up: a snapshot is
 reasoning state, not proof that a request was never issued or a canonical question
@@ -154,10 +232,27 @@ generation after code changes; never edit historical hashes to accept new code.
 
 ## Completion checklist
 
-- [ ] Versioned, validated snapshot contract and stable content identity.
-- [ ] Durable no-overwrite saving and provider-free loading/restoration.
-- [ ] Exact question, roles, full histories, prompt and generation settings retained.
-- [ ] Shared round-loop continuation with explicit graph/controller handling.
-- [ ] Prompt-equivalence, branch isolation, failure, and accounting tests pass.
-- [ ] Fresh execution and prepared recovery behavior remain compatible.
-- [ ] Offline usage guide and README link explain limits and continuation semantics.
+- [x] Versioned, validated snapshot contract and stable content identity.
+- [x] Durable no-overwrite saving and provider-free loading/restoration.
+- [x] Exact question, roles, full histories, prompt and generation settings retained.
+- [x] Operational changes allowed and recorded; current access/quota checks retained.
+- [x] Shared round-loop continuation with explicit graph/controller handling.
+- [x] Prompt-equivalence, branch isolation, failure, and accounting tests pass.
+- [x] Fresh execution and prepared recovery behavior remain compatible.
+- [x] Offline usage guide and README link explain limits and continuation semantics.
+
+## Implementation verification
+
+Implemented `src/snapshots.py`, completed-round capture and shared-loop continuation
+in `src/runner.py`, backend/controller descriptors, and the offline usage guide.
+The whole-question journal supports capture but explicitly rejects continuation
+before any new call; its round-index accounting requires a separate integration.
+Snapshots and branches preserve full reasoning state; code snapshots end before
+synthesis, with parent synthesis costs retained only in parent execution evidence.
+
+The full offline suite passed: 347 tests passed, 10 container integration tests
+skipped. Coverage includes numeric/option/code prompt equivalence, controller
+identity, branch isolation, operational changes, malformed artifacts, concurrent
+no-overwrite publication, interrupted saves, and accounting. Existing execution
+recovery tests pass without changing its contract. No provider or container calls
+were needed.

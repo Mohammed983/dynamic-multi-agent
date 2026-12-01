@@ -448,6 +448,14 @@ plans, generations, and evaluation outputs refuse overwrite. See the
 remaining research concerns. Colima can be stopped explicitly when no longer used:
 `colima stop humaneval`.
 
+### Agent reasoning snapshots
+
+Completed rounds can be captured, saved, and restored offline for independent
+continuation branches. Restoration preserves the exact question, roles, histories,
+prompt options, and generation settings; operational pacing/limits may change.
+See [the snapshot guide](docs/snapshots.md) for the Python API, offline example,
+compatibility checks, and accounting limits. Prepared-run recovery remains separate.
+
 ### Prepared-run progress and recovery
 
 Prepared Multi-Arith, SVAMP, MMLU, and HumanEval runs now save a plan-bound execution
@@ -463,9 +471,24 @@ Failed or ambiguous questions require an explicit `--restart-item ITEM_ID` for
 whole-question restart; earlier attempts and their costs remain recorded. There
 are no automatic retries. See [the execution and recovery guide](docs/reliable_execution.md)
 for commands, artifact schemas, accounting limits, and stale-lock troubleshooting.
+Failed-call tokens are retained only from attributable current-call usage; stale
+or ambiguous response state remains unknown. Known totals are lower bounds when
+unknown attempts exist, and historical evidence is never rewritten automatically.
 Plans created before source changes must be regenerated under fresh names; never
 edit historical hashes. Legacy runs without the new manifest retain their existing
 recovery workflows. Live-access requirements below still apply.
+
+### Paired snapshot experiments
+
+Prepared train/validation collections can capture independent source snapshots,
+execute one-round edge interventions, recover individual branches, and export
+verified signed-utility examples. Planning, inspection, scoring, export, and a
+completed resume run offline. See [the paired collection guide](docs/paired_collection.md)
+for exact commands, evidence contracts, recovery examples, costs, and verified
+training. Start with [the paired configuration](configs/paired_collection.yaml).
+The paired `score --plan PATH --output DIR` command validates that the supplied
+plan matches the stored collection's logical identity before writing scores;
+export intentionally uses the stored collection alone.
 
 ### Live experiments and approval
 

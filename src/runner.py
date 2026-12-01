@@ -1,6 +1,9 @@
 """Synchronous reasoning engine. Reference answers are deliberately absent from this API."""
 from dataclasses import asdict
 from time import perf_counter
+from copy import deepcopy
+import uuid
+import json
 from .agents import Agent
 from .communication import route_messages
 from .controllers.base import Controller
@@ -15,7 +18,23 @@ def run_question(question: str, backend: LLMBackend, count: int = 4, rounds: int
                  topology: str = 'fully_connected', sparse_edges: tuple = (),
                  controller: Controller | None = None, allow_self_loops: bool = False, *,
                  roles: tuple[ReasoningRole, ...] | None = None, answer_format: str = 'numeric',
-                 prompt_style: str = 'default', option_labels: str = 'ABCDE') -> dict:
+                 prompt_style: str = 'default', option_labels: str = 'ABCDE',
+                 on_round_complete=None, backend_settings=None, snapshot_metadata=None) -> dict:
+    """Fresh synchronized reasoning, optionally capturing each completed round."""
+    return _run_question(question, backend, count, rounds, topology, sparse_edges,
+                         controller, allow_self_loops, roles=roles, answer_format=answer_format,
+                         prompt_style=prompt_style, option_labels=option_labels,
+                         on_round_complete=on_round_complete, backend_settings=backend_settings,
+                         snapshot_metadata=snapshot_metadata)
+
+
+def _run_question(question: str, backend: LLMBackend, count: int = 4, rounds: int = 2,
+                 topology: str = 'fully_connected', sparse_edges: tuple = (),
+                 controller: Controller | None = None, allow_self_loops: bool = False, *,
+                 roles: tuple[ReasoningRole, ...] | None = None, answer_format: str = 'numeric',
+                 prompt_style: str = 'default', option_labels: str = 'ABCDE',
+                 on_round_complete=None, backend_settings=None, snapshot_metadata=None,
+                 _restored=None) -> dict:
     """Round 1 independent; every later round reads only a completed snapshot.
 
     Inference is sequential, but communication uses a round barrier. Reported
@@ -40,6 +59,12 @@ def run_question(question: str, backend: LLMBackend, count: int = 4, rounds: int
         raise ValueError('Provide exactly one valid role per agent.')
     if (topology == 'dynamic') != (controller is not None):
         raise ValueError('Dynamic topology requires a controller; static graphs cannot use one.')
+    descriptor = None
+    policy = None
+    if on_round_complete is not None or _restored is not None:
+        from .snapshots import backend_descriptor, controller_descriptor
+        descriptor = backend_descriptor(backend, backend_settings)
+        policy = controller_descriptor(controller)
     start = perf_counter()
     agents = [Agent(i, backend, role=roles[i] if roles else None, answer_format=answer_format,
                     prompt_style=prompt_style, option_labels=option_labels) for i in range(count)]
@@ -47,7 +72,17 @@ def run_question(question: str, backend: LLMBackend, count: int = 4, rounds: int
     history, records = [], []
     extractor = FeatureExtractor()
     previous = {}
-    for round_number in range(1, rounds + 1):
+    completed = 0
+    if _restored is not None:
+        completed = _restored['completed_round']
+        from .agents import Response
+        for agent, saved in zip(agents, _restored['agents']):
+            agent.history = [Response(**r) for r in saved['history']]
+        history = [tuple(a.history[n] for a in agents) for n in range(completed)]
+        records = deepcopy(_restored['trace'])
+        previous = {r.agent_id: r for r in history[-1]}
+    configured_edges = sorted(graph.edges())
+    for round_number in range(completed + 1, rounds + 1):
         candidates = None
         if round_number == 1:
             inboxes = {i: () for i in range(count)}
@@ -69,6 +104,12 @@ def run_question(question: str, backend: LLMBackend, count: int = 4, rounds: int
                             'edges': candidates.edges, 'names': list(extractor.names),
                             'feature_version': FEATURE_VERSION,
                             'values': candidates.values.tolist()}})
+        if on_round_complete is not None:
+            from .snapshots import capture_snapshot
+            on_round_complete(capture_snapshot(
+                question=question, agents=agents, trace=records, backend_settings=descriptor,
+                topology=topology, configured_edges=configured_edges,
+                allow_self_loops=allow_self_loops, controller=policy, metadata=snapshot_metadata))
     all_responses = [r for row in history for r in row]
     input_tokens = sum(r.input_tokens for r in all_responses)
     output_tokens = sum(r.output_tokens for r in all_responses)
@@ -112,4 +153,56 @@ def run_question(question: str, backend: LLMBackend, count: int = 4, rounds: int
             result['option_labels'] = option_labels
     if prompt_style != 'default':
         result['prompt_style'] = prompt_style
+    return result
+
+
+def continue_question(state, backend: LLMBackend, additional_rounds: int, *,
+                      topology=None, sparse_edges=None, controller=None,
+                      on_round_complete=None, backend_settings=None) -> dict:
+    """Branch from restored state; inherited settings cannot be silently overridden."""
+    from .snapshots import RestoredState, restore_snapshot, backend_descriptor, controller_descriptor
+    if type(additional_rounds) is not int or additional_rounds < 1:
+        raise ValueError('additional_rounds must be a positive integer.')
+    restored = restore_snapshot(state.snapshot if isinstance(state, RestoredState) else state)
+    data = restored.snapshot.to_dict()
+    saved = data['state']
+    if getattr(backend, 'snapshot_continuation_supported', True) is False:
+        raise ValueError('Backend journal requires whole-question execution; use a separate continuation backend.')
+    descriptor = backend_descriptor(backend, backend_settings)
+    if json.dumps(descriptor['reasoning'], sort_keys=True) != json.dumps(saved['backend'], sort_keys=True):
+        raise ValueError('Continuation backend reasoning settings mismatch.')
+    selected_topology = saved['topology'] if topology is None else topology
+    if sparse_edges is not None and selected_topology != 'static_sparse':
+        raise ValueError('Explicit sparse_edges require static_sparse topology.')
+    edges = tuple(saved['configured_edges'] if sparse_edges is None else sparse_edges)
+    policy = controller_descriptor(controller)
+    if selected_topology == 'dynamic' and controller is None:
+        raise ValueError('Dynamic continuation requires an explicit stateless controller.')
+    if selected_topology != 'dynamic' and controller is not None:
+        raise ValueError('Static continuation cannot use a controller.')
+    if topology is None and policy != saved['controller']:
+        raise ValueError('Controller identity mismatch; select topology explicitly to branch policy.')
+    roles = tuple(ReasoningRole(**a['role']) for a in saved['agents']) if saved['agents'][0]['role'] else None
+    run_id = str(uuid.uuid4())
+    result = _run_question(
+        saved['question'], backend, len(saved['agents']), saved['completed_round'] + additional_rounds,
+        selected_topology, edges, controller, saved['allow_self_loops'], roles=roles,
+        answer_format=saved['answer_format'], prompt_style=saved['prompt_style'],
+        option_labels=saved['option_labels'], on_round_complete=on_round_complete,
+        backend_settings=descriptor, snapshot_metadata={**data['provenance']['metadata'],
+                                                       'parent_snapshot_id': restored.snapshot.snapshot_id,
+                                                       'run_id': run_id}, _restored=saved)
+    inherited = {key: sum(r[key] for a in saved['agents'] for r in a['history'])
+                 for key in ('input_tokens', 'output_tokens')}
+    new = {key: result[key] - inherited[key] for key in inherited}
+    for usage in (inherited, new):
+        usage['total_tokens'] = usage['input_tokens'] + usage['output_tokens']
+    result.update(parent_snapshot_id=restored.snapshot.snapshot_id, run_id=run_id,
+                  inherited_usage=inherited, continuation_usage=new,
+                  combined_usage={key: result[key] for key in inherited},
+                  continuation_operational=descriptor['operational'],
+                  continuation_policy={'topology': selected_topology,
+                                       'configured_edges': sorted([list(e) for e in make_topology(
+                                           selected_topology, len(saved['agents']), edges,
+                                           saved['allow_self_loops']).edges()]), 'controller': policy})
     return result

@@ -11,6 +11,8 @@ import yaml
 from experiments import run_baseline
 from src.gemini_client import GeminiError, GeminiLLM
 from src.runner import run_question
+from src.execution import read_rows
+from test_code_journal import make_journal
 
 
 LIMITS = {'rpm': 1000, 'tpm': 1000000, 'rpd': 1000}  # Unit-test values, NOT published free quotas.
@@ -163,6 +165,47 @@ def test_empty_visible_text_is_not_accepted(sdk):
     assert llm.usage_records
 
 
+@pytest.mark.parametrize('kind', ['whole', 'continuation'])
+@pytest.mark.parametrize('failure,known,requests', [
+    ('request', False, 2), ('access', False, 1), ('metadata', False, 1),
+    ('invalid-usage', False, 2), ('truncated', True, 2),
+    ('blocked', True, 2), ('empty-text', True, 2),
+])
+def test_journal_success_then_failure_keeps_only_current_usage(sdk, tmp_path, kind, failure, known, requests):
+    raw = backend()
+    path = tmp_path / 'calls.jsonl'
+    wrapper = make_journal(kind, raw, path)
+    completed = wrapper.generate('successful fixture request')
+    assert completed.input_tokens + completed.output_tokens == 22
+    first = read_rows(path)[-1]
+    if failure == 'request':
+        sdk.error = RuntimeError('PRIVATE unit-test-gemini-key')
+    elif failure == 'access':
+        raw.free_tier_confirmed = False
+    elif failure == 'metadata':
+        raw.model_metadata = None
+        sdk.metadata_error = RuntimeError('PRIVATE unit-test-gemini-key')
+    elif failure == 'invalid-usage':
+        sdk.result.usage_metadata = None
+    elif failure == 'truncated':
+        sdk.result = response(finish=types.FinishReason.MAX_TOKENS)
+    elif failure == 'blocked':
+        sdk.result = response(finish=types.FinishReason.SAFETY)
+    else:
+        sdk.result.candidates[0].content.parts = [types.Part(text='Only a thought', thought=True)]
+    with pytest.raises(GeminiError):
+        wrapper.generate('failed fixture request')
+    rows = read_rows(path)
+    assert rows[1] == first
+    assert rows[-1]['event'] == 'call_failed'
+    assert rows[-1]['usage'] == (first['usage'] if known else None)
+    assert len(sdk.calls) == requests
+    assert len(raw.usage_records) == (2 if known else 1)
+    assert len(sdk.metadata_calls) == (2 if failure == 'metadata' else 1)
+    assert 'PRIVATE' not in path.read_text() and 'unit-test-gemini-key' not in path.read_text()
+    raw.close()
+
+
 def test_key_missing_and_google_key_not_used(monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY', raising=False)
     monkeypatch.setenv('GOOGLE_API_KEY', 'other-key')
@@ -271,3 +314,21 @@ def test_cli_selects_gemini_defaults_and_logs_raw_usage(sdk, tmp_path, monkeypat
     assert record['total_tokens'] == sum(row['total_token_count'] for row in record['provider_usage'])
     assert 'unit-test-gemini-key' not in output.read_text()
     assert sdk.closed
+
+
+def test_snapshot_descriptor_is_offline_and_separates_operational_settings(sdk):
+    first = backend()
+    descriptor = first.snapshot_descriptor()
+    assert descriptor['reasoning']['generation']['temperature'] == 'provider_default'
+    assert descriptor['reasoning']['generation']['thinking_config']['thinking_budget'] == 0
+    assert 'unit-test-gemini-key' not in json.dumps(descriptor)
+    second = GeminiLLM(timeout=120, free_tier_confirmed=True,
+                       rate_limits={'rpm': 1, 'tpm': 1000, 'rpd': 5})
+    assert second.snapshot_descriptor()['reasoning'] == descriptor['reasoning']
+    assert second.snapshot_descriptor()['operational'] != descriptor['operational']
+    assert not sdk.calls and not sdk.metadata_calls
+    changed = backend(thinking_budget=512)
+    assert changed.snapshot_descriptor()['reasoning'] != descriptor['reasoning']
+    first.close()
+    second.close()
+    changed.close()
