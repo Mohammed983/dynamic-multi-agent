@@ -13,10 +13,13 @@ service-account*.json
 *_approval.json
 *_approval_*.json
 *_access.json
+*_access.yaml
+*_access.yml
 .venv/
 __pycache__/
 .pytest_cache/
 .pytest_tmp/
+.pytest_tmp_*/
 *.pyc
 data/*
 !data/.gitkeep

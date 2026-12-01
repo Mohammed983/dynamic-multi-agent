@@ -34,22 +34,31 @@ def test_removed_provider_is_rejected_before_credentials_or_clients(tmp_path, mo
     assert caught.value.code == 2
 
 
-def test_active_sources_and_requirements_have_no_removed_sdk_dependency():
+def test_openai_sdk_is_confined_to_explicit_optional_poc_adapter():
     for folder in ('src', 'experiments'):
         for path in (ROOT / folder).rglob('*.py'):
             for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
                 names = ([name.name for name in node.names] if isinstance(node, ast.Import)
                          else [node.module or ''] if isinstance(node, ast.ImportFrom) else [])
-                assert not any(name.split('.')[0] in {'openai', 'tiktoken'} for name in names), path
+                assert not any(name.split('.')[0] == 'tiktoken' for name in names), path
+                if any(name.split('.')[0] == 'openai' for name in names):
+                    assert path == ROOT / 'src/openai_client.py'
+                    # The retained paid POC may import the SDK only lazily.
+                    tree = ast.parse(path.read_text(encoding='utf-8'))
+                    assert not any(isinstance(n, (ast.Import, ast.ImportFrom)) and
+                        any(v.split('.')[0] == 'openai' for v in
+                            ([a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or '']))
+                        for n in tree.body)
     requirements = (ROOT / 'requirements.txt').read_text().splitlines()
-    assert not any(line.lower().startswith(('openai', 'tiktoken')) for line in requirements)
+    assert not any(line.lower().startswith('tiktoken') for line in requirements)
+    assert sum(line.lower().startswith('openai') for line in requirements) == 1
     assert not (ROOT / 'experiments/real_pilot.py').exists()
 
 
-def test_environment_example_is_gemini_only_and_contains_no_key():
+def test_environment_example_contains_no_credentials():
     values = dotenv_values(ROOT / '.env.example')
-    assert set(values) == {'GEMINI_API_KEY', 'GEMINI_MODEL'}
-    assert not values['GEMINI_API_KEY']
+    assert set(values) == {'GEMINI_API_KEY', 'GEMINI_MODEL', 'OPENAI_API_KEY'}
+    assert not values['GEMINI_API_KEY'] and not values['OPENAI_API_KEY']
     assert values['GEMINI_MODEL'] == 'gemini-3.5-flash-lite'
 
 

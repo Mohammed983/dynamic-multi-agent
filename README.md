@@ -118,6 +118,17 @@ Sources: [AQUA-RAT midterm report](results/aqua_v2_midterm.md) · [machine-reada
 
 ## Installation and usage
 
+### Single-agent GPT-4o-mini sanity check
+
+The separate [single-agent POC workflow](docs/gpt4o_mini_single_agent_poc.md)
+prepares up to 50 validation questions per benchmark (32 for HumanEval), with one
+answer per item, a 12-question smoke stage, durable recovery, offline scoring,
+and a proposed $1 study-wide budget. Preparation/checking require no API key;
+live execution requires a fresh explicit funding/spending receipt. **An API key
+alone does not provide funded access.** The single-agent CLI defaults to the
+OpenAI config; its original body-continuation prompt and $1 per-study budget are
+restored.
+
 ### Environment setup
 
 Use **Python 3.11+**. Dependencies are specified in [requirements.txt](requirements.txt): the Google Gen AI SDK, NetworkX, PyTorch, Hugging Face Datasets, NumPy, pandas, scikit-learn, python-dotenv, PyYAML and pytest. Version ranges are provided rather than an exact dependency lock. Supported backends are `gemini` for real inference and `mock` for offline routing tests.
@@ -549,7 +560,7 @@ Dataset caches are local; the frozen GSM8K input `data/pilot_questions.jsonl` is
 
 Use `gemini_10_question_pilot_final.jsonl` for the canonical 20 GSM8K question/topology outcomes. The original `gemini_10_question_pilot.jsonl` retains 37 historical snapshots/revisions and must not be averaged as 37 independent trials. Original AQUA-RAT v1 and v2 outcomes are retained separately, including incomplete/not-run statuses.
 
-Historical artifacts bound by SHA-256 records retain their exact bytes, paths and recorded provider metadata. The `openai/gsm8k` identifier is a Hugging Face dataset namespace, not an inference backend; it requires neither an OpenAI key nor the OpenAI SDK. Historical `real_pilot_plan.json` and `real_pilot_references.jsonl` files remain because the Gemini pilot uses their frozen dataset provenance and labels. The legacy OpenAI client and paid-run CLI have been removed. Keep credentials and access receipts private; review metadata before publishing additional artifacts.
+Historical artifacts bound by SHA-256 records retain their exact bytes, paths and recorded provider metadata. The `openai/gsm8k` identifier is a Hugging Face dataset namespace, not an inference backend; it requires neither an OpenAI key nor the OpenAI SDK. Historical `real_pilot_plan.json` and `real_pilot_references.jsonl` files remain because the Gemini pilot uses their frozen dataset provenance and labels. The general baseline runners retain their original Gemini/mock scope; the explicit OpenAI single-agent POC is separate. Keep credentials and access receipts private; review metadata before publishing additional artifacts.
 
 ## Research roadmap
 

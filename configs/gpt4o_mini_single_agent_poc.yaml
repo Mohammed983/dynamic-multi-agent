@@ -1,0 +1,24 @@
+# Preparation is offline. Having a key does not authorize a live run.
+model: gpt-4o-mini-2024-07-18
+questions_per_benchmark: 50
+selection_seed: 42
+smoke_per_benchmark: 2
+max_output_tokens: 2048
+temperature: 1.0
+timeout: 60
+minimum_request_interval_seconds: 5.0
+budget_usd: '1.00'
+pricing:
+  input_nano_usd_per_token: 150
+  cached_input_nano_usd_per_token: 75
+  output_nano_usd_per_token: 600
+  checked_on: '2026-11-30'
+  source: https://developers.openai.com/api/docs/models/gpt-4o-mini
+gsm8k_revision: 740312add88f781978c0658806c59bc2815b9866
+aqua_revision: 33301c6a050c96af81f63cad5562cb5363e88971
+# Only the explicit fetch action can download the two native source datasets.
+source_cache: data/published/single_agent_poc/hf
+arithmetic_prepared: data/prepared/arithmetic_v1
+mmlu_prepared: data/prepared/mmlu_v1
+humaneval_prepared: data/prepared/humaneval_v1
+humaneval_config: configs/humaneval.yaml
