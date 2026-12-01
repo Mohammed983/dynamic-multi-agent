@@ -74,6 +74,9 @@ def main():
 
 
 def _save_report(prefix, result):
+    if 'modes' in result:
+        from experiments.reasoning_modes import save_report
+        return save_report(prefix, result)
     from src.single_agent_poc import write_json
     prefix = Path(prefix)
     paths = [prefix.with_suffix(ext) for ext in ('.json', '.md')]

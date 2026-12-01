@@ -72,6 +72,8 @@ GSM8K training/validation partitions are formed before subset selection. AQUA-RA
 
 ## Preliminary experimental results
 
+The planned benchmark comparison set is recorded in [Benchmark comparison baselines](docs/benchmark_comparison_baselines.md): 3 single-agent/independent reasoning baselines, 4 communication topology baselines, and 6 research methods (13 total).
+
 Both studies below used the recorded model ID `gemini-3.5-flash-lite` with minimal thinking. These are small validation-set experiments, not final held-out evaluations.
 
 ### GSM8K: fixed-topology pilot
@@ -128,6 +130,14 @@ live execution requires a fresh explicit funding/spending receipt. **An API key
 alone does not provide funded access.** The single-agent CLI defaults to the
 OpenAI config; its original body-continuation prompt and $1 per-study budget are
 restored.
+
+The [reasoning modes workflow](docs/reasoning_modes.md) compares explicit Vanilla,
+CoT, and Self-Consistency modes on those same frozen validation questions.
+Self-Consistency uses five configurable independent CoT samples per question,
+excludes HumanEval, and records ties as incorrect unresolved outcomes. Reports
+track accuracy, input/output tokens, physical API calls, and inference cost per
+mode. This is a new study with a separate plan and authorization; historical
+concise-explanation results keep their original labels.
 
 ### Environment setup
 

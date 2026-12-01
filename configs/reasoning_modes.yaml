@@ -1,0 +1,8 @@
+# Uses exact historical membership; does not reselect from prepared datasets.
+# Preparation also requires an explicit --budget-usd for this new study.
+cohort_plan: results/gpt4o_mini_poc_v1/plan
+modes:
+  - vanilla
+  - cot
+  - self_consistency
+samples: 5

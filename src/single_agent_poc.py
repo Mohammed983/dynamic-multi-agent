@@ -75,7 +75,7 @@ def configuration(path):
     return _configuration(cfg)
 
 
-def _configuration(cfg):
+def _configuration(cfg, *, budget_ceiling='1.00'):
     cfg = dict(cfg) if isinstance(cfg, dict) else cfg
     expected = {'model', 'questions_per_benchmark', 'selection_seed', 'smoke_per_benchmark',
                 'max_output_tokens', 'temperature', 'timeout', 'minimum_request_interval_seconds',
@@ -103,7 +103,7 @@ def _configuration(cfg):
         raise ValueError('Invalid sampling temperature.')
     if cfg['timeout'] <= 0 or cfg['minimum_request_interval_seconds'] < 0:
         raise ValueError('Invalid generation/pacing settings.')
-    if money(cfg['budget_usd']) > money('1.00'):
+    if budget_ceiling is not None and money(cfg['budget_usd']) > money(budget_ceiling):
         raise ValueError('POC budget exceeds the supported OpenAI spending ceiling.')
     price = cfg['pricing']
     if (not isinstance(price, dict) or set(price) != {'input_nano_usd_per_token', 'cached_input_nano_usd_per_token',
@@ -304,6 +304,9 @@ def prepare(config_path, output):
 def check_plan(path, *, current=True):
     root = Path(path).resolve()
     manifest = read_json(root / 'manifest.json')
+    if manifest.get('mode') == 'reasoning_modes_v1':
+        from .reasoning_modes import check_plan as check_reasoning_plan
+        return check_reasoning_plan(root, current=current)
     identity = {k: v for k, v in manifest.items() if k != 'plan_id'}
     if (manifest.get('schema_version') != SCHEMA or manifest.get('mode') != GENERATION_POLICY
             or object_hash(identity) != manifest.get('plan_id') or set(manifest.get('files', {})) != set(PLAN_FILES)):
@@ -333,6 +336,9 @@ def check_plan(path, *, current=True):
 
 
 def plan_summary(plan):
+    if plan.get('mode') == 'reasoning_modes_v1':
+        from .reasoning_modes import plan_summary as reasoning_summary
+        return reasoning_summary(plan)
     return dict(plan_id=plan['plan_id'], questions=plan['selected_count'],
                 counts={n: plan['audits'][n]['selected_count'] for n in NAMES},
                 smoke_calls=len(plan['smoke_keys']), nominal_calls=plan['nominal_calls'],
@@ -364,7 +370,10 @@ def _event(root, plan, kind, **fields):
     return event
 
 
-def _parsed(item, text, invalid_response=False):
+def _parsed(item, text, invalid_response=False, finish_reason=None):
+    if 'reasoning_mode' in item:
+        from .reasoning_modes import parse_response
+        return parse_response(item, text, invalid_response, finish_reason)
     if invalid_response:
         return dict(prediction=None, invalid=True)
     if item['answer_format'] == 'code':
@@ -394,7 +403,7 @@ def inspect_run(root, *, expected_plan=None, current=False):
     root = Path(root).resolve()
     binding = read_json(root / 'execution.json')
     plan, public, refs, prompts = check_plan(root / 'plan', current=current)
-    if (binding != dict(schema_version=plan['schema_version'], mode=GENERATION_POLICY, plan_id=plan['plan_id']) or
+    if (binding != dict(schema_version=plan['schema_version'], mode=plan.get('mode', GENERATION_POLICY), plan_id=plan['plan_id']) or
             expected_plan is not None and plan['plan_id'] != expected_plan['plan_id']):
         raise ValueError('Execution and supplied plan binding differ.')
     items = {r['key']: r for r in public}
@@ -440,7 +449,7 @@ def inspect_run(root, *, expected_plan=None, current=False):
             _cost(plan, event.get('usage'))
             a['state'], a['outcome'] = kind, event
             if kind == 'response':
-                if key in responses or event['parsed'] != _parsed(items[key], event['completion']['text'], event.get('refusal', False)):
+                if key in responses or event['parsed'] != _parsed(items[key], event['completion']['text'], event.get('refusal', False), event.get('finish_reason')):
                     raise ValueError('Conflicting generation result or parsing evidence.')
                 usage = event.get('usage')
                 completion = event['completion']
@@ -497,12 +506,16 @@ def inspect_run(root, *, expected_plan=None, current=False):
             if evaluation.get('program_sha256') != expected_hash:
                 raise ValueError('HumanEval score is bound to another program.')
         scores[key] = event
-    return dict(plan=plan, items=items, refs=refs, prompts=prompts, responses=responses, scores=scores,
+    state = dict(plan=plan, items=items, refs=refs, prompts=prompts, responses=responses, scores=scores,
                 states=states, attempts=attempts, latest=latest, events=events, sessions=sessions,
                 known_cost_nano_usd=known, unresolved_reservation_nano_usd=held,
                 unknown_usage_attempts=unknown, bound_violations=bound_violations,
                 budget_remaining_nano_usd=money(plan['config']['budget_usd']) - known - held,
                 first_model_version=first_version)
+    if plan.get('mode') == 'reasoning_modes_v1':
+        from .reasoning_modes import inspect_aggregates
+        state['aggregates'] = inspect_aggregates(root, state)
+    return state
 
 
 def _score_one(plan, item, reference, response, evaluator, task=None):
@@ -538,6 +551,9 @@ def _score_locked(root, state):
             append_jsonl(Path(root) / 'evaluation_errors.jsonl', dict(plan_id=plan['plan_id'], key=key,
                          response_sha256=response['sha256'], timestamp=now(), category='evaluator_infrastructure_error'))
             raise RuntimeError('Offline scoring stopped; response preserved. Repair evaluator and rerun score.') from None
+    if plan.get('mode') == 'reasoning_modes_v1':
+        from .reasoning_modes import commit_aggregates
+        commit_aggregates(root, state)
 
 
 def score(plan_path, root):
@@ -605,7 +621,7 @@ def run(plan_path, root, *, stage='smoke', authorization_file=None, resume=False
         root.mkdir(parents=True, exist_ok=False)
         import shutil
         shutil.copytree(Path(plan_path), root / 'plan')
-        write_json(root / 'execution.json', dict(schema_version=plan['schema_version'], mode=GENERATION_POLICY, plan_id=plan['plan_id']))
+        write_json(root / 'execution.json', dict(schema_version=plan['schema_version'], mode=plan.get('mode', GENERATION_POLICY), plan_id=plan['plan_id']))
     elif not resume:
         raise ValueError('Run directory exists. Use explicit --resume or a fresh destination.')
     with writer(root):
@@ -678,7 +694,10 @@ def run(plan_path, root, *, stage='smoke', authorization_file=None, resume=False
                     dispatch()
                     completion = backend.generate(prompt['prompt'])
                 except BaseException as exc:
-                    metadata = backend.last_response or {}
+                    # A local dispatch failure can leave the previous call's
+                    # metadata on the shared backend. It is not usage evidence
+                    # for a request that never reached the provider.
+                    metadata = (backend.last_response or {}) if dispatched else {}
                     _event(root, plan, 'request_failed' if dispatched else 'request_not_dispatched',
                            key=item_key, attempt_id=attempt, category=getattr(exc, 'category', 'interrupted_or_client_error'),
                            usage=metadata.get('usage'),
@@ -686,7 +705,7 @@ def run(plan_path, root, *, stage='smoke', authorization_file=None, resume=False
                     raise RuntimeError('Generation halted. Inspect OpenAI access or the failed item; no automatic retry.') from None
                 metadata = backend.last_response or {}
                 _event(root, plan, 'response', key=item_key, attempt_id=attempt,
-                       completion=asdict(completion), parsed=_parsed(state['items'][item_key], completion.text, metadata.get('refusal', False)), **metadata)
+                       completion=asdict(completion), parsed=_parsed(state['items'][item_key], completion.text, metadata.get('refusal', False), metadata.get('finish_reason')), **metadata)
                 # Commit response before any evaluator operation. Even usage-bound
                 # failures preserve the first output; they never authorize replacement.
                 after = inspect_run(root, expected_plan=plan)
@@ -712,6 +731,9 @@ def _wilson(correct, n):
 
 def report(root):
     state = inspect_run(root)
+    if state['plan'].get('mode') == 'reasoning_modes_v1':
+        from .reasoning_modes import report_state
+        return report_state(root, state)
     benchmarks = {}
     tokens = Counter()
     for a in state['attempts'].values():
