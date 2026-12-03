@@ -1,0 +1,20 @@
+# Explicit controlled adaptation, not an official DySCo configuration.
+variant: dysco_paper_guided_gpt4o_mini_v1
+cohort_plan: results/gpt4o_mini_poc_v1/plan
+generation_config: configs/gpt4o_mini_single_agent_poc.yaml
+context_token_limit: 128000
+smoke_deadline_seconds: 7200
+policy:
+  agents: 6
+  rounds: 3
+  neighbors: 2
+  alpha: 0.30
+  beta: 0.20
+  gamma: 0.25
+  delta: 0.15
+  eta: 0.10
+  # Adaptations: revised-state judge/plurality; H=0; byte/4 estimated L.
+  smoothing: 0.5
+  verifier_mix: 0.5
+  entropy_threshold: 0.30
+  cost_scale: 2048

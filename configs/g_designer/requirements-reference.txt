@@ -1,0 +1,6 @@
+# Isolated parity environment only; do not replace host requirements.
+# Use host PyTorch; these are the reference libraries inspected by this integration.
+torch-geometric==2.6.1
+psutil==7.2.2
+# Embedding generation is optional and local-only; prepare does not import it.
+# A deployed embedding environment must record its own resolved package lock.

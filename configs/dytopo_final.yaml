@@ -1,0 +1,8 @@
+# Offline preparation only. Test inference requires a separate funded receipt.
+profile: dytopo_paper_grounded_gpt4omini_v1
+method_config: configs/dytopo.yaml
+cohort_config: configs/final_test_cohort.yaml
+protocol_invalid_policy: record_and_continue
+final_invalid_policy: retain_and_score_false
+# A proposed cap, NOT authorization; conservative context envelope is also reported.
+budget_usd: '10.00'

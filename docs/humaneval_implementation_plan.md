@@ -1,5 +1,32 @@
 # HumanEval integration and isolated code evaluation
 
+## Current split decision — December 1, 2026
+
+The active HumanEval split is now **60 training / 24 validation / 80 test**,
+versioned in `configs/humaneval_sources_v2.yaml` and prepared under
+`data/prepared/humaneval_v2`. The default HumanEval config points to v2. Fresh
+offline plans are `results/humaneval_v2/{train,validation,test}_plan.json`;
+`results/humaneval_v2/split_migration_audit.json` records the transition.
+
+Membership is explicit, rather than a new contiguous cut of the seed-42 order:
+retain all 50 prior test tasks and add the last 30 prior training tasks. Keep the
+first 24 prior validation tasks in validation; move its final eight to training
+alongside the first 52 prior training tasks. The complete set of 32 historical
+validation tasks stays out of the new test set. Selection uses IDs and frozen
+order, not correctness scores. Local generation records identified no previously
+generated HumanEval tasks outside the old validation set. No new model calls or
+candidate-code evaluation were required for this migration.
+
+The original source lock, preparation, experiment plans and 282-question POC
+cohort retain their original membership and hashes. Those historical studies
+still contain 32 HumanEval validation questions; they are not relabeled as v2.
+Changing the current split does not automatically change any frozen comparison
+cohort. Future controller training and final testing must use v2 consistently;
+old source-bound execution plans require fresh plans after executable changes.
+One outcome changes the 80-task test accuracy by 1.25 percentage points.
+
+The original implementation record below documents the superseded v1 design.
+
 Status: implemented and verified on 2026-11-22. No live model experiments or
 controller training were run in this milestone.
 

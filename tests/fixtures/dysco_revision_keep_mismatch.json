@@ -1,0 +1,5 @@
+{
+  "description": "Observed v1 live-smoke response: explicit answer and reasoning disagreed, followed by keep with a changed answer. No reference label is included.",
+  "previous_solve": "Final Answer: 80\nKey Reasoning: The total revenue from 16 servings at $8.00 each is $8.00 x 16 = $128. The cost of the bottle is $30.00, so the profit made by the restaurant is $128 - $30 = $98.\nConfidence: 0.9",
+  "revision": "Decision: keep  \nNew Final Answer: 98  \nRevision Reason: The previous answer was correct and matched the reasoning provided. The feedback from multiple neighbors confirmed that the calculations for total revenue and profit were correct, as they all reached the same conclusion, further validating the reasoning.  \nAdopted Feedback: None  \nNew Confidence: 0.9  "
+}

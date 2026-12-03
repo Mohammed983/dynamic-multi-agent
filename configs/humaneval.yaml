@@ -34,7 +34,7 @@ benchmark: humaneval
 split: validation
 limit: null
 output: results/humaneval_validation.jsonl
-prepared_data: data/prepared/humaneval_v1
+prepared_data: data/prepared/humaneval_v2
 selection_seed: 42
 evaluator:
   context: colima-humaneval

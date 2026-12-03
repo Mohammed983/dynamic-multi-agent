@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "scope": "Pre-push validation of staged framework implementations and readiness documentation.",
+  "full_suite": {
+    "command": "ST_EVO_PARITY_DEPS=/private/tmp/st_evo_research/parity_deps .venv/bin/python -m pytest -q --basetemp=/private/tmp/final_readiness_push_tests_20261202",
+    "passed": 1133,
+    "failed": 1,
+    "skipped": 11,
+    "output_sha256": "0603d7c11217f710e24a2d7eaf2fc5eea19955a2f00e9aefad50e636da07b756",
+    "failure": "Provider-scope test predates the explicitly guarded optional tokenizer adapters."
+  },
+  "resolution": {
+    "changed_file": "tests/test_provider_scope.py",
+    "production_code_changed": false,
+    "change": "Allow lazy tiktoken imports only in the two guarded accounting adapters. Keep OpenAI confined to its existing adapter; keep offline/no-network import checks.",
+    "targeted_command": ".venv/bin/python -m pytest -q tests/test_provider_scope.py",
+    "passed": 6,
+    "failed": 0,
+    "output_sha256": "832a75cf3701fc1594000a62f0f5fb3ab6f2dfb694bdf808b4ff288f3124e732"
+  },
+  "coverage_summary": "All full-suite failures were resolved and their test file rerun successfully. The full suite was not rerun after this test-only correction.",
+  "security": {
+    "credential_pattern_matches": 0,
+    "unexpected_private_artifacts_staged": 0,
+    "raw_results_checkpoints_and_receipts_remain_local": true
+  },
+  "formatting": "Pinned upstream parity fixtures retain exact source bytes, including upstream whitespace. Existing DySCo trailing blank lines are preserved."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": 2,
+  "reason": "Training-only numerical collapse at MMLU query 32; fixed MLP and released min-max logits retain their guard. Reduce Adam step without a fallback graph.",
+  "host_source_sha256": "76bb09b5a7adbd13e52090429b62aca0cc7d6df219cf18f5c3de3c561c2b4dfe",
+  "model": "gpt-4o-mini-2024-07-18",
+  "selection_queries_per_benchmark": 40,
+  "iterations": 10,
+  "batch_size": 4,
+  "initial_seed": 42,
+  "optimizer": "Adam",
+  "optimizer_parameters": [
+    "gcn"
+  ],
+  "learning_rates": {
+    "aqua_rat": 0.1,
+    "gsm8k": 0.1,
+    "humaneval": 0.01,
+    "mmlu": 0.01,
+    "multi_arith": 0.1,
+    "svamp": 0.1
+  },
+  "frozen_api_settings": true,
+  "numerical_kernel_unchanged": true,
+  "question_membership_unchanged": true,
+  "held_out_results_used": false,
+  "stress_fixture_sha256": "e69ab60e43114efd931549f977b85fe0593500cebd98e7c1c49565549f9b882b",
+  "local_evidence_root": "artifacts/g_designer/live_20261201_225616",
+  "fresh_plan_ids": {
+    "humaneval": "7e7c246068236196205a9abd298eef283f5abcc66e5518287f382f5e3bef92bf",
+    "mmlu": "0d2b65a95d6bc12072d2cc0a2b7c294cc90fa3acca16520f75bad28904b337b5"
+  },
+  "retained_failed_attempt_events_sha256": "c8e20c6e10e1704520fb900669c2125979444cf80325941f6eb20177c71d6265"
+}

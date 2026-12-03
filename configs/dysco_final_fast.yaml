@@ -1,0 +1,9 @@
+# Candidate until throughput verification is recorded; no spending approval.
+schema_version: 1
+study: dysco_final_test_v1
+method_config: configs/dysco.yaml
+cohort_config: configs/final_test_cohort.yaml
+execution_profile: configs/dysco_throughput_profile.json
+protocol_invalid_policy: record_and_continue
+final_invalid_policy: retain_and_score_false
+budget_usd: '30.00'

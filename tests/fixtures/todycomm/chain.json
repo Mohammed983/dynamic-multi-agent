@@ -1,0 +1,10 @@
+{
+  "description": "Hand-authored offline routing oracle; not an official implementation trace.",
+  "task": {"key": "fixture/chain", "benchmark": "mmlu", "question": "Select B.\nA. no\nB. yes\nC. no\nD. no", "answer_format": "option", "option_labels": "ABCD"},
+  "settings": {"agents": 3, "rounds": 2, "tau": 1.0, "in_degree": 1, "out_degree": 1, "max_output_tokens": 2048, "max_prompt_bytes": 131072, "inactive_policy": "retain_last_output"},
+  "mask": [[0, 1], [1, 2]],
+  "potentials": [[0.9, 0.8, 0.7], [0.9, 0.8, 0.7]],
+  "outputs": ["initial0\n#### A", "initial1\n#### B", "initial2\n#### B", "current0\n#### B", "current1\n#### B", "current2\n#### B"],
+  "vectors": {"initial0": [1, 0], "initial1": [0, 1], "initial2": [1, 1], "current0": [1, 0], "current1": [0, 1], "current2": [1, 1]},
+  "expected": {"edges": [[0, 1], [1, 2]], "logical_calls": 6, "prediction": "B", "known_cost_nano_usd": 25200}
+}

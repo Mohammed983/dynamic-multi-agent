@@ -1,0 +1,12 @@
+---
+description: Current benchmark samples, held-out splits, and research protocol reference
+alwaysApply: true
+---
+
+Read `AGENTS.md` and `docs/EXPERIMENT_PROTOCOL.md` when explaining the codebase
+or working on experiments. MMLU final evaluation uses the exact 153 test IDs in
+`configs/mmlu_test_153.yaml` (pinned ST-EVO selector, seed 888). Active HumanEval
+uses 60 train / 24 validation / 80 test in `configs/humaneval_sources_v2.yaml`.
+Historical 282-question development cohorts and 82/32/50 HumanEval artifacts
+retain their original membership and hashes. Do not conflate them with final
+testing or substitute a new sample with the same size.

@@ -1,0 +1,28 @@
+{
+  "reviewed_on": "2026-12-01",
+  "implementation_status": "paper_guided_reimplementation",
+  "official_code_verified": false,
+  "paper": {
+    "url": "https://arxiv.org/abs/2606.01828v1",
+    "html": "https://arxiv.org/html/2606.01828v1",
+    "source_archive": "https://arxiv.org/src/2606.01828v1",
+    "archive_sha256": "a52f805c3a16bd8e90eddbd0f54c25b0214ae197aaedc66471ef933afc6cab37"
+  },
+  "candidate_repository": {
+    "url": "https://github.com/lzhts1/DySCo",
+    "commit": "ea0696f59402da22fe80b1d7f23cf2419a7e142b",
+    "ownership": "unverified",
+    "contents": ["dynamic_sparse_consensus_aaai_workshop_en.pdf"],
+    "pdf_sha256": "31506fc353f38772e28b58185609be728780583c94c2a001529a7e83b8fd2f61",
+    "executable_code": false,
+    "reuse_license_verified": false
+  },
+  "templates": "Paraphrased Appendix A stage templates; reference-free verifier newly specified locally. No upstream executable code copied.",
+  "source_material_location": "/private/tmp/dysco_research (temporary research cache from planning; not a runtime dependency)",
+  "reproduction_blockers": [
+    "No verified official executable code or released configurations",
+    "Missing trust/verifier/cost scaling details resolved only as named adaptations",
+    "Missing original model snapshot, decoding settings, seed values and sampled test IDs",
+    "HumanEval aggregation and leakage-free verifier mapping unsupported"
+  ]
+}

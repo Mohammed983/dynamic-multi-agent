@@ -1,0 +1,13 @@
+---
+description: Respect the user's scope for existing communication topology baselines
+alwaysApply: true
+---
+
+# Communication topology preference
+
+- Do not propose or implement reproducible random sparse graph generation unless
+  the user explicitly changes this preference.
+- When asked to verify existing topologies, use the currently implemented graphs
+  and configured sparse edges without adding a generator.
+- Describe `static_sparse` accurately as fixed configured edges. Do not label it
+  a randomly sampled graph when no random sampling occurred.

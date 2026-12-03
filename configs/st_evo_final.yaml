@@ -1,0 +1,13 @@
+schema_version: 1
+profile: st_evo_controlled_release_final_test_v1
+cohort_config: configs/final_test_cohort.yaml
+historical_cohort: results/gpt4o_mini_poc_v1/plan
+training_profile: st_evo_controlled_release_final_contract_v2
+prompt_version: st_evo_self_contained_continuation_shared_parser_v1
+code_parser: single_agent_poc_continuation_v1
+checkpoint_policy: reuse_frozen_v2_no_optimization
+smoke_policy: first_two_per_benchmark_operational_review_only
+tools: disabled
+recovery_call_allowance: 0
+# Proposed cap only; preparation grants no spending authorization.
+budget_usd: '30.00'

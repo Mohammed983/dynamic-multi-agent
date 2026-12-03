@@ -21,7 +21,7 @@ from src.controllers.heuristic import HeuristicController
 from src.controllers.mlp import MLPController, EdgeMLP
 from src.experiment_plan import build_plan, write_plan
 from src.features import FEATURE_NAMES, FeatureExtractor
-from src.humaneval_data import prepare_data, check_preparation, prepared_items, evaluator_tasks, fetch_sources, source_tasks
+from src.humaneval_data import prepare_data, check_preparation, prepared_items, evaluator_tasks, fetch_sources, source_tasks, read_lock
 from src.humaneval_reporting import summarize_records, wilson
 from src.llm_client import Completion
 from src.runner import run_question
@@ -129,6 +129,44 @@ def test_hash_rewrite_does_not_hide_source_mapping_tamper(prepared):
     manifest['files'][path.name] = digest(path)
     manifest_path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match='locked source mapping'): check_preparation(prepared)
+
+
+def test_explicit_membership_controls_order_and_preserves_legacy_preparation(sources, prepared, tmp_path):
+    cache, original = sources
+    legacy_hash = digest(prepared/'manifest.json')
+    lock = yaml.safe_load(original.read_text())
+    lock.update(split_policy='explicit_task_membership_v2', split_membership={
+        'train':['HumanEval/5','HumanEval/4','HumanEval/3'],
+        'validation':['HumanEval/2'], 'test':['HumanEval/1','HumanEval/0']})
+    path = tmp_path/'explicit.yaml'
+    path.write_text(yaml.safe_dump(lock))
+    out = tmp_path/'explicit'
+    prepare_data(out, cache, path)
+    check_preparation(out)
+    membership = json.loads((out/'splits.json').read_text())
+    assert membership['policy'] == 'explicit_task_membership_v2'
+    assert membership['membership'] == lock['split_membership']
+    check_preparation(prepared)
+    assert digest(prepared/'manifest.json') == legacy_hash
+    lock['split_membership']['test'][0] = 'HumanEval/5'
+    path.write_text(yaml.safe_dump(lock))
+    with pytest.raises(ValueError, match='unique task IDs'):
+        read_lock(path)
+    lock['split_membership']['test'][0] = 'HumanEval/99'
+    path.write_text(yaml.safe_dump(lock))
+    with pytest.raises(ValueError, match='source task IDs'):
+        prepare_data(tmp_path/'unknown', cache, path)
+    assert not (tmp_path/'unknown').exists()
+
+
+def test_active_humaneval_split_counts_and_development_exclusion():
+    from src.humaneval_data import SOURCE_LOCK
+    lock = read_lock(SOURCE_LOCK)
+    assert lock['split_counts'] == dict(train=60,validation=24,test=80)
+    assert not set(lock['split_membership']['test']) & set(
+        lock['split_provenance']['excluded_test_development_ids'])
+    assert {i for ids in lock['split_membership'].values() for i in ids} == {
+        f'HumanEval/{i}' for i in range(164)}
 
 
 def test_checksum_and_fetch(sources, monkeypatch):

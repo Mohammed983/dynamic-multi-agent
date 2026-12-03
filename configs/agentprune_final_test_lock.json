@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "method": "agentprune",
+  "scope": "final_test",
+  "plan": "results/agentprune/final_test_v2/plan.json",
+  "plan_id": "8fbee3884b35c73c6f64bec60aef34758b2b06b3467853eb0204e4a35e86f5ce",
+  "cohort_id": "9935967ce9db90b676e941b09d4e404d0b33bc355bde57e5215b4995625fd352",
+  "counts": {
+    "aqua_rat": 254,
+    "gsm8k": 1319,
+    "humaneval": 80,
+    "mmlu": 153,
+    "multi_arith": 180,
+    "svamp": 300
+  },
+  "readiness": "results/agentprune/final_test_v2/readiness.json",
+  "funding_authorized": false,
+  "sha256": "82d2e6d38cb96d163151268cf1f1605bf5a967e6757f7c8ff637e357cf5b1455"
+}

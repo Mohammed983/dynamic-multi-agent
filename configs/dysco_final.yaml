@@ -1,0 +1,10 @@
+# Offline final-test preparation; this file does not authorize spending.
+schema_version: 1
+study: dysco_final_test_v1
+method_config: configs/dysco.yaml
+cohort_config: configs/final_test_cohort.yaml
+execution_profile: configs/dysco_validation_profile.json
+protocol_invalid_policy: record_and_continue
+final_invalid_policy: retain_and_score_false
+# Proposal: above observed all-three-round stage-mean forecast, not a worst-case bound.
+budget_usd: '30.00'

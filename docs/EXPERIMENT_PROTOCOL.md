@@ -1,0 +1,1135 @@
+# Current experiment protocol and dataset decisions
+
+Updated December 2, 2026. This is the starting reference for contributors and
+coding agents explaining this project or preparing experiments. Read this
+alongside the [README](../README.md); the root [AGENTS.md](../AGENTS.md) and
+Cursor's always-applied evaluation rule point here. Historical implementation
+plans remain records of earlier work, not authority for superseded split sizes.
+
+## Current framework readiness
+
+**Five research frameworks are prepared for final evaluation: AgentPrune,
+DyTopo, DySCo, G-Designer and ST-EVO. TodyComm remains the outstanding framework.**
+Here “prepared” means the final adapter and local verification exist for the
+supported task scope; separate funding/access/headroom gates still apply.
+DySCo supports 2,206 numeric/option tasks and explicitly excludes all 80 HumanEval
+tasks. ST-EVO has already scored its fixed 12-question final smoke (11 correct,
+zero invalid); those outputs are preserved and 2,274 questions remain unstarted.
+The other four prepared frameworks have offline final readiness evidence, not
+completed paid final inference. Full-scale throughput and published-paper accuracy
+are not implied. This status does not cover every planned baseline.
+
+The publishable [readiness summary](../research/final_run_readiness_20261202/summary.json)
+binds the current plan IDs to original local evidence hashes and records the
+remaining launch gates. Checkpoints, raw API journals and funding receipts stay
+local. The detailed sections below retain the per-framework evidence and history.
+
+## Final evaluation questions
+
+The current final-evaluation targets are:
+
+- GSM8K: **1,319** questions from the pinned published test split.
+- AQUA-RAT: **254** questions from the pinned published test split.
+- Multi-Arith: **180** questions from the pinned ChilleD test release.
+- SVAMP: **300** questions from the pinned ChilleD test release.
+- MMLU: **153 specific test questions**, selected as described below.
+- HumanEval: **80 held-out tasks** from the custom v2 split described below.
+
+With the other four test pools unchanged, this is **2,286 questions per method
+that supports all six benchmarks**. All comparison methods must use the same
+question identities within each benchmark. Unsupported tasks stay explicitly
+unsupported; never silently replace them or count them as evaluated. Report
+each benchmark separately rather than pooling unlike task types into one score.
+
+These are evaluation targets and frozen data decisions. They do not establish
+that final inference plans for every method exist or that final experiments have
+run. Existing research-method adapters were built around the historical
+validation cohort; final-test plans/adapters need explicit compatible preparation.
+Selecting evaluation questions does not choose the MLP architecture, its training
+question budget, or authorize any paid generation.
+
+DyTopo now has a separate prepared final-test lifecycle. The shared offline
+membership loader is `src/final_cohort.py`, configured by
+`configs/final_test_cohort.yaml`; other methods can reuse it without changing
+their historical cohort contracts. DyTopo's method settings, stopping, terminal
+selection, accounting and funding boundary are frozen separately in
+`configs/dytopo_final.yaml` and `configs/dytopo_final_test_lock.json`.
+The checked plan is `results/dytopo_final_test_v1/plan/`, with a verified source
+snapshot and preflight evidence alongside it. This is offline launch readiness,
+not execution or approval of the final test workload.
+
+For final testing, malformed protocol responses terminate that question and
+remain failed outcomes; the frozen scheduler continues to the next question
+when usage/accounting are known. Invalid final answers are retained and scored
+false. No repair calls, replacement questions, earlier-answer fallback, settings
+changes or score-driven continuation are allowed. Infrastructure, unknown usage,
+unresolved dispatch/reservation, model mismatch, context/budget violations and
+corrupt evidence stop dispatch. HumanEval scoring explicitly uses the active v2
+**test** evaluator tasks after final outputs commit. The development lifecycle
+remains separate. The final plan proposes a $10 cap and requires its own funded
+`final_test` receipt; development approvals cannot authorize it.
+
+DySCo now has an independent final-test lifecycle using the **same ordered 2,286
+test identities** through that shared loader. Its method freeze is
+`configs/dysco_final.yaml` / `configs/dysco_final_test_lock.json`; the checked
+plan and source snapshot are under `results/dysco_final_test_v1/`. DySCo supports
+**2,206** numeric/option tasks and explicitly marks all **80 HumanEval test tasks
+unsupported**, with no code generation or hidden-test evaluation. This does not
+establish an all-six-benchmark adaptation. The [DySCo guide](dysco.md) contains the
+funding boundary, launch commands and recovery policy.
+
+Its final execution freezes the live-validated v3 prompt/parser-v2 method and
+four-worker profile (300 RPM / 1M reserved TPM / 0.2-second minimum starts), with
+unchanged within-question barriers and terminal votes. Final protocol invalids
+are retained, scored false and followed by the next question when accounting is
+safe; infrastructure/usage ambiguity stops dispatch without retries or fallback.
+An incremental in-process accounting cache avoids repeatedly scanning the long
+journal, while load/resume fully verifies its chain and state. The original
+development workflow and historical artifacts are preserved separately.
+
+The DySCo readiness record is `results/dysco_final_test_v1/readiness.json`.
+**87 checks passed**, including exact membership, reference isolation, receipt
+separation, invalid continuation, concurrency, cost reservations, replay/resume
+and cached/full-journal consistency. The source snapshot passed plan/preflight
+and no-new-generation fixture resume. A read-only metadata GET verified visibility
+of the exact model; no paid final-test inference or funding receipt was created.
+The development-based token-cost forecast is **$10.06**, or about **$19.30** if
+every question uses all three rounds at observed mean stage costs. The proposed
+hard cap is **$30**; projected elapsed time is **12.04 hours** at observed four-worker
+throughput, including network latency. These are uncertain forecasts rather than
+worst-case bounds or spending authorization. Separate final-test funding approval
+and confirmation of current API headroom remain before launch. No trained DySCo
+checkpoint or official-paper parity is claimed.
+
+### DySCo sixteen-worker offline verification
+
+The user asked for verification at higher concurrency, then explicitly deferred
+API timing while other chats use the same account. The candidate profile is
+`configs/dysco_final_fast.yaml` / `configs/dysco_throughput_profile.json`.
+It uses **16 independent question workers** sharing one **500 RPM / 200,000
+reserved TPM / 0.12-second minimum-start-gap** allocation from
+`configs/openai_rate_limits.json`. These allowances apply to the whole study,
+not to each worker. The earlier draft that proposed 1.5M TPM was never used for
+live inference and was replaced before any candidate plan or paid run.
+
+The offline verification record is `results/dysco_16_worker_offline_index.json`.
+**99 checks passed**, with zero blocked network attempts and zero API calls.
+The checks cover sixteen distinct clients, response/usage identity, per-question
+stage order, atomic budget reservations, draining in-flight responses on failure,
+partial and completed resume, and rolling rate limits. In-flight token reservations
+remain held past the 60-second window until their responses commit. A missing or
+emptied call journal is rejected before constructing a provider; resume never
+silently starts a new journal over already committed outputs.
+
+All checks are executed with socket connections and DNS resolution blocked and
+the process API key removed. The frozen candidate plan, synthetic 16-question
+workflow, credential-free replay and source snapshot are separate from the
+historical four-worker readiness record. **No new API calls or funding receipts
+are authorized or created by this offline work.** Live development timing and
+final-test generation remain deferred. More workers do not increase this study's
+share of account-wide quota, and the shared token allowance can limit throughput.
+The old 12.04-hour projection is a four-worker reference; the sixteen-worker
+candidate's measured runtime is explicitly unknown until API timing is authorized
+and shared headroom is available. No final-test answers are used for tuning.
+
+## ST-EVO final-test preparation
+
+ST-EVO now has an additive final-test lifecycle in `experiments/st_evo_final.py`
+using the existing `src/final_cohort.py` membership loader. The prepared plan is
+`results/st_evo_final_test_v1/plan/`; its exact cohort is all **2,286** locked test
+questions, including the ordered MMLU test-153 and HumanEval v2 test-80. Final
+HumanEval scoring loads the **test** evaluator partition. The historical
+282-question development CLI, source snapshots, journals and scores remain intact.
+
+The machine-readable method decision is `configs/st_evo_final.yaml`: temperature
+1, 2,048 output tokens, 60-second timeout, four role agents, three rounds, no tools
+or demonstrations, no retries, frozen weights/memory/popularity, and the corrected
+shared rate policy. Final inference reuses the six completed v2 checkpoints after
+canonical training/internal-holdout audits and explicit final-test key/text-group
+exclusion checks. They remain checkpoints trained under the historical v2 prompt
+contract; they are not newly trained under the final-test inference prompt.
+
+The new inference contract is
+`st_evo_self_contained_continuation_shared_parser_v1`. HumanEval uses the original
+single-agent continuation parser, accepting raw code or one enclosing code fence
+without changing program logic. Ambiguous prose/multiple programs remain invalid.
+Peer and final code prompts require imports and helpers inside the returned
+function body, preserve the original scaffold, and forbid relying on code merely
+mentioned by peers. This is an offline-verified contract change, not evidence of
+improved live accuracy or restoration of the paper's public-example execution.
+
+Twelve smoke questions are frozen as the first two test items per benchmark and
+count toward the 2,286. Their review is operational only: do not tune prompts,
+weights, memory or selections from test scores. Known protocol-invalid responses
+terminate that question, remain false and allow the next frozen question; unsafe
+usage/accounting/infrastructure stops dispatch. Completed resume reuses committed
+responses; no automatic recovery or answer repair is allowed.
+
+The proposed **$30** cap is a single-study ledger stop, not funding approval or a
+guarantee that every possible context fits. The initial executor uses one writer
+and one run ledger, sharing the instance rate allowance; do not launch copies in
+separate output roots as if they shared that budget. Its final-test smoke and
+remaining stages require separate `phase=final_test` receipts. Development receipts
+cannot authorize them. Source/config snapshot, real final-question embeddings,
+tests and isolated toy evaluator evidence are retained beside the plan. No paid
+final generation, final-task program execution or funding receipt was created by
+this preparation. Scaling performance and live smoke remain unverified.
+
+## MMLU: exact 153-question selection
+
+The authoritative selection lock is
+[configs/mmlu_test_153.yaml](../configs/mmlu_test_153.yaml). It contains the
+ordered question IDs, selection seed, source hashes and provenance. Use the IDs,
+not an arbitrary sample with the same count. Prepared public questions and
+separate offline references live under `data/prepared/mmlu_test_153_v1/`.
+
+The selector follows the author-linked ST-EVO repository at commit
+`960692a658198642913a7551460fbdd496572b92`:
+
+1. Load the original **test** CSV files in ascending filename order, retaining
+   each file's row order; concatenate all 57 subjects (14,042 rows).
+2. Apply `numpy.random.default_rng(888).permutation(14042)`.
+3. Retain the first **153** rows, in that shuffled order.
+
+Relevant upstream files are
+[the loader](https://github.com/decisionintelligence/ST-EVO/blob/960692a658198642913a7551460fbdd496572b92/datasets/mmlu_dataset.py),
+[the driver](https://github.com/decisionintelligence/ST-EVO/blob/960692a658198642913a7551460fbdd496572b92/experiments/run_mmlu.py),
+and [the evaluator](https://github.com/decisionintelligence/ST-EVO/blob/960692a658198642913a7551460fbdd496572b92/experiments/evaluate_mmlu.py).
+The driver separately evaluates 153 validation rows and 153 test rows. Our final
+selection uses its **test** rows. This is selection parity, not reproduction of
+ST-EVO's model, training, prompts, or published accuracy. TodyComm also reports
+153 MMLU evaluation questions; that count alone does not prove identical IDs.
+
+The full pinned local source and `data/prepared/mmlu_v1/` remain intact. The
+14,042-question test pool is not truncated or moved into controller training.
+Auxiliary training, validation, and reserved-dev roles remain unchanged. The
+153-question selection is independent of reference labels and observed scores.
+It covers 54 of the 57 subjects; it is not a subject-balanced sample. The original
+CSV order and all question/choice/answer records were verified against the pinned
+local parquet, with archive and per-CSV hashes retained in
+[the provenance record](../research/mmlu_test_153/provenance.json).
+One changed outcome changes this subset's accuracy by about 0.654 percentage
+points. Do not describe its score as full-MMLU test accuracy.
+
+The selector is reproducible from the verified local preparation with
+`src.mmlu_data.prepared_items(prepared_root, split='test', limit=153, seed=888)`.
+Validate the resulting ordered IDs against the selection lock before generation.
+The generic preparation CLI still defaults to whole partitions; use explicit
+`--split test --limit 153 --selection-seed 888` when rebuilding a plan from the
+full preparation, then verify that its ordered `item_ids` equal the lock. A bare
+`--limit 153` uses a different default seed and does not select these same tasks.
+The lock, rather than a mutable temporary upstream checkout, is the durable
+membership authority.
+
+## HumanEval: active 60/24/80 split
+
+The original HumanEval benchmark has **164 tasks**. Our active custom split is
+**60 training / 24 validation / 80 test**, frozen in
+[configs/humaneval_sources_v2.yaml](../configs/humaneval_sources_v2.yaml).
+The active [HumanEval config](../configs/humaneval.yaml) points to
+`data/prepared/humaneval_v2/`. Offline train/validation/test plans and the split
+migration audit are under `results/humaneval_v2/`.
+
+The new test set retains all 50 old test tasks and adds 30 tasks from the old
+training pool. All 32 previously evaluated validation tasks stay out of testing:
+24 remain validation and eight move into training alongside 52 old training
+tasks. This allocation uses frozen order and development exposure, not outcome
+scores. Use the explicit IDs; taking a new contiguous 60/24/80 cut would place
+previously evaluated validation tasks into testing.
+
+The historical **82/32/50** source lock and v1 preparation remain intact.
+Historical 32-task validation results do not become results on the new 24-task
+validation split or 80-task test split. Use v2 consistently for future controller
+training/model selection and final testing. Do not mix old validation records
+with v2 training records without an explicit question-level leakage check.
+One changed test outcome changes accuracy by 1.25 percentage points. This is a
+custom HumanEval held-out subset, not full-164 HumanEval evaluation.
+
+## Training and scoring boundaries
+
+The MLP selects communication edges; LLM agents produce task answers. The
+current trainer's binary target is whether an added edge improves correctness
+in paired continuations. Neutral and harmful utility currently share class zero.
+No genuine trained-controller benefit has been demonstrated.
+
+Train on training questions, choose checkpoints/settings using development data,
+then freeze the system before final testing. All snapshots, edge labels and
+rollout replicates from one question inherit its data role. Do not tune features,
+thresholds, prompts or checkpoints from final-test outcomes. Runtime agents,
+features, judges and synthesis receive no reference answers or hidden tests.
+Numeric/option scoring and isolated HumanEval functional evaluation occur after
+outputs are committed. Retain invalid, unresolved and incomplete outcomes.
+
+Compare answer quality with calls, input/output tokens, cost, communication edges
+and latency. Account for training cost separately. Keep per-method adaptations
+explicit, and distinguish a controlled adaptation from official-paper parity.
+The selected model and generation settings belong in each new experiment plan;
+a dataset selection lock does not itself fix those settings.
+
+## Shared API pacing for future preparations
+
+The user's account-dashboard screenshot records GPT-4o-mini limits of **5,000 RPM
+and 2,000,000 TPM**. Budget for **seven concurrent instances**: each may plan for
+**500 RPM and 200,000 reserved TPM**, totaling 3,500 RPM / 1.4M TPM (70% of the
+supplied limits). Enforce both token and request allowances across all workers
+within an instance; do not impose a blanket five-second floor for rate-limit
+reasons. The durable evidence and machine-readable policy are linked in
+[docs/openai_rate_limits.md](openai_rate_limits.md) and
+[configs/openai_rate_limits.json](../configs/openai_rate_limits.json).
+This supersedes historical pacing assumptions for fresh preparations, while
+completed/running plan settings and hashes remain unchanged. Method runtimes
+must implement compatible enforcement before using the faster policy.
+
+## Historical development evidence
+
+### DyTopo bounded operational validation
+
+The user reduced the interrupted DyTopo remaining-cohort run to the minimum
+additional development coverage needed for operational review. The frozen
+supplemental selection is [configs/dytopo_validation.json](../configs/dytopo_validation.json):
+27 previously unattempted questions selected in original cohort order, bringing
+each benchmark to at least ten completed development questions if successful.
+It adds three Multi-Arith and eight each of SVAMP, MMLU and HumanEval; existing
+50-question GSM8K/AQUA-RAT runs and other committed evidence are retained.
+This is operational coverage, not a power analysis or accuracy acceptance rule.
+
+The old interrupted item is excluded and its full pre-dispatch reservation stays
+held; no journal event or historical hash is rewritten. A separate fresh plan
+binds current executable sources and the supplemental launcher's hash, with a
+$0.50 supplemental cap. Prior known cost plus retained exposure plus that cap
+remains below the approved $2.84 total. The historical and fresh source identities
+are recorded separately; historical generation is not resumed under new sources.
+No result-dependent replacement or extension is authorized. Hidden tests remain
+offline, and final held-out test planning/evaluation remains a separate step.
+The selection lock changes development execution scope only; final dataset locks
+and the active HumanEval v2 split are unchanged.
+
+The supplemental run completed and scored all 27 selected questions using 212
+calls and $0.03382260 known cost. Its JSON envelopes, routing, memory, prompt
+visibility, final selection and accounting audits passed; completed replay added
+zero provider calls. One HumanEval final answer repeated the function header
+instead of returning a body continuation and was correctly retained as invalid,
+without repair or replacement. Combined descriptive development coverage is
+140 scored questions across the historical and fresh source identities: 50 each
+for GSM8K/AQUA-RAT and ten each for the other four benchmarks. This is sufficient
+operational coverage to proceed to final-test infrastructure preparation, not
+statistical evidence of accuracy or an official-paper reproduction. The evidence
+is `results/dytopo_minimum_validation_20261201/audit.json`; cumulative known cost
+is $0.14185290 plus the unchanged historical hold of $0.00181185. The broader
+282-question development comparison remains incomplete and is no longer required
+by the user's reduced validation scope. Final held-out testing has not started.
+
+### AgentPrune readiness
+
+AgentPrune's current `controlled_no_tools_flattened_v1` run is a **pruned-only
+282-question validation smoke**, not a pruning-versus-dense comparison or final
+held-out evaluation. `configs/agentprune.yaml` freezes `study_purpose:
+validation_smoke` and `evaluation_arms: [pruned]`. The original 12-item smoke
+is an initial checkpoint within those same 282 items, followed by the other 270
+without regenerating successful answers. Dense execution is outside this study's
+scope. The eventual comparison is AgentPrune against the user's method on the
+same final questions; the dense ablation is optional. The original cohort is preserved. Fresh setup is restricted to
+active v2 HumanEval training IDs, with all historical evaluation questions still
+excluded. This is an application of the existing training boundary, not a new
+split. The fresh local study and oracle/evaluator evidence are recorded in
+[the AgentPrune remaining-work plan](agentprune_remaining_work_plan.md).
+Real setup and the complete pruned-only 282-question validation smoke finished
+on December 2 under the user's $5 authorization. Local evidence is under
+`results/agentprune/pruned_validation_smoke_282_live_v1/`; `completion_verified.json`
+binds the final report, journal, trained banks and isolated HumanEval scoring.
+All 3,040 setup and 3,422 evaluation calls have known usage, with no failed calls
+or held charges. Measured cost was $0.8186064 setup + $0.88175805 evaluation =
+**$1.70036445 total**. Completed resume generated no new calls. Eleven final
+choice-format invalids (nine AQUA-RAT, two MMLU) remain scored false without repair.
+This is development evidence, not final held-out performance or a dense ablation.
+The original five-second pacing is preserved; future preparations use the shared
+API pacing policy above. Final-test work still requires a separate compatible plan.
+
+The subsequent [choice-format inspection](agentprune_invalid_answer_findings.md)
+implements AgentPrune-local `explicit_choice_v2`, frozen in
+[configs/agentprune_answer_contract_v2.json](../configs/agentprune_answer_contract_v2.json)
+and selected by the active method YAML. This is a development-motivated change:
+all 11 old invalids contain explicit letters, eight agree with references, and
+three remain wrong. The new stricter declaration grammar also rejects five
+previously parsed legacy outputs. Five of 80 setup rewards differ, so historical
+banks are not silently compatible. Original results remain unchanged; new banks
+and prospective development validation are required before final-test freezing.
+The new study and 12-item validation proposal are offline preparations only.
+
+A subsequent user-approved v2 attempt, with the implemented seven-instance
+RPM/TPM profile, is saved at `results/agentprune/choice_v2_format_check_12_live_v1/`.
+It stopped during setup after two connection/timeout failures, with one explicitly
+inspected recovery between them: 428 committed responses across 430 attempts,
+$0.15865365 known cost plus $0.0039429 held exposure, no completed banks and no
+evaluation questions run. No further recovery was attempted after the second
+failure. See its `stop_report.json`; this is interrupted real setup, not live
+validation or evidence that the format issue is resolved.
+
+After a subsequent user-authorized diagnosis/recovery, the same v2 study completed
+setup and its 12 independent development questions. Sleep/wake logs implicated
+Mac sleep in all three observed connection/read-timeout interruptions. The
+operator used process-scoped idle-sleep prevention and a pre-request lid-open
+guard, preserving inference settings and explicitly recovering only uncommitted
+calls. All six banks and 12 scored outputs are saved: **12 canonical final lines,
+zero invalids**, AQUA-RAT 4/6 correct and MMLU 6/6 correct. No new evaluation call
+failed. Known cost is **$0.7901463** plus **$0.00545715 held exposure** for unknown
+failed-attempt usage. Keyless completed replay made no new calls or scores, and
+all 830 original-study files remain unchanged. Its `completion_verified.json`
+and `current_status.json` supersede the earlier stopped status while preserving
+the stop reports as history. This is a successful bounded format smoke, not
+final-test performance, a dense ablation or a guarantee of future compliance.
+
+AgentPrune now has a separate **final-test execution adapter** and fresh schema-2
+freeze at `results/agentprune/final_test_v2/plan.json`, documented in
+[the final-test guide](agentprune_final_test_plan.md). The earlier plan-only v1
+remains unchanged. It binds the same ordered 2,286 test identities to the six
+completed real v2 banks, preserving original study IDs, optimizer state, setup
+membership and accounting. The pruned-only profile has 25,946 logical generation
+calls and no new setup. Its proposed $20 evaluation ceiling and 26,046 physical
+attempt cap are limits, not an estimate or spending approval. Final receipts
+cannot reuse development approvals. One worker shares the reviewed 500 RPM /
+200,000 reserved TPM allowance, with durable incremental pacing/accounting.
+
+Final generation, exact-bank replay, explicit uncommitted-call recovery, offline
+active-v2 test scoring and per-benchmark completion/cost reporting have separate
+commands. Missing/truncated journals or rate histories stop dispatch; committed
+outputs are never regenerated. Runtime prompts receive public questions only.
+Preflight and live launch use public synthetic evaluator probes; hidden tests
+load only during offline scoring. Local verification/preflight evidence is stored
+beside the new plan. Exact-model access, current rates/headroom and separate
+funding confirmation remain before live authorization. No final-test inference
+or funded receipt was created by this offline implementation.
+
+### Current DySCo prompt revision
+
+The active DySCo prompt protocol is
+`appendix_a_paraphrase_and_reference_free_judge_v3`. The earlier v2 clarification,
+following a v1 validation failure, explicitly compares `New Final Answer` to
+`Your Previous Answer`, not to a value inside the previous reasoning. Changing
+the answer requires `revise`, even when the new answer agrees with that reasoning.
+Strict parsing, terminal invalid outcomes, no repair calls and original scores
+are preserved. This is a versioned prompt clarification, not evidence that live
+model inconsistencies have been eliminated.
+
+Broader v2 validation exposed a second instance of the same contract violation:
+the model labeled 682 -> 638 as `keep`. The v3 revision prompt additionally places
+the actual stored answer beside the output instructions and gives a generic
+17 -> 19 decision example. No reference label or task-specific corrected answer
+is supplied. Both observed malformed responses remain invalid under the unchanged
+parser and are retained as regression fixtures. V1/v2 plans remain inspectable
+offline; new generation requires a fresh v3 plan. Broader v3 validation then
+found that `Agreement: Disagree` was rejected solely for capitalization. The
+current parser protocol, `exact_fields_casefold_agreement_decision_v2`, accepts
+capitalization variants of Agreement and Decision enum values. It does not
+change field labels, answer parsing, the 120-word limit or semantic keep/change
+checks, and makes no repair calls. This compatibility change requires another
+fresh source/parser-bound plan; its scored real operational validation passed
+at the early-stop checkpoint described below.
+
+The focused DySCo suite passed 50 tests. A fresh v2 plan and offline
+prepare/check/simulate/resume/score evidence are under
+`results/dysco_revision_contract_v2_20261201_220748_fae692/`. The mutable
+`results/dysco_latest_prepared_plan.json` now locates the newer bounded study below.
+The subsequently approved v2 live
+smoke completed all ten questions with **zero invalid responses** and six correct
+answers. It used **444 API calls**, 172,882 input tokens and 37,074 output tokens
+for **$0.0481767** in token cost at frozen rates. The maximum critique was 94
+words; all 96 judge responses parsed. Accounting reconciled with zero unknown
+usage or unresolved exposure. Credential-free resume and a separate replay of
+all committed requests, round checkpoints and final outcomes added zero calls.
+
+The current durable index is `results/dysco_live_smoke_v2_index.json`, also linked
+by `results/dysco_current_live_smoke_index.json`. The run's
+`live_smoke_review.json` records operational acceptance, and `cost_estimate.json`
+records per-question usage and forecasting assumptions. The remaining 240
+validation questions project to approximately **$1.15624** and **14.8 sequential
+hours**; the full 250-question v2 validation cohort projects to **$1.20442**.
+The plan has a $4 hard ceiling, but only the ten-question smoke was authorized.
+That receipt authorized only smoke. The later bounded-validation authorization
+below is a separate fresh source/scheduling-bound study. Final held-out testing
+remains a separate integration/execution step.
+
+Zero invalids in this small stochastic v2 run, versus one in v1, does not prove
+the clarification caused an improvement or that future invalids cannot occur.
+Six correct answers do not establish a method accuracy benefit. Original v1
+artifacts remain byte-for-byte unchanged. Inspect old v1 results offline, but do
+not resume their generation using the new protocol or mix them with new-version
+remaining-cohort results.
+
+### DySCo bounded operational validation and faster scheduling
+
+The user subsequently authorized continued development validation, with discretion
+to stop early when operational evidence is sufficient. The machine-readable
+profile is [configs/dysco_validation_profile.json](../configs/dysco_validation_profile.json).
+It selects up to eight **previously unattempted** questions per supported benchmark
+in original cohort order, interleaved across benchmarks: 40 additional questions,
+with review checkpoints after 20 and 40. Selection excludes every historical
+attempt, including invalids; it does not use correctness. The original 32 HumanEval
+rows remain unsupported, and all final held-out tests remain untouched.
+
+The separate `experiments.dysco_validation` entry point freezes the current sources,
+cohort/reference hashes, selection and scheduling scope in a fresh plan. Four
+independent question workers replace the historical five-second sequential pacing.
+Within each question, agents, synchronous stages, prompts, decoding, trust updates,
+stopping and strict parsing are unchanged. The scheduler conservatively caps starts
+at 300 RPM and 1M reserved TPM, beneath the user-supplied 5K RPM / 2M TPM screenshot.
+Other methods may share account limits. A single coordinator serializes reservations
+and journal commits, with a separate API client per question. Invalid responses
+stop new dispatch; in-flight calls are drained and accounted for. No automatic
+retries or invalid-answer replacement are allowed.
+
+The supplemental hard cap is **$1**. Both historical v1 and v2 smoke costs
+($0.08525295 total), including any unresolved exposure, count toward the **$4
+aggregate DySCo ceiling**. This is spending authorization for bounded operational
+development validation, not full-cohort or final-test authorization. The convenient
+local pointer is `results/dysco_validation_active.json`; its frozen scope and runtime
+preserve the historical smoke plans and outputs. Review live parsing, accounting,
+stopping and exact keyless replay before claiming readiness. Zero observed failures
+cannot establish that future stochastic failures are impossible. Latencies from
+the two scheduling profiles must be labeled separately.
+
+The first fast v2 development attempt stopped on the above inconsistency after
+369 calls in 130.49 seconds, costing $0.03531165. Seven questions completed, one
+was invalid and three had committed partial traces. All 369 request hashes,
+checkpoints and terminal/partial outcomes replayed with no new generation;
+usage reconciled and no exposure remained held. Evidence is under
+`results/dysco_bounded_validation_20261202_041614/interrupted_audit.json`.
+These outcomes are preserved, excluded from fresh selection and never converted
+to successes. A new source-frozen v3 validation plan selects 40 unattempted
+questions and retains all three historical runs' $0.1205646 expenditure in its
+aggregate ceiling. This is a new prompt-version development run, not completion
+of the interrupted v2 selection.
+
+The first v3/strict-parser attempt retained 15 completed questions, one invalid
+capitalized agreement and three partial traces: 621 calls in 232.98 seconds,
+costing $0.0666603. Its original invalid outcome remains unchanged, even though
+the new parser accepts that harmless capitalization on future responses.
+All 621 requests and traces replayed with zero new generation and reconciled
+usage; the frozen strict-parser runtime is retained at
+`results/dysco_bounded_validation_v3_20261202_042150/`. The following fresh
+v3/parser-v2 plan excludes all earlier attempts and includes all four prior
+runs' **$0.1872249** cost in its aggregate ceiling. This preserves versioned
+failures and avoids repeatedly sampling the same questions until they succeed.
+
+### DySCo operational validation accepted and stopped early
+
+The v3/parser-v2 checkpoint completed **20 fresh development questions**, four per
+supported benchmark, with **zero invalids**. It used **768 API calls** and
+**$0.0824772** in token cost in **367.87 seconds (6.13 minutes)**. Sixteen questions
+stopped after one round, one after two and three after all three rounds. All 162
+judge responses parsed, critique length peaked at 92 words, and all 162 revision
+decisions respected their stored answers (78 unchanged keeps / 84 changed revises).
+Three capitalized agreement values were successfully accepted in real responses.
+
+All request hashes, round checkpoints and outcomes replayed exactly. Credential-free
+completed resume with provider construction forbidden added zero requests and left
+the journal hash unchanged. Usage/cost reconciled with no unknown usage, held
+exposure, failed calls or in-flight work. Peak outstanding calls were four; rolling
+60-second starts peaked at 174 and reserved tokens at 795,867, below the profile's
+300 RPM / 1M TPM limits. The focused/concurrency suite passed **61 tests** and the
+core suite **54 tests**, using isolated pytest temporary directories.
+
+This met the operational stopping criterion, so the other 20 selected questions
+were left unrun. No accuracy threshold was used. This is a fresh scope-bound live
+validation gate, not a claim that the original ten fixed smoke IDs ran under this
+plan; the generic historical fixed-smoke/full-cohort gates remain distinct.
+All earlier invalid and partial traces remain preserved. Total DySCo token cost
+across the five historical/current runs is **$0.2697021**, beneath the $4 ceiling.
+This is provider usage priced at verified frozen rates, not an independently
+verified account invoice. Future stochastic invalids are still possible.
+
+The durable local index is **`results/dysco_validation_index.json`**; it links the
+scored review, exact replay/resume evidence, paired per-benchmark comparison,
+cost forecasts and immutable early-stop decision. The active pointer is
+`results/dysco_validation_active.json`, marked stopped/validated. Evidence lives at
+`results/dysco_bounded_validation_v3_parser_v2_20261202_042931/`.
+
+Benchmark-stratified projections under this four-worker profile are **$1.03 and
+1.28 hours for all 250 supported development questions**. The observed-stage-cost
+scenario in which every question uses all three rounds is about $2.09, not a worst
+case bound. A separate, much rougher forecast for all **2,206 supported final test
+questions** is $10.06 and 12.04 hours at the same throughput ($19.30 with all three
+rounds at observed mean stage costs). Difficulty, output length, shared limits and
+larger journal overhead may change these figures. HumanEval remains unsupported.
+The full 250-question comparison and final-test integration/inference have not
+run; neither forecast authorizes them. Further generation requires a new user
+instruction, compatible fresh preparation and the appropriate funding receipt.
+
+### G-Designer local deployment and training launcher
+
+Local released-code parity and encoder/public-tool deployment are verified as of
+December 1, 2026. The asset revisions, encoder file checksums, immutable tool
+image/base and isolated encoder package lock are recorded in
+[the asset lock](../configs/g_designer/assets.lock.json). The
+[integration guide](g_designer.md) links the retained local evidence and fresh
+40-query training selections for all six benchmarks. HumanEval training uses
+active v2 membership and excludes the entire historical validation cohort.
+
+The executable training launcher freezes initialization/assets and enforces a
+separate training receipt, phase budget, call limit and deterministic replay.
+These are local preparation and scripted verification, not real trained-controller
+evidence. Read-only exact-model metadata visibility was verified; no paid training, live
+smoke, inference quota/funds verification or final held-out evaluation was
+performed. A trained artifact and separate training and
+evaluation funding authorization are still required. Repository-wide source
+changes invalidate prepared launch plans; preserve them and prepare fresh ones.
+
+The user subsequently authorized G-Designer through real six-domain training
+and the original 12-item smoke, and confirmed $65.92 of available API billing
+headroom. The live evidence pointer is `results/g_designer_active_run.json`.
+Training is underway in a frozen runtime; no trained-controller benefit or scored
+live smoke is established until its retained artifacts pass the lifecycle audit.
+Schema-2 evaluation plans bind one domain-matched trained checkpoint per supported
+benchmark. The remaining 270 questions require later authorization.
+
+G-Designer training-only stability update (December 2, 2026): the original
+MMLU Adam learning rate 0.1 produced identical role logits after seven accepted
+updates, before training query 32 could dispatch. All 403 returned requests and
+its $0.10591545 token cost are retained. The normalization guard remains intact.
+A fresh MMLU attempt and the not-yet-run HumanEval training use learning rate
+0.01, after offline train-query stress fixtures passed 21/21 MMLU and 19/19
+HumanEval cases at 0.01. These fixtures are numerical checks, not model quality.
+No held-out outcomes were used. The optimizer remains GCN-only Adam; model,
+architecture, 40-query memberships, initialization and generation settings stay
+fixed. Four completed benchmark artifacts retain learning rate 0.1. The
+machine-readable settings are in
+[the training recipe](../configs/g_designer/training_recipe_v2.json); fresh plan
+IDs and the retained failed-attempt hash are recorded there. This is a declared
+controlled training adaptation, separate from released-kernel parity and paper
+reproduction. Failed-attempt cost must be included in total training accounting.
+
+### Original frozen cohort and v1 smoke
+
+`results/gpt4o_mini_poc_v1/plan/` freezes **282 validation questions**: 50 each
+from five choice/numeric benchmarks and 32 HumanEval validation tasks. The
+historical cohort is reused by the current paper-method adaptation infrastructure.
+DySCo supports **250** of those questions and marks the 32 HumanEval rows
+unsupported. These are development cohorts, separate from the final test targets.
+
+The approved ten-question DySCo smoke used 364 calls and $0.03707625 in token
+cost at frozen rates, with nine completed and one invalid outcome. Its saved
+local index is `results/dysco_live_smoke_index.json`; it links raw evidence,
+scored reports, paired reporting and cost projections. Its approximately $0.93
+full-cohort projection concerns **250 development questions**, not the final
+2,286-question evaluation. It does not authorize further generation.
+
+Preserve historical plans, journals, scores and hashes. Fresh executable behavior
+or settings require fresh plans; never update old hashes merely to pass checks.
+Credentials are private, and account access or an earlier smoke authorization is
+not authorization for a new paid workload.
+
+## Finding and verifying artifacts
+
+- `configs/mmlu_test_153.yaml`: durable ordered MMLU test IDs and source binding.
+- `data/prepared/mmlu_test_153_v1/`: public questions, offline references and audit.
+- `configs/humaneval_sources_v2.yaml`: durable 60/24/80 HumanEval membership.
+- `results/humaneval_v2/split_migration_audit.json`: historical-to-v2 split audit.
+- `docs/benchmark_comparison_baselines.md`: planned comparison methods.
+- `src/features.py`, `src/controllers/mlp.py`, `src/training.py`: MLP features,
+  architecture, selection and offline fitting interfaces.
+
+Dataset caches and experiment results are local and normally git-ignored. Keep
+the machine-readable selection locks and this reference with the source code.
+Another checkout can reconstruct matching data from the pinned sources.
+
+Relevant offline checks:
+
+```sh
+.venv/bin/python -m pytest -q tests/test_mmlu.py tests/test_humaneval.py
+.venv/bin/python -m experiments.prepare_humaneval check --prepared-data data/prepared/humaneval_v2
+```
+
+When a user changes a research decision, update this document, the corresponding
+selection/split lock, and fresh prepared artifacts together. Leave historical
+evidence as historical evidence. These instructions apply to dataset/evaluation
+work and to summaries of the codebase.
+
+## ST-EVO preparation boundary
+
+ST-EVO's historical 282-question controlled comparison continues to use its frozen
+validation cohort. New training selections use active HumanEval v2 membership and
+exclude all historical validation/test exposure as well as current validation/test
+and reserved-development groups across benchmarks. Its reserved training-internal
+holdout has a separate plan and authorization stage; evaluation freezes weights,
+trajectory memory and popularity and does not select among checkpoints. Local
+embeddings, partition audits and synthetic recovery tests are preparation evidence,
+not trained-controller or live-smoke evidence. See [the integration guide](st_evo.md).
+
+## TodyComm HumanEval adaptation boundary
+
+TodyComm now has a separately labeled public-code component adaptation, frozen in
+`configs/todycomm/humaneval_controlled_v1.yaml`. Agents return indented function-body
+continuations. Code features embed completed public responses and parsed
+continuations with the pinned local encoder; syntax checks do not execute code.
+The final screened, syntax-valid candidate with highest controller potential is
+selected (lowest agent ID breaks ties). Hidden tests never choose a candidate,
+change a graph, repair an output or enter an agent prompt. Only the committed
+candidate is scored by the existing isolated Docker evaluator. Infrastructure
+errors remain unknown and scoring-only retries preserve outputs and expenditure.
+
+This adds no new dataset split and does not authorize inference. The historical
+32 HumanEval tasks retain their identities, even where v2 places eight of them
+in training; all historical evaluation exposure must still be excluded from
+future controller fitting. The active final HumanEval test membership remains
+the locked 80 tasks. The original numeric/option live v1 profile and its 250-task
+development stages are preserved. The new all-six controlled v2 workflow uses a
+separate four-head training stage and original 12-question smoke stage; it does
+not silently expand v1 authorization or authorize the other 270 questions.
+
+### TodyComm all-six training freeze
+
+`configs/todycomm/training_membership_v2.yaml` freezes **32 fitting and eight
+training-internal development questions per benchmark** (192 fitting / 48
+development total), selected independently of answers with seed 888 and explicit
+ordered IDs. Only source-training questions are eligible. All 282 historical
+evaluation questions are excluded by original identity and normalized question
+group from both roles; active validation/test and reserved MMLU development groups
+are excluded too. This method-internal holdout does not rewrite source splits.
+
+HumanEval uses the active v2 training membership. Excluding the eight historically
+evaluated IDs leaves 52 eligible tasks; 32 are assigned to fitting and eight to
+the internal holdout, leaving 12 unused. No historical validation question is
+reclassified as new controller training evidence. The global 60/24/80 lock and
+historical artifacts remain unchanged.
+
+The optimizer design is recorded in `configs/todycomm/training_v2.yaml`: numeric,
+four-choice, five-choice and code heads, 20 steps per head, batch size 32, learning
+rate 1e-4, epsilon .1, gamma 1, seed 888 and development evaluation every ten steps.
+Checkpoints are selected at steps 10 and 20 using internal development accuracy,
+with earliest-step tie breaking. These are controlled training choices, not
+verified official TodyComm defaults. Training, code rewards, model/encoder IDs,
+selected tensors and expenditure require real auditable evidence before smoke.
+
+The all-six smoke uses exactly the original two questions per benchmark: twelve
+episodes and at most 288 reasoning calls, with no added synthesis calls. A planned
+process interruption after the first committed response exercises paid-output
+recovery; final credential-free replay must leave calls, costs and outputs
+unchanged. Training and smoke have separate spending caps and expiring receipts.
+Prepared ceilings are proposals until explicitly funded; neither a data freeze
+nor the active goal alone supplies a dollar ceiling or proves account funds.
+
+The user subsequently approved hard caps of **$100 for controller training and
+$5 for the original-12 evaluation smoke**. Real GPT-4o-mini rollouts have started;
+the other 270 validation questions and final testing remain unauthorized. The
+active index is `results/todycomm/latest_all_six_preparation.json`. Executable
+sources and the existing Python environment were frozen together before paid
+dispatch so unrelated workspace changes cannot invalidate paid-output recovery.
+The execution-derived pool has the same fitting/development records and exclusion
+audit as the original freeze; only its profile path resolves into that capsule.
+Actual trained-head completion, checkpoint-selection audits and smoke/resume
+evidence must still be verified before reporting this goal as complete.
+
+The first run subsequently stopped on December 2 after **6,511 completed calls**
+and **$1.00777560** known token cost. Twelve numeric optimizer updates are
+committed. One failed request has unknown usage; its **$0.00152940** reservation
+remains held, and it has not been retried or reclassified as free. The retained
+stop record is `training_stop_unknown_usage.json` under that active run root.
+The step-10 audit verified 320 fitting and 24 internal-development episodes;
+its 23/24 development result is checkpoint-selection evidence, not smoke or
+trained-controller benefit. No smoke has run. Faster preparations must follow
+the shared seven-instance RPM/TPM policy above and preserve this paid history;
+the failed slot requires explicit recovery rather than an automatic retry.
+
+After the user resumed this funded goal and supplied the higher account limits,
+an explicit execution continuation was prepared in `continuation_20261202_01/`
+under the same run root. It binds 11,208 original artifact hashes and the unchanged
+old journal prefix. The new epoch permits one replacement of the exact failed
+request while retaining its full unknown-usage reservation inside the same $100
+cap. The existing 6,511 responses, twelve optimizer updates, membership, source
+capsule and episode bindings are preserved. No old hash was rewritten.
+
+The continuation passed 180 regression checks and 23 checks in its frozen runtime.
+Its replacement request succeeded and training resumed with the shared 500 RPM /
+200,000 reserved TPM budget; dispatch records identify the new execution epoch.
+The single acknowledged old failure remains unknown and reserved in reports.
+Any new ambiguity stops execution again. Full training, the step-20 selections,
+the other heads and the original-12 smoke still require completion and audit.
+The first recovered real episode also passed an independent offline audit:
+the old journal prefix and ten existing snapshots were unchanged, exactly one
+replacement used the original request hash, and the saved recurrent potentials
+and final hidden state reproduced from optimizer checkpoint 12. Its evidence is
+`continuation_20261202_01/first_recovered_episode_audit.json`; the audit made no
+provider requests and does not replace the still-pending live-smoke resume test.
+
+That continuation subsequently stopped on a second usage-unknown request. Current
+retained evidence contains **6,948 completed calls**, **$1.08300900** known token
+cost and **$0.00327060** held across two unknown requests. Thirteen numeric updates
+are committed; update 13 independently reproduced its model and Adam state exactly
+across the interruption. The second failed request has not been retried. The
+current active index records the stopped state; another explicit execution epoch
+is needed before further generation. No smoke or full trained-head completion is
+established by these intermediate audits.
+
+Execution epoch 2 is now registered append-only under `execution_epochs/`, with
+its frozen runtime in `continuation_20261202_02/`. It retains both unknown charges
+and the same $100 ceiling, and permits one replacement of the second failed
+request. The replacement succeeded. The old journal prefix and 22 paused-episode
+snapshots remained byte-identical; recurrent state reproduced from checkpoint 13.
+The accounting cache matches full journal replay and avoids rescanning historical
+completions on every request. This version passed 192 regression checks and 34
+checks inside the frozen runtime. SIGINT/SIGTERM or its `stop_after_call` control
+file stops between committed calls; new ambiguity still stops execution and needs
+a fresh inspected epoch. All dataset, prompt, policy and optimizer decisions are
+unchanged. Training is continuing; the original-12 smoke remains unrun.
+
+### ST-EVO final-contract clarification v2
+
+The first real training attempt on the historical cohort integration was stopped
+before evaluation: six of twelve AQUA-RAT finals violated the existing strict
+answer contract (for example `Final answer: B) 94`). These outputs and scores
+remain unchanged. This is training-only operational evidence, not final-test
+feedback. The active controlled adaptation is now
+`st_evo_controlled_release_final_contract_v2`, with the same graph, entropy,
+memory, optimizer, model and generation settings. Existing final-output contracts
+are repeated at system priority; option finals must contain only the option
+letter after `Final answer: `. The extractor is unchanged.
+
+Fresh training membership is locked in
+[configs/st_evo_training_exposure_v2.json](../configs/st_evo_training_exposure_v2.json).
+All fifteen v1 questions on which any request was dispatched (two GSM8K, thirteen
+AQUA-RAT) are uniformly retired from new training, irrespective of validity or
+correctness. They keep their historical training role and all past costs remain
+in the study accounting. Replacement training records follow the same seed-42
+eligible-pool order, after the original eight internal holdout records; no easier
+questions are selected using outcomes. Each benchmark still uses forty training
+questions and the exact same eight internal holdout questions. Other benchmarks'
+training IDs are unchanged. No lost or invalid v1 question is regenerated.
+
+The exact historical 282 evaluation questions, twelve smoke questions, final
+MMLU 153-question lock, HumanEval 60/24/80 split and all validation/test/reserved-dev
+exclusions remain unchanged. Old plans, partial checkpoints, ledgers and hashes
+stay historical. New prompts require newly exported real embedding provenance,
+fresh plans and complete v2 checkpoints before evaluation. The earlier proposed
+single-call GSM8K recovery is superseded; it is not executed.
+
+On December 2, HumanEval's outer format-review monitor stopped after two of the
+first twelve training finals used forbidden Markdown fences. All 156 replies had
+known usage and checkpoint three had exactly three optimizer steps. The reviewed
+continuation retains both strict-parser failures and false rewards, and resumes
+the same forty-question plan at question thirteen. It does not repair, regenerate,
+replace or relabel either failed question. Known HumanEval code-fence failures now
+remain ordinary incorrect training examples without another outer review stop;
+other invalid types and all financial/infrastructure stops retain their triggers.
+Method source, prompts, parser, rewards, memory admission, generation, call ceiling,
+final-update selection, training membership and evaluation identities are unchanged.
+The machine-readable operator decision and its source hashes are retained in
+[the continuation scope](../results/st_evo/live_20261201_goal/operator_scope_humaneval_format_review_v1.json),
+with the immutable pre-resume audit alongside it. This is a training-only operator
+review, not validation-driven tuning or additional paid attempts.
+
+
+## Completed G-Designer live smoke (December 2, 2026)
+
+The authorized lifecycle completed six actual domain-specific checkpoints, each
+with 40 real training episodes and 10 accepted updates, followed by the original
+12-question historical development smoke. The evidence index is
+[results/g_designer_live_smoke_index.json](../results/g_designer_live_smoke_index.json).
+The frozen executable snapshot remains bound to its original source digest;
+subsequent documentation/workspace edits do not rewrite historical plans.
+
+The smoke scored 9/12 correct and 0 invalid under existing scorers. All 156 API
+requests returned known usage with no failed/uncertain dispatches. Current-round
+DAG routing, previous-round memory, graph sampling and prompt/output replay were
+verified without new generation. All six trained-model/Adam/RNG replays matched;
+completed training and smoke resumes added zero calls. This establishes this
+controlled adaptation's execution readiness, without claiming baseline improvement
+or paper-faithful reproduction. Incorrect outputs remain unchanged.
+
+Training token cost was $0.89754975 including the preserved failed MMLU attempt;
+smoke token cost was $0.04007055. The remaining 270-question estimate is
+$0.9113841 (two smoke observations per benchmark), with a conservative full-context
+uncached ceiling of $70.626816 and 3,510 nominal calls. These are API usage
+estimates at frozen published rates, not an invoice; local compute is unmeasured.
+The other 270 questions have not run and require separate authorization. Final
+held-out evaluation and its dataset locks remain separate.
+
+### ST-EVO trained artifacts and faster development-cohort execution
+
+All six fixed v2 training plans completed forty real training questions and ten
+optimizer updates. Each final checkpoint retains optimizer/RNG state, exact
+training membership, real MiniLM identity and ledger provenance; completed
+credential-free training resumes made no new calls. The evidence lives under
+`results/st_evo/live_20261201_goal/contract_v2_training/`. Earlier stopped attempts
+and their costs, including the unresolved historical GSM8K usage reservation,
+remain separate and unchanged. This is trained-controller execution evidence,
+not evidence of an accuracy improvement or a scored evaluation smoke.
+
+The user authorized continuing through the original 282 development questions,
+including holdouts and the original twelve-question smoke, with operational
+checkpoints and a stop if something goes seriously wrong. Fresh plans under
+`results/st_evo/live_20261201_goal/post_training_fast_v1/` bind all six completed
+checkpoints and the unchanged original cohort/smoke identities. The v4 frozen
+runtime applies the shared seven-instance policy through one process-locked
+500-RPM / 200,000-reserved-TPM gate across six independent benchmark workers.
+It uses the pinned local o200k tokenizer plus conservative message framing and
+the full 2,048-token output reservation, including in-flight requests. Within each
+question, round and graph dependencies remain unchanged. Old five-second plans
+and their source hashes are preserved. Each benchmark worker has its own bound
+scope and original hash-chain journal; aggregate reports reference those journals
+rather than rewriting them. The operator retains the $10 total known-cost-plus-
+held-exposure review stop, zero provider retries, immutable checkpoints, and a
+review of the actual scored smoke before remaining generation. Preparation and
+running holdouts do not establish completed smoke or all-282 results.
+
+The faster operator subsequently overlaps independent stages by benchmark:
+a benchmark's original two smoke questions may start after its own eight-question
+holdout, unchanged-checkpoint proof and no-new-call resume have verified. This
+uses a freed worker without waiting for slower benchmarks. No holdout score is
+used to select weights or change the method. All six holdouts and all twelve
+smoke questions must still complete, and the complete original smoke is reviewed
+before any remaining-cohort generation. The scheduling-only decision is retained
+in `operator_scope_fast_v3_pipelined_smoke.json` under the live evidence directory.
+
+
+### ST-EVO stopped partial smoke (December 2, 2026)
+
+All six real training artifacts and all 48 frozen internal holdout scores are
+complete, with no-new-call completed resumes. Ten original smoke questions are
+scored: eight correct and zero invalid finals. HumanEval smoke has three committed
+intermediate replies and one failed request with unknown usage after clamshell/
+maintenance sleep overlapped that request. The shared stop marker ended dispatch;
+no paid retry, replacement question or remaining-cohort generation occurred.
+Full smoke and the original 282-question run are not complete.
+
+The retained study has $1.747827600 known token cost and $0.004206450 held unknown
+usage, including the older GSM8K ambiguity. A compatible explicitly bounded
+recovery must be reviewed before another paid attempt; the current plan's recovery
+allowance is zero. Preserve every original plan, failed-attempt record, response
+and hash. The current evidence pointer is
+[the stopped-run index](../results/st_evo_original_282_index.json), linking the
+per-benchmark results, immutable report identity and recovery boundary.
+
+A separately prepared ST-EVO recovery is now available offline under
+`results/st_evo/live_20261201_goal/smoke_recovery_preparation_v1/`, with the new
+frozen runtime `results/st_evo/recovery_runtime_v5_20261202/`. It preserves the
+original 282 identities, twelve smoke identities, six checkpoints, generation
+settings and every historical journal. Derivative journals bind each imported
+record to its original hash; all ten scored smoke outputs and scores are unchanged.
+Credential-free replay of those ten questions made no calls. The three committed
+HumanEval node responses replayed exactly, and the next reconstructed request
+matched the original failed request hash before any provider construction.
+
+This preparation is **not authorized inference**. Its proposed exception is one
+replacement of that named failed HumanEval request, with an individual maximum
+reservation of **$0.002154000**, retaining the original unknown charge. It raises
+the physical ceilings to 157 smoke calls / 3,667 full-cohort calls, including the
+old failed attempt; ordinary logical outputs remain 156 / 3,666. The existing
+$75 evaluation ceiling, $10 known-plus-held review stop and shared 500-RPM /
+200,000-reserved-TPM allowance remain unchanged. Another unknown failure stops
+without another retry. An explicit user decision is pending; no funding receipt,
+unknown-attempt disposition or paid call was created by this preparation.
+
+### ST-EVO recovered smoke and remaining-cohort execution
+
+The user manually reactivated the blocked goal immediately after the explicit
+single-request recovery proposal. The operator recorded that action as approval
+of exactly the prepared exception, with a $0.002154000 individual reservation
+ceiling. The unapproved proposal, older stop marker and every original journal
+remain preserved; a new user-decision record binds the approved plan and operator
+hashes. No committed model response was regenerated. The original failed request
+is explicitly retained with unknown usage and its entire reservation held.
+
+The complete original smoke now has twelve scored questions: eight correct and
+one invalid final, with both HumanEval answers scored false. One HumanEval answer
+failed its functional assertions; the other used a forbidden code fence. These
+are retained outcomes, without repair, replacement, checkpoint selection or
+validation-driven updates. The 157 physical smoke calls contain 156 known logical
+responses and the one retained failed attempt. Keyless completed resumes made no
+new calls. All known responses stopped normally and supplied real top-20
+logprobs; entropy recomputation and frozen memory retrieval matched all traces.
+Known smoke token cost is $0.066135150, plus $0.002154000 held unknown usage.
+
+After that operational review, the original remaining 270 questions started in
+six benchmark processes from the same v5 plan. All weights, memory, popularity,
+prompts and question identities remain fixed. The review is
+`results/st_evo/live_20261201_goal/smoke_recovery_preparation_v1/smoke_review.json`.
+The complete-cohort physical ceiling is 3,667 calls, including the retained failed
+attempt; ordinary logical outputs remain 3,666. Any additional unknown failure
+stops without another retry. The shared 500-RPM / 200,000-reserved-TPM allowance,
+$75 evaluation ceiling and $10 global known-plus-held review stop remain active.
+Idle-sleep prevention is scoped to the running job and does not override clamshell
+sleep or change system power settings. Full-cohort completion remains unproven
+until all 282 scores and final keyless-resume evidence exist.
+
+
+### ST-EVO original 282 completed (December 2, 2026)
+
+All original 282 development questions completed with the fixed six trained
+checkpoints and real pinned MiniLM embeddings. Results are GSM8K **47/50 (94%)**,
+AQUA-RAT **44/50 (88%)**, Multi-Arith **49/50 (98%)**, SVAMP **46/50 (92%)**,
+MMLU **37/50 (74%)**, and HumanEval **18/32 (56.25% final-program pass@1)**.
+There are eleven invalid finals: one SVAMP and ten HumanEval. Invalid outputs
+remain false; no repair, replacement, checkpoint selection or held-out tuning
+occurred. These are one-repeat historical development results, separate from
+the final 2,286-question test target and official-paper accuracy reproduction.
+
+The reviewed original twelve-question smoke precedes the remaining 270 outputs.
+Evaluation retained 3,667 physical attempts, 3,666 known logical responses and
+exactly the one explicitly approved unknown-request replacement. All six final
+keyless resumes added zero calls and preserved journal hashes; checkpoint bytes,
+training memory and popularity stayed frozen. The supervisor exited zero at
+19:41 UTC. Progress checkpoints retain the 50/100/150/200/250/282 milestones.
+The immutable runtime remains `results/st_evo/recovery_runtime_v5_20261202/`,
+source SHA-256 `9e56dc89c7713a95f3e5d5ee1f8ac75d0ea76f374c74217984f2c28a78d17d25`;
+the final plan ID is
+`0d48d06ae459e5ecf9e2645070d417c0a42b4f33f3e7169088807e51365570c6`.
+
+Known API cost is **$3.201907500**: completed v2 training $1.344405300,
+retired training $0.085870950, internal holdouts $0.268249050 and evaluation
+$1.503382200. Two historical interrupted requests retain **$0.004206450** unknown
+usage exposure, giving **$3.206113950 known plus held**. These are token-ledger
+amounts, not an independently reconciled provider invoice. Local compute is
+unmetered. Migration accounting counts each physical attempt once and preserves
+all original failed charges and original journals. The older retired v1 GSM8K
+request remains an unresolved dispatched record with its reservation held; only
+that retired journal has a pending attempt. Completed v2 training, holdouts and
+evaluation have no pending attempts.
+
+The final actual-dispatch audit found **61 RPM / 202,281 reserved TPM** peak.
+Seven equally paced instances project **427 RPM / 1,415,967 TPM**, within the
+user-supplied account limits of 5,000 RPM / 2,000,000 TPM. However, actual TPM
+exceeded our extra 200,000 per-instance planning allowance by **1.1405%**.
+The frozen v5 gate expired completed reservations from admission time rather
+than actual dispatch. This deviation is retained explicitly; the original strict
+audit failure is not represented as a pass. Root-code schema-v2 pacing now uses
+recorded dispatch time, keeps uncompleted reservations active and releases
+cancelled pre-dispatch admissions. Legacy policies cannot dispatch from corrected
+code. The offline correction passed **79 tests**, including the four required
+focused suites and full optional official GCN dependency parity, with zero skips.
+It was not applied retroactively or verified by another paid run. Future execution
+requires fresh source snapshots and plans; historical hashes remain unchanged.
+
+The [current results index](../results/st_evo_original_282_index.json) links the
+complete immutable report, independent completion audit, actual-dispatch audit,
+usage/timing details and every benchmark's journal and checkpoint identity.
+Historical stopped/prepared/running notes above describe their dated stages;
+they do not override this completed record. Separate paper-reproduction work
+and final-test execution remain outside this completed development study.
+
+
+### ST-EVO HumanEval comparison caveat
+
+The post-run offline investigation found different extraction policies in the
+original single-agent and ST-EVO HumanEval scoring paths. ST-EVO remains recorded
+at 18/32, versus the single-agent 28/32. Applying the original baseline's parser
+to the saved ST-EVO final outputs yields a separately labeled 24/32 diagnostic:
+six rejected fenced programs pass unchanged isolated tests. Original plans,
+journals and scores remain unchanged; no model calls or optimization occurred.
+See [the investigation](st_evo.md#humaneval-investigation-after-the-completed-run)
+and its hashed diagnostic record through the results index. Any future
+comparison must explicitly freeze a shared extraction policy in fresh plans;
+this finding does not authorize a rerun or alter final-test dataset decisions.
+
+
+The subsequent independent HumanEval recheck evaluated both sets of 32 saved
+programs in the same isolation and confirmed 28/32 baseline and 24/32 diagnostic.
+The original baseline also emitted fences on all 32 tasks; its parser accepted
+them. The investigation's initial contrary description was a counting error,
+corrected in `diagnosis_v2.json` while preserving the original record. The current
+results index links this correction, the second recheck and a versioned paper
+comparison. The original/v5 paper reports HumanEval 73.28% vanilla to 94.36%
+ST-EVO with gpt-oss-120b; this tool-free GPT-4o-mini adaptation does not establish
+that result. Its no-tools and body-continuation decisions remain unchanged by
+this investigation; restoring released public-example testing or changing output
+contracts requires explicit fresh experimental preparation.
+
+### G-Designer final-test preparation and exclusion binding
+
+The separate offline `experiments.g_designer_final` lifecycle prepares schema-3
+plans using the shared exact ordered 2,286 test cohort. The active prepared
+snapshot is `results/g_designer_final_test_v3/`; its identity and evidence are
+recorded in `configs/g_designer_final_test_lock.json`. Each of six real trained
+checkpoints is checked against all final questions, across benchmark boundaries,
+by both key and normalized question hash. HumanEval scoring binds the active v2
+**test-80** evaluator tasks, while historical development plans retain their
+validation evaluator split. Development receipts and entry points cannot launch
+final plans. Local deployment preflight uses only an independent toy task; no
+final-test outputs are generated. This completes cohort/exclusion preparation,
+not parallel scheduler implementation, final execution validation or paid launch
+authorization. The proposed $15 budget supplies no spending authority.
+
+Offline verification for this ST-EVO final packet passed **96 unique tests**,
+including optional official dependency parity with zero skips, plus four semantic
+tamper checks. The frozen-source plan check and isolated synthetic evaluator
+preflight passed. Ordered final membership exactly matches the existing DyTopo
+and DySCo final cohorts. See
+[the readiness record](../results/st_evo_final_test_v1/readiness.json). No final
+model outputs, final-task program executions or funding receipts were created.
+
+
+### ST-EVO final-test smoke and launch verification completed
+
+On December 2, 2026 (America/Detroit), the user requested the remaining artifact
+and launch checks, excluding budget planning. That instruction authorized only
+the fixed twelve-question live final-test smoke. Its separate smoke receipt binds
+the existing plan and stage; no remaining-stage receipt was created and the
+budget configuration was not changed.
+
+All twelve smoke questions are scored: **11 correct, zero invalid**, including
+**2/2 HumanEval** programs passed in the pinned isolated test evaluator. AQUA-RAT
+has one retained incorrect answer; no output was repaired or replaced. All 156
+physical generation calls returned known usage, stopped normally and supplied
+top-20 logprobs. Offline inspection recomputed entropy over the saved traces and
+verified eligible training memory, checkpoint identities and shared-parser output
+bindings. This is operational smoke evidence, not an estimate of full-cohort
+accuracy or proof that the new prompt improves HumanEval generally.
+
+Completed keyless resume added zero model calls, zero rate reservations and no
+journal changes. Additional frozen-source synthetic recovery tests interrupted
+after five committed responses and after all thirteen responses before outcome
+commit; both recovered without duplicating responses or reservations. There are
+now **98 unique unit/regression tests** passed, with zero optional official
+dependency skips. Fresh artifact and evaluator preflight checks passed. Actual
+rolling dispatch peaked at **18 RPM / 59,832 reserved TPM**, within the corrected
+shared policy; every lease closed. All six checkpoint hashes and the source-bound
+plan remain unchanged.
+
+Current evidence: [final-test launch index](../results/st_evo_final_test_index.json)
+and [launch verification](../results/st_evo_final_test_v1/launch_verification.json).
+The earlier offline readiness record is preserved as preparation history. The
+smoke counts toward the frozen final cohort, leaving **2,274** questions unstarted.
+The operator exited successfully. Budget planning remains deferred per the user;
+remaining-stage funding/authorization and full-workload scaling remain separate.
+
+### G-Designer parallel final execution contract
+
+The additive schema-4 lifecycle uses `configs/g_designer_final.yaml`: 16
+independent question workers under one 500 RPM / 200,000 reserved TPM /
+0.12-second minimum-gap allocation from the shared account policy. The pinned
+local tokenizer is `configs/g_designer_tokenizer.json`. Within-question graph,
+round order, prompts, decoding, tools and final decisions remain unchanged;
+only independent questions overlap. CPU tensor threads are fixed at one and
+encoder access is serialized. Final-test IDs, checkpoint selection and all
+training/development/test roles remain unchanged.
+
+The current frozen candidate is `results/g_designer_final_parallel_v2/`, with
+`configs/g_designer_final_parallel_lock.json` recording source/cohort/checkpoint
+identities and evidence. It supersedes the earlier offline-only preparation for
+launch purposes without rewriting its artifacts. Budget/rate/call reservations
+are atomic across workers, and in-flight capacity is held until durable response
+accounting. Unsafe calls, usage/model/context/rate violations, corrupted or missing
+journal/head evidence and unresolved tools stop new dispatch; in-flight responses
+are drained. Safe replay checks prompt hashes and reuses accepted graph/call/tool
+operations. Known invalid responses remain failed outcomes and allow the next
+frozen question, with no repair, retry or replacement. Hidden-test scoring stays
+offline and binds HumanEval v2 test-80.
+
+A separate `phase=final_test` receipt must bind the plan, model, scheduler, proposed
+$15 cap, call bound, one exact output root and a 72-hour deadline. It cannot be
+reused for another output root. Development/training authorization does not cover
+final inference. Preparing, testing and preflighting this runner creates no real
+funding receipt or final answers. Live sixteen-worker timing and final generation
+remain unperformed; actual launch still requires separate funding authorization
+and confirmation of current billing headroom.
+
+The offline parallel readiness audit passed **64 tests** against the retained
+source snapshot with network access blocked and credentials removed. It verified
+16 distinct scripted clients, exact sequential/parallel graph/routing/prompt/tool
+and output parity, rate/budget reservations, in-flight drain, unsafe-evidence
+stops, missing/truncated-journal rejection, safe partial replay and completed
+resume after scoring. Real checkpoint graph construction passed on all **2,286
+public final inputs**, with zero API calls or generated final answers. Exact
+HumanEval test-80 evaluator membership and an isolated toy probe passed. The
+record is `results/g_designer_final_parallel_v2/readiness.json`. These are offline
+checks; live throughput, final-test accuracy and controller benefit remain
+unmeasured.

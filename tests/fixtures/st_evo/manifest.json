@@ -1,0 +1,9 @@
+{
+  "upstream": "https://github.com/decisionintelligence/ST-EVO",
+  "commit": "960692a658198642913a7551460fbdd496572b92",
+  "files": {
+    "official_evolver.py": "f9ea0a0bf6f72f698e0c15d89b264c868d03f582d7dd42d70a58e9ec84ab8c4f",
+    "official_rag.py": "c387525d790e9e405f107a583b1681781321a218ba76bb52bd64a0f3b7325839",
+    "official_graph.py": "b085841bdf59bebcd996ecc958503dd9f66990aa8ba6774b75865a061a9166b6"
+  }
+}

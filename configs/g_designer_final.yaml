@@ -1,0 +1,5 @@
+# One study-wide allowance, shared by all question workers. Not spending approval.
+workers: 16
+requests_per_minute: 500
+reserved_tokens_per_minute: 200000
+minimum_start_gap_seconds: 0.12

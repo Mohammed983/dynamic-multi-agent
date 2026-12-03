@@ -1,0 +1,10 @@
+# Explicit profile consumed by experiments.g_designer prepare.
+# A paper VGAE is not supplied by the public implementation.
+track: g_designer_official_code_gpt4o_mini_v1
+agents: 4
+rounds: 3
+graph_seed: 42
+optimized_spatial: true
+optimized_temporal: false
+sampling_temperature: 1.0
+extensions: true

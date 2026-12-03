@@ -1,0 +1,15 @@
+{
+  "provenance": "Local encoder regression fixture; not official DyTopo code parity",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "texts": [
+    "I need a detailed mathematical solution to verify.",
+    "I need a problem analysis and solving plan.",
+    "I provide detailed mathematical solutions with step-by-step derivations.",
+    "I provide problem analysis and solving plan."
+  ],
+  "relevance": [[0.46379438042640686, 0.2222364991903305], [0.3416476249694824, 0.7822631597518921]],
+  "edges": [[0, 1]],
+  "atol": 0.00001,
+  "rtol": 0.00001
+}

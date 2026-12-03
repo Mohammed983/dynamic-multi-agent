@@ -1,0 +1,15 @@
+schema_version: 1
+scope: final_test_2286_v1
+counts:
+  gsm8k: 1319
+  aqua_rat: 254
+  multi_arith: 180
+  svamp: 300
+  mmlu: 153
+  humaneval: 80
+native_config: configs/gpt4o_mini_single_agent_poc.yaml
+arithmetic_prepared: data/prepared/arithmetic_v1
+mmlu_lock: configs/mmlu_test_153.yaml
+humaneval_lock: configs/humaneval_sources_v2.yaml
+humaneval_prepared: data/prepared/humaneval_v2
+development_cohort: results/gpt4o_mini_poc_v1/plan

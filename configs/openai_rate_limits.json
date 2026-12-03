@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "provider": "openai",
+  "model": "gpt-4o-mini-2024-07-18",
+  "evidence": {
+    "kind": "user_supplied_account_dashboard_screenshot",
+    "captured_local_date": "2026-12-01",
+    "recorded_local_date": "2026-12-02",
+    "timezone": "America/Detroit",
+    "path": "research/openai_rate_limits/2026-12-01_gpt4o_mini_dashboard.png",
+    "sha256": "bfaa987d534392efc86d252450ce03dd737cc412708ab4a63d12144dea46372a"
+  },
+  "account_limits": {
+    "requests_per_minute": 5000,
+    "tokens_per_minute": 2000000
+  },
+  "concurrent_instances": 7,
+  "per_instance_planning_budget": {
+    "requests_per_minute": 500,
+    "reserved_tokens_per_minute": 200000,
+    "request_only_minimum_start_gap_seconds": 0.12
+  },
+  "combined_planning_budget": {
+    "requests_per_minute": 3500,
+    "reserved_tokens_per_minute": 1400000,
+    "account_capacity_fraction": 0.7
+  },
+  "token_reservation": "Reserve estimated prompt tokens plus the configured maximum output allowance before dispatch; account for in-flight calls.",
+  "scheduling": "Pace on both requests and tokens, not a blanket five-second floor. Preserve within-question dependencies; parallelize only independent work.",
+  "scope": "Planning policy for fresh preparations across seven equally budgeted instances; not retroactive runtime enforcement for existing frozen plans.",
+  "historical_artifacts": "Preserve completed/running plan settings, journals and hashes. Prepare fresh plans to apply new scheduling.",
+  "official_semantics": "https://developers.openai.com/api/docs/guides/rate-limits"
+}

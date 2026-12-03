@@ -1,0 +1,8 @@
+# Optional local encoder stack. Base dependencies stay in requirements.txt.
+# Generation uses the existing optional OpenAI adapter, never a remote encoder.
+sentence-transformers==6.3.0
+transformers==5.0.0
+huggingface-hub==1.33.0
+# Tokenization and tensor serialization used by the verified encoder environment.
+tokenizers==0.22.2
+safetensors==0.8.0

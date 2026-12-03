@@ -1,0 +1,33 @@
+# Controlled adaptation, not a numerical reproduction of the paper.
+# Explicit preparation/authorization is required; these ceilings do not authorize spending.
+method:
+  profile: controlled_no_tools_flattened_v1
+  answer_contract: explicit_choice_v2
+  scheduling_profile: seven_instance_reserved_v1
+  minimum_interval_seconds: 0.12
+  requests_per_minute: 500
+  reserved_tokens_per_minute: 200000
+  study_purpose: validation_smoke
+  evaluation_arms: [pruned]
+  agents: 5
+  reasoning_rounds: 2
+  code_rounds: 4
+  seed: 42
+  spatial: true
+  temporal: true
+  initial_probability: 0.5
+  inference_policy: sampled
+  pruning_schedule: one_shot
+  pruning_rate: 0.25
+  pruning_interval: 5
+  iterations: 10
+  batch_size: 4
+  training_questions: 5
+  learning_rate: 0.1
+limits:
+  budget_nano_usd: 20000000000
+  max_calls: 12000
+  setup_budget_nano_usd: 10000000000
+  setup_max_calls: 4000
+  evaluation_budget_nano_usd: 10000000000
+  evaluation_max_calls: 7000

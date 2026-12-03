@@ -34,21 +34,29 @@ def test_removed_provider_is_rejected_before_credentials_or_clients(tmp_path, mo
     assert caught.value.code == 2
 
 
-def test_openai_sdk_is_confined_to_explicit_optional_poc_adapter():
+def test_openai_sdk_and_optional_tokenizers_are_scoped_and_lazy():
+    allowed = {
+        'openai': {ROOT / 'src/openai_client.py'},
+        'tiktoken': {
+            ROOT / 'src/methods/st_evo/rate_gate.py',
+            ROOT / 'src/methods/g_designer/final_execution.py',
+        },
+    }
     for folder in ('src', 'experiments'):
         for path in (ROOT / folder).rglob('*.py'):
-            for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
                 names = ([name.name for name in node.names] if isinstance(node, ast.Import)
                          else [node.module or ''] if isinstance(node, ast.ImportFrom) else [])
-                assert not any(name.split('.')[0] == 'tiktoken' for name in names), path
-                if any(name.split('.')[0] == 'openai' for name in names):
-                    assert path == ROOT / 'src/openai_client.py'
-                    # The retained paid POC may import the SDK only lazily.
-                    tree = ast.parse(path.read_text(encoding='utf-8'))
-                    assert not any(isinstance(n, (ast.Import, ast.ImportFrom)) and
-                        any(v.split('.')[0] == 'openai' for v in
-                            ([a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or '']))
-                        for n in tree.body)
+                for dependency, paths in allowed.items():
+                    if any(name.split('.')[0] == dependency for name in names):
+                        assert path in paths, path
+            # Guarded inference/token accounting may load optional packages only
+            # at use time. Every module must still import offline without them.
+            assert not any(isinstance(n, (ast.Import, ast.ImportFrom)) and
+                any(v.split('.')[0] in allowed for v in
+                    ([a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or '']))
+                for n in tree.body), path
     requirements = (ROOT / 'requirements.txt').read_text().splitlines()
     assert not any(line.lower().startswith('tiktoken') for line in requirements)
     assert sum(line.lower().startswith('openai') for line in requirements) == 1

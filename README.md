@@ -2,7 +2,52 @@
 
 A research framework for studying **which LLM agents should communicate, and when**. Agents solve the same problem independently, exchange responses over a directed graph, and revise their answers across synchronized reasoning rounds. The proposed learned controller scores candidate communication edges so that the system can retain useful exchanges and reduce redundant context.
 
-This CSE 585 project includes a working communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and recorded Gemini experiments. **The MLP architecture and offline training interfaces are implemented, but the controller has not been trained and validated on genuine edge-utility labels. No dynamic-controller accuracy improvement has been demonstrated.**
+This CSE 585 project includes a working communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. **Five frameworks are prepared for final evaluation; TodyComm remains outstanding.** The original project's edge-utility MLP still lacks genuine training/validation evidence; framework-specific trained checkpoints and readiness are described below. No final-test accuracy improvement has yet been demonstrated.
+
+**Current dataset and evaluation decisions:** read
+[the experiment protocol](docs/EXPERIMENT_PROTOCOL.md). Final MMLU evaluation
+uses the specific ST-EVO seed-888 **153-question test subset**; active HumanEval
+uses **60 train / 24 validation / 80 test**. These final-test targets are separate
+from the historical 282-question development cohort. Coding agents should start
+with [AGENTS.md](AGENTS.md), which points to the same reference.
+
+## Final-run readiness — December 2, 2026
+
+**Five of the six research frameworks are prepared for final evaluation:
+AgentPrune, DyTopo, DySCo, G-Designer and ST-EVO. TodyComm is the remaining
+framework with unfinished final-run preparation.**
+
+The frozen comparison cohort contains **2,286 test questions**: GSM8K 1,319,
+AQUA-RAT 254, Multi-Arith 180, SVAMP 300, the exact MMLU test-153, and HumanEval
+v2 test-80. This is separate from the completed historical 282-question
+development cohort.
+
+- **AgentPrune:** final adapter, six real answer banks and offline preflight
+  verified; 146 tests passed, with one explicit optional source-oracle skip.
+- **DyTopo:** final plan, six task adapters, local encoder and isolated evaluator
+  verified; 133 distinct checks passed.
+- **DySCo:** final execution and recovery verified for **2,206 supported questions**.
+  All **80 HumanEval tasks remain explicitly unsupported**. Its 16-worker
+  candidate passed 99 offline checks; live timing remains paused.
+- **G-Designer:** six trained checkpoints, all 2,286 public graphs and the
+  16-worker final executor verified offline; 64 tests passed, no implementation
+  blockers recorded in the current readiness packet.
+- **ST-EVO:** six trained checkpoints, final embeddings and exclusions verified;
+  98 tests passed. Its fixed **12-question final smoke completed: 11 correct,
+  zero invalid, including 2/2 HumanEval**, using 156 calls. Keyless resume added
+  no calls. Those saved answers count toward the final cohort; 2,274 remain.
+- **TodyComm:** development validation and final-run preparation remain unfinished.
+
+**Prepared does not mean authorized to spend or already evaluated.** Launches
+still require their separate funding/headroom checks; full-scale throughput is
+not established by offline fixtures or ST-EVO's small smoke. This status covers
+the six research frameworks, not every planned baseline. It makes no claim of
+paper-score reproduction or demonstrated final-test accuracy improvement.
+
+The [reviewed readiness summary](research/final_run_readiness_20261202/summary.json)
+records plan IDs, evidence hashes, supported scope and remaining launch gates.
+The [experiment protocol](docs/EXPERIMENT_PROTOCOL.md) remains authoritative.
+Private checkpoints, API journals and approval receipts remain local.
 
 ## Motivation
 
@@ -68,11 +113,17 @@ Answer support is a consensus-based confidence **proxy**, not calibrated model c
 
 GSM8K uses numerical exact match. AQUA-RAT uses five-choice option labels; v2 requires a final line such as `Final answer: B`. Voting selects the most frequent parsed answer (plurality): numeric ties choose the smallest numerical value, while option ties choose alphabetically. Missing or invalid answers abstain. References never determine the winning agent.
 
-GSM8K training/validation partitions are formed before subset selection. AQUA-RAT retains its native train/validation/test partitions. Multi-Arith and SVAMP preserve pinned published test membership and derive validation from eligible training data, with an explicit overlap-exclusion audit. MMLU uses auxiliary training, published validation/test, and a separate reserved dev pool, with audited development exclusions and A-D answers. The harder-question diagnostic freezes a question-text-only complexity selection; it does not select items based on which topology performs better. This proxy is not a validated measure of difficulty. HumanEval uses a frozen custom 82/32/50 task split and isolated functional tests after generation; its code features use an explicitly labeled AST proxy.
+GSM8K training/validation partitions are formed before subset selection. AQUA-RAT retains its native train/validation/test partitions. Multi-Arith and SVAMP preserve pinned published test membership and derive validation from eligible training data, with an explicit overlap-exclusion audit. MMLU uses auxiliary training, published validation/test, and a separate reserved dev pool, with audited development exclusions and A-D answers. The harder-question diagnostic freezes a question-text-only complexity selection; it does not select items based on which topology performs better. This proxy is not a validated measure of difficulty. HumanEval now uses a frozen custom 60/24/80 task split (v2) and isolated functional tests after generation; historical v1 studies retain their original 82/32/50 split. Its code features use an explicitly labeled AST proxy.
 
 ## Preliminary experimental results
 
 The planned benchmark comparison set is recorded in [Benchmark comparison baselines](docs/benchmark_comparison_baselines.md): 3 single-agent/independent reasoning baselines, 4 communication topology baselines, and 6 research methods (13 total).
+
+[ST-EVO integration](docs/st_evo.md) provides a controlled release-based workflow,
+offline official-code parity tests, and separately gated training/evaluation on
+the frozen validation cohort. All six benchmark checkpoints completed real training, the historical 282-question
+development run is complete, and a separate final-test adapter passed its fixed
+12-question live smoke. See the readiness section above for scope and launch gates.
 
 Both studies below used the recorded model ID `gemini-3.5-flash-lite` with minimal thinking. These are small validation-set experiments, not final held-out evaluations.
 
@@ -299,6 +350,13 @@ separate milestones.
 
 ### MMLU preparation and subject reporting
 
+The current final evaluation selects the **153 specific ST-EVO seed-888 test
+questions** locked in [configs/mmlu_test_153.yaml](configs/mmlu_test_153.yaml).
+See [the current protocol](docs/EXPERIMENT_PROTOCOL.md) for identity/provenance
+checks and the distinction from historical development cohorts. The full
+14,042-row source pool described below remains intact; full-pool preparation
+and older full-pool plans do not override the current 153-question target.
+
 MMLU uses the pinned `cais/mmlu` `all` release recorded in
 [`configs/mmlu_sources.yaml`](configs/mmlu_sources.yaml). Its designated source
 roles are retained: `auxiliary_train` becomes project `train`, published validation
@@ -377,9 +435,13 @@ separate milestones. See [the implementation plan](docs/mmlu_implementation_plan
 
 ### HumanEval: preparation and isolated evaluation
 
-HumanEval is ready for future experiments; no real-model HumanEval results or
-controller-training data have been collected. The custom split is **82 training,
-32 validation, 50 test tasks**, frozen with seed 42. Report held-out results as a
+HumanEval v2 is prepared for future controller experiments with **60 training,
+24 validation, 80 test tasks**. The versioned lock explicitly freezes membership
+derived from the original seed-42 order: all 50 old test tasks plus 30 old training
+tasks form the new test set. None of the 32 previously evaluated validation tasks
+enters testing; 24 remain validation and eight move to training. The old
+82/32/50 preparation and historical real-model validation studies remain intact.
+No controller-training data have been collected. Report held-out results as a
 custom HumanEval subset, rather than the standard complete 164-task benchmark.
 Source revision/checksum and task membership are recorded in the preparation.
 The original function scaffold is preserved exactly. Tests and reference solutions
@@ -387,8 +449,8 @@ are stored separately and never supplied to reasoning agents or synthesis.
 
 ```sh
 python -m experiments.prepare_humaneval fetch
-python -m experiments.prepare_humaneval prepare --output data/prepared/humaneval_v1
-python -m experiments.prepare_humaneval check --prepared-data data/prepared/humaneval_v1
+python -m experiments.prepare_humaneval prepare --output data/prepared/humaneval_v2
+python -m experiments.prepare_humaneval check --prepared-data data/prepared/humaneval_v2
 ```
 
 For macOS, the local setup used here is a dedicated Colima Linux VM, with no host
@@ -415,14 +477,14 @@ The outer container deadline is 30 seconds. Runtime/image absence stops evaluati
 there is no automatic installation, VM startup, image pull, or host execution.
 
 ```sh
-python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v1 --config configs/humaneval.yaml --split train --output results/humaneval_train_plan.json
-python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v1 --config configs/humaneval.yaml --split validation --output results/humaneval_validation_plan.json
-python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v1 --config configs/humaneval.yaml --split test --output results/humaneval_test_plan.json
+python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v2 --config configs/humaneval.yaml --split train --output results/humaneval_v2/train_plan.json
+python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v2 --config configs/humaneval.yaml --split validation --output results/humaneval_v2/validation_plan.json
+python -m experiments.prepare_humaneval plan --prepared-data data/prepared/humaneval_v2 --config configs/humaneval.yaml --split test --output results/humaneval_v2/test_plan.json
 ```
 
 Planning defaults to the full partition. With four agents and two rounds, each task
 uses eight reasoning calls plus one synthesis call. Across empty/ring/fully
-connected comparisons, the train/validation/test plans contain 2,214/864/1,350
+connected comparisons, the v2 train/validation/test plans contain 1,620/648/2,160
 planned generation calls respectively. These are estimates, not issued requests.
 Planning makes no provider calls and does not authorize live execution.
 
@@ -430,9 +492,9 @@ After the live-run access/quota checks described below, generation, evaluation,
 and reporting are separate steps, each with fresh output paths:
 
 ```sh
-python -m experiments.run_baseline --prepared-plan results/humaneval_test_plan.json --topology ring --output results/humaneval_test_ring.jsonl
-python -m experiments.evaluate_humaneval results/humaneval_test_ring.jsonl --plan results/humaneval_test_plan.json --output results/humaneval_test_ring_evaluated.jsonl
-python -m experiments.summarize_humaneval results/humaneval_test_ring.jsonl results/humaneval_test_ring_evaluated.jsonl --plan results/humaneval_test_plan.json --output results/humaneval_test_ring_summary.json
+python -m experiments.run_baseline --prepared-plan results/humaneval_v2/test_plan.json --topology ring --output results/humaneval_test_ring.jsonl
+python -m experiments.evaluate_humaneval results/humaneval_test_ring.jsonl --plan results/humaneval_v2/test_plan.json --output results/humaneval_test_ring_evaluated.jsonl
+python -m experiments.summarize_humaneval results/humaneval_test_ring.jsonl results/humaneval_test_ring_evaluated.jsonl --plan results/humaneval_v2/test_plan.json --output results/humaneval_test_ring_summary.json
 ```
 
 Every agent uses the same continuation instruction. The final synthesizer receives
@@ -458,7 +520,7 @@ Local acceptance checks use synthetic programs and original reference solutions:
 ```sh
 python -m pytest -q
 RUN_HUMANEVAL_CONTAINERS=1 python -m pytest tests/test_humaneval_containers.py -q
-python -m experiments.humaneval_runtime sanity --prepared-data data/prepared/humaneval_v1 --output results/humaneval_canonical_sanity.jsonl
+python -m experiments.humaneval_runtime sanity --prepared-data data/prepared/humaneval_v2 --output results/humaneval_canonical_sanity.jsonl
 ```
 
 All 164 original solutions passed the isolated sanity check on Linux arm64/Python
@@ -590,4 +652,32 @@ The paired-label and fitting code provides a starting point, not a completed dat
 - **No demonstrated learned-controller benefit:** no MLP has been trained and validated on genuine edge-utility data, and no dynamic-controller accuracy improvement has been shown.
 - **Approximate controller signals:** lexical similarity and consensus support can reflect shared mistakes; diverse role prompts do not guarantee independent errors.
 - **Reproducibility and latency:** frozen inputs and recorded settings do not guarantee identical hosted-model responses. Execution is sequential, and request latency differs from wall time including pacing.
-- **HumanEval scope:** isolated functional evaluation is implemented on a custom task split. The 50-task test pool changes by two percentage points per outcome. AST agreement is a structural proxy, not behavioral equivalence; its usefulness needs validation before learned-controller claims.
+- **HumanEval scope:** isolated functional evaluation is implemented on a custom task split. The v2 80-task test pool changes by 1.25 percentage points per outcome. AST agreement is a structural proxy, not behavioral equivalence; its usefulness needs validation before learned-controller claims.
+
+### DyTopo paper-grounded protocol
+
+The opt-in [DyTopo workflow](docs/dytopo.md) adds descriptor-based semantic routing,
+separate public/private channels and manager-controlled rounds on the frozen
+282-question cohort. It is a documented adaptation; official-code parity remains
+unverified. Use `python -m experiments.dytopo --help` for offline preparation,
+local encoder verification, durable execution and scoring. Paid smoke/full runs
+require their own plan-bound funding receipt; implementation tests make no
+inference API calls.
+
+### G-Designer released-code integration
+
+The opt-in [G-Designer workflow](docs/g_designer.md) integrates the pinned official
+deterministic GCN, current-round DAG communication, temporal memory, and final
+decision agent. It distinguishes the released code from the paper's unresolved
+VGAE/refinement design and labels three benchmark extensions. Run
+`python -m experiments.g_designer --help` for offline parity, frozen-cohort and
+training-data preparation, checkpoint checks, guarded execution and scoring.
+Six real trained artifacts and the original 12-question scored smoke are complete;
+[the evidence index](results/g_designer_live_smoke_index.json) records checkpoint,
+replay and cost audits. The remaining 270 historical development questions require
+separate evaluation authorization.
+The separate [parallel final-test runner](docs/g_designer.md#parallel-final-runner-december-2-2026)
+uses 16 question workers under shared rate limits. Its
+[readiness evidence](results/g_designer_final_parallel_v2/readiness.json) covers
+64 offline tests and all 2,286 public graph inputs; paid final inference still
+requires a separate funded authorization.

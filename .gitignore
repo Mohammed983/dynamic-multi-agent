@@ -61,6 +61,8 @@ experiments/outputs/
 # Model checkpoints
 *.pth
 *.ckpt
+# G-Designer trained provenance and private phase journals stay local.
+/artifacts/g_designer/
 
 # Editor files
 .vscode/

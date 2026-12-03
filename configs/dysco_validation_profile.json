@@ -1,0 +1,20 @@
+{
+  "purpose": "Bounded operational validation on the historical development cohort; no final test inference",
+  "additional_per_benchmark": 8,
+  "supplemental_budget_usd": "1",
+  "aggregate_dysco_ceiling_usd": "4",
+  "selection": "Original question order, excluding all prior attempts, interleaved across five supported benchmarks",
+  "review_checkpoints": [20, 40],
+  "stop_on_invalid": true,
+  "automatic_retries": 0,
+  "acceptance": "Review parsing, stage barriers, usage, cost, terminal outcomes and exact credential-free replay. Accuracy is not a stopping criterion. No claim that future failures are impossible.",
+  "scheduling": {
+    "name": "independent_questions_v1",
+    "workers": 4,
+    "requests_per_minute": 300,
+    "reserved_tokens_per_minute": 1000000,
+    "minimum_start_gap_seconds": 0.2
+  },
+  "rate_limit_evidence": "User-supplied screenshot for gpt-4o-mini-2024-07-18: 2M token limit, 5K request limit; other workloads may share these limits",
+  "generation": "Preserve exact model, temperature 1, 2048 output tokens and 60-second timeout. Scheduling explicitly replaces the historical five-second sequential pacing."
+}

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "as_of_local_date": "2026-12-02",
+  "timezone": "America/Detroit",
+  "headline": "Five of six research frameworks prepared for final evaluation; TodyComm remains outstanding.",
+  "readiness_definition": "Implemented final-test lifecycle and verified local preparation for each supported task. This is not spending authorization, completed evaluation, demonstrated accuracy improvement or verified full-scale throughput.",
+  "final_cohort": {
+    "selected_questions": 2286,
+    "counts": {
+      "gsm8k": 1319,
+      "aqua_rat": 254,
+      "multi_arith": 180,
+      "svamp": 300,
+      "mmlu": 153,
+      "humaneval": 80
+    },
+    "cohort_id": "9935967ce9db90b676e941b09d4e404d0b33bc355bde57e5215b4995625fd352",
+    "historical_development_questions": 282
+  },
+  "methods": {
+    "agentprune": {
+      "engineering_status": "prepared_offline_preflight_passed",
+      "supported_questions": 2286,
+      "unsupported_questions": 0,
+      "plan_id": "8fbee3884b35c73c6f64bec60aef34758b2b06b3467853eb0204e4a35e86f5ce",
+      "tests_passed": 146,
+      "optional_source_oracle_skips": 1,
+      "live_final_smoke_completed": false,
+      "launch_ready_as_recorded": false,
+      "remaining": [
+        "Separate final-test funding authorization",
+        "Exact-model access, current rates and shared account headroom confirmation"
+      ],
+      "local_readiness_artifact": "results/agentprune/final_test_v2/readiness.json",
+      "original_artifact_sha256": "50fb43b571a117dc181230ead2b5dbed5371a17aed53045fef43928020225b7c"
+    },
+    "dytopo": {
+      "engineering_status": "prepared_offline_preflight_passed",
+      "supported_questions": 2286,
+      "unsupported_questions": 0,
+      "plan_id": "d687c168fa0146de7832e6d61bcfd7166b59e627f1ff23215d445e650551b439",
+      "distinct_checks_passed": 133,
+      "isolated_container_tests_passed": 10,
+      "live_final_smoke_completed": false,
+      "remaining": [
+        "Separate final-test funding authorization",
+        "Current account headroom confirmation"
+      ],
+      "local_readiness_artifact": "results/dytopo_final_test_v1/readiness.json",
+      "original_artifact_sha256": "f86cc6b520e40c013f4b124eb68f5b21012bee25ff5f49038c2f4ead2aaff6aa"
+    },
+    "dysco": {
+      "engineering_status": "prepared_offline_preflight_passed",
+      "supported_questions": 2206,
+      "unsupported_questions": 80,
+      "unsupported_benchmark": "humaneval",
+      "plan_id": "49cbf7346e45437189e5595c3db38d024dcc6b1689ab52fb0d5b2b2ba6799fe3",
+      "distinct_checks_passed": 87,
+      "high_concurrency_candidate_checks_passed": 99,
+      "high_concurrency_live_timing": "paused_by_user",
+      "live_final_smoke_completed": false,
+      "remaining": [
+        "Separate final-test funding authorization",
+        "Current account funds and shared headroom confirmation",
+        "High-concurrency live timing remains unmeasured"
+      ],
+      "local_readiness_artifact": "results/dysco_final_test_v1/readiness.json",
+      "original_artifact_sha256": "ba04e4cbf06c2a0316d0fb1d5b1112e4a19c70c1926f9528234e67136c56edd5"
+    },
+    "g_designer": {
+      "engineering_status": "offline_launch_ready_awaiting_separate_final_funding",
+      "supported_questions": 2286,
+      "unsupported_questions": 0,
+      "plan_id": "dc6405e533eaaa8c8c4b65bac33df9df89400d6c51d90a66d1b6f7594e92b476",
+      "trained_checkpoints_verified": 6,
+      "tests_passed": 64,
+      "workers": 16,
+      "execution_blockers": [],
+      "live_parallel_timing_measured": false,
+      "live_final_smoke_completed": false,
+      "remaining": [
+        "Separate final-test funding authorization",
+        "Current billing headroom confirmation"
+      ],
+      "local_readiness_artifact": "results/g_designer_final_parallel_v2/readiness.json",
+      "original_artifact_sha256": "27c8675719c159c05fa39f2b85cb59bf1e5986f6677dc01aaef724cd3f15c1f6"
+    },
+    "st_evo": {
+      "engineering_status": "live_smoke_verified_remaining_not_authorized",
+      "supported_questions": 2286,
+      "unsupported_questions": 0,
+      "plan_id": "ce1f1a4e51e300c39d2972559c393cd795fbd084e2a234858908710e4e605832",
+      "trained_checkpoints_verified": 6,
+      "tests_passed": 98,
+      "live_final_smoke_completed": true,
+      "live_smoke_questions": 12,
+      "live_smoke_calls": 156,
+      "live_smoke_correct": 11,
+      "live_smoke_invalid": 0,
+      "live_smoke_humaneval_correct": 2,
+      "remaining_unstarted_questions": 2274,
+      "full_workload_scale_performance_verified": false,
+      "remaining": [
+        "Budget planning deferred by user",
+        "Separate remaining-stage funding authorization"
+      ],
+      "local_readiness_artifact": "results/st_evo_final_test_v1/launch_verification.json",
+      "original_artifact_sha256": "b636a45127c8a3d862146a3c728c5d9c9620794e0145d3989a3ad11c11b7b49f"
+    },
+    "todycomm": {
+      "engineering_status": "not_ready_for_final_evaluation",
+      "final_cohort_prepared": false,
+      "evidence": "docs/todycomm_remaining_work_plan.md",
+      "remaining": [
+        "Finish and review the development lifecycle",
+        "Prepare and verify final-test artifacts and execution profile"
+      ]
+    }
+  },
+  "publication_scope": "Reviewed readiness metadata only. Local checkpoints, raw generations, hidden evaluator data, credentials and funding receipts are not included.",
+  "baseline_scope": "This readiness statement covers the six research frameworks; it does not establish final execution readiness for every one of the 13 planned comparison baselines."
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "method": "agentprune",
+  "version": "explicit_choice_v2",
+  "prompt_version": "controlled_no_tools_flattened_choice_v2",
+  "scope": [
+    "aqua_rat",
+    "mmlu"
+  ],
+  "legacy_contract": "explicit_choice_v1",
+  "decision": {
+    "version": "explicit_choice_v2",
+    "decision": "AgentPrune-local cosmetic parser plus explicit plain-text final-line instructions",
+    "decision_basis": "Output-only formatting inventory and ambiguity rules; reference agreement has not been consulted.",
+    "parser_scope": "AQUA-RAT ABCDE and MMLU ABCD only; shared src/evaluation.py unchanged",
+    "accepted": [
+      "One terminal nonempty line ANSWER: X with an allowed uppercase choice",
+      "Balanced **...** around the entire final line",
+      "An optional single-level parenthetical suffix of 1 to 160 characters without choice letters or answer/#### markers",
+      "An optional single period after the label or annotation/wrapper"
+    ],
+    "rejected": [
+      "Missing explicit terminal ANSWER marker",
+      "More than one explicit choice declaration anywhere, including same-letter duplicates",
+      "Conflicting choice declarations or alternative labels",
+      "Unbalanced/nested Markdown or parentheses",
+      "Commentary following the final answer line",
+      "Labels outside the benchmark alphabet",
+      "References, numeric calculations or peer votes used to infer a letter"
+    ],
+    "precedence": "A single terminal ANSWER declaration has precedence over unrelated numeric #### reasoning; earlier choice declarations remain ambiguous.",
+    "prompt_contract": "Plain final ANSWER: X line, exactly once, no bold/parentheses/explanation/trailing punctuation; do not echo peer answer markers.",
+    "numeric_and_code": "Retain existing parsing and byte-identical prompts for numeric and HumanEval tasks.",
+    "historical_policy": "All original scores and banks unchanged; parser-only diagnostics are separate development analysis.",
+    "training_policy": "Audit old/proposed rewards on 80 saved permitted choice setup rollouts; fresh training needed for new prompt/reward identity.",
+    "paid_scope": "None; any prospective real setup/format-validation workload needs separate funding."
+  },
+  "reference_blind_decision_sha256": "599e959e822d007d9e116d088199c2f802d8969ba79d8520ecf03605da5cdc4c",
+  "source_files": {
+    "src/methods/agentprune/answers.py": "cf89fb491fac5789069de2e64bccb6a18d85c09a6b5d5a754b1ae58e3e7fd137",
+    "src/methods/agentprune/prompts.py": "35abdf57a19c4325ad03ba5d45001c24607a4758355dc9c1110d345c401a56c5"
+  },
+  "fresh_study_id": "1bc25ea41be9b41875c6463c061128f1cf36f680cec822966b3d2f20ece51dc9",
+  "old_bank_policy": "Not reusable under changed prompt/reward identity; prepare new real setup",
+  "live_validation_status": "12-question prospective format smoke completed; no invalid outputs",
+  "live_validation_study_id": "e16d0b3a2b774712aaafa2f042e644a23f25a1b1431acf97ca6b6bc534a41310",
+  "live_validation_evidence": "results/agentprune/choice_v2_format_check_12_live_v1/completion_verified.json",
+  "live_validation_limitations": "Small development format smoke only; not final-test performance, guaranteed future format compliance, a dense comparison or reconciliation of unknown failed-attempt charges."
+}

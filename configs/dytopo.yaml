@@ -1,0 +1,10 @@
+# Controlled paper-grounded adaptation, not verified official-code reproduction.
+profile: dytopo_paper_grounded_gpt4omini_v1
+cohort_plan: results/gpt4o_mini_poc_v1/plan
+rounds: 3
+early_stop: true
+threshold: 0.3
+max_in_degree: 3
+max_context_tokens: 120000
+encoder_spec: configs/dytopo_encoder.json
+encoder_path: data/published/dytopo/minilm_1110a243

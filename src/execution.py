@@ -25,15 +25,20 @@ def fingerprint(value):
 def read_rows(path):
     if not path.exists():
         return []
-    raw = path.read_bytes()
-    if raw and not raw.endswith(b'\n'):
-        raise ValueError(f'Incomplete final line in {path}; preserve evidence and resolve manually.')
-    try:
-        rows = [json.loads(line) for line in raw.splitlines()]
-    except (ValueError, UnicodeError) as exc:
-        raise ValueError(f'Invalid JSONL evidence: {path}') from exc
-    if any(not isinstance(row, dict) for row in rows):
-        raise ValueError(f'Expected JSON objects: {path}')
+    rows = []
+    # Stream physical JSONL records so detailed top-logprob journals do not need
+    # additional full-file byte buffers alongside the decoded evidence.
+    with path.open('rb') as handle:
+        for line in handle:
+            if not line.endswith(b'\n'):
+                raise ValueError(f'Incomplete final line in {path}; preserve evidence and resolve manually.')
+            try:
+                row = json.loads(line)
+            except (ValueError, UnicodeError) as exc:
+                raise ValueError(f'Invalid JSONL evidence: {path}') from exc
+            if not isinstance(row, dict):
+                raise ValueError(f'Expected JSON objects: {path}')
+            rows.append(row)
     return rows
 
 

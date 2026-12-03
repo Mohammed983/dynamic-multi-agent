@@ -47,15 +47,26 @@ class OpenAILLM:
         self.client.close()
 
     def generate(self, prompt):
+        return self.generate_messages([{'role': 'user', 'content': prompt}])
+
+    def generate_messages(self, messages, *, json_object=False):
+        """Opt-in role-preserving requests; the legacy string API is unchanged."""
         self.last_response = None
-        if self._key in prompt:
+        if (type(json_object) is not bool or not isinstance(messages, (list, tuple)) or not messages or
+                any(not isinstance(m, dict) or set(m) != {'role', 'content'} or
+                    m['role'] not in {'system', 'user', 'assistant'} or
+                    not isinstance(m['content'], str) for m in messages)):
+            raise ValueError('Expected nonempty text role/content messages.')
+        messages = [dict(m) for m in messages]
+        if any(self._key in m['content'] for m in messages):
             raise OpenAIError('credential_in_prompt')
         start = perf_counter()
         try:
             result = self.client.chat.completions.create(
-                model=self.model, messages=[{'role': 'user', 'content': prompt}],
+                model=self.model, messages=messages,
                 n=1, temperature=self.temperature, max_completion_tokens=self.max_output_tokens,
-                stream=False, store=False)
+                stream=False, store=False,
+                **({'response_format': {'type': 'json_object'}} if json_object else {}))
         except Exception as exc:
             status = getattr(exc, 'status_code', None)
             body = getattr(exc, 'body', None)

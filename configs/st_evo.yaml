@@ -1,0 +1,22 @@
+# Descriptive profile. The CLI freezes these settings in each immutable plan;
+# there is deliberately no automatic live run or checkpoint download.
+profile: st_evo_controlled_release_final_contract_v2
+upstream_commit: 960692a658198642913a7551460fbdd496572b92
+cohort: results/gpt4o_mini_poc_v1/plan
+model: gpt-4o-mini-2024-07-18
+agents: 4
+rounds: 3
+max_output_tokens: 2048
+temperature: 1.0
+flow_steps: 20
+latent_samples: 100
+memory_capacity: 20
+training_batch_size: 4
+training_learning_rate: 0.1
+constant_score_policy: neutral
+tools: disabled
+demonstrations: disabled
+paper_reproduction: unsupported_pending_equation_and_artifact_resolution
+
+final_output_contract: system_priority_existing_formats_v2
+training_exposure_lock: configs/st_evo_training_exposure_v2.json

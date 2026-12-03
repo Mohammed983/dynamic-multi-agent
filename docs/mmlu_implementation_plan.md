@@ -1,5 +1,12 @@
 # MMLU adapter and reproducible experiment preparation
 
+Current decision (December 1, 2026): final evaluation uses the exact 153 test
+questions in `configs/mmlu_test_153.yaml`, following the pinned ST-EVO
+sorted-CSV/seed-888/prefix selector. The original CSV-to-parquet order/content
+parity check passed. See [the current experiment protocol](EXPERIMENT_PROTOCOL.md).
+The original 14,042-task test preparation and historical plans remain intact;
+the full-pool infrastructure design below is not the current final sample size.
+
 Status: implemented and verified offline on 2026-11-22. No live inference or
 controller training was performed.
 

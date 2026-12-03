@@ -1,0 +1,5 @@
+# Optional local-only embedding preparation. Runtime consumes frozen vectors and
+# needs only the repository's existing torch/numpy dependencies.
+# Keep this isolated; never install the upstream CUDA/Windows environment dump.
+sentence-transformers==3.4.1
+transformers==4.48.3

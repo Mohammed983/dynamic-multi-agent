@@ -15,7 +15,7 @@ import yaml
 from .arithmetic_data import ROOT, digest, object_hash, question_group, _json, _rows, _write_json, _write_rows
 from .benchmarks import BenchmarkItem
 
-SOURCE_LOCK = ROOT / 'configs/humaneval_sources.yaml'
+SOURCE_LOCK = ROOT / 'configs/humaneval_sources_v2.yaml'
 DEFAULT_CACHE = ROOT / 'data/published/humaneval'
 SPLITS = ('train', 'validation', 'test')
 SCHEMA_VERSION = 1
@@ -33,6 +33,16 @@ def read_lock(path: Path = SOURCE_LOCK) -> dict:
             or sum(lock['split_counts'].values()) != lock['count']
             or type(lock.get('partition_seed')) is not int or not 0 <= lock['partition_seed'] < 2**32):
         raise ValueError('Invalid HumanEval source/split lock.')
+    if 'split_membership' in lock or 'split_policy' in lock:
+        members = lock.get('split_membership')
+        if (lock.get('split_policy') != 'explicit_task_membership_v2' or not isinstance(members, dict)
+                or set(members) != set(SPLITS) or any(not isinstance(members[s], list)
+                or len(members[s]) != lock['split_counts'][s] for s in SPLITS)):
+            raise ValueError('Invalid explicit HumanEval split membership.')
+        ids = [i for s in SPLITS for i in members[s]]
+        if (any(not isinstance(i, str) or not re.fullmatch(r'HumanEval/\d+', i) for i in ids)
+                or len(set(ids)) != lock['count']):
+            raise ValueError('Explicit HumanEval splits must contain unique task IDs.')
     return lock
 
 
@@ -92,17 +102,23 @@ def materialize(cache: Path, lock_path: Path) -> tuple[dict, dict, dict]:
     # Sort by numeric task ID before seeded partitioning; source order is audited
     # separately and never changed on disk.
     ordered = sorted(tasks, key=lambda t: int(t['task_id'].split('/')[1]))
+    by_id = {t['task_id']: t for t in ordered}
+    explicit = lock.get('split_membership')
+    if explicit is not None and {i for s in SPLITS for i in explicit[s]} != set(by_id):
+        raise ValueError('Explicit HumanEval membership differs from source task IDs.')
     permutation = np.random.default_rng(lock['partition_seed']).permutation(len(ordered)).tolist()
     public, private, offset = {}, {}, 0
     for split in SPLITS:
-        selected = [ordered[i] for i in permutation[offset:offset + lock['split_counts'][split]]]
+        selected = ([by_id[i] for i in explicit[split]] if explicit is not None else
+                    [ordered[i] for i in permutation[offset:offset + lock['split_counts'][split]]])
         offset += len(selected)
         public[split] = [{'item_id': t['task_id'], 'question': t['prompt'], 'split': split,
                           'provenance': {'dataset': lock['repository'], 'revision': lock['revision'],
                                          'source_sha256': lock['sha256'], 'entry_point': t['entry_point'],
                                          'prompt_sha256': hashlib.sha256(t['prompt'].encode()).hexdigest()}} for t in selected]
         private[split] = [{k: t[k] for k in ('task_id', 'prompt', 'entry_point', 'test', 'canonical_solution')} for t in selected]
-    membership = {'schema_version': 1, 'policy': 'custom_humaneval_task_split_v1',
+    membership = {'schema_version': 1, 'policy': ('explicit_task_membership_v2' if explicit is not None
+                                                else 'custom_humaneval_task_split_v1'),
                   'partition_seed': lock['partition_seed'], 'counts': lock['split_counts'],
                   'source_order': [t['task_id'] for t in tasks],
                   'membership': {s: [t['item_id'] for t in public[s]] for s in SPLITS}}

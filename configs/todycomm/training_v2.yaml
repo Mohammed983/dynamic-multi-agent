@@ -1,0 +1,44 @@
+schema_version: 1
+profile: todycomm_clean_all_six_v2
+implementation: controlled_reimplementation_not_official_training_parity
+source_roles: source_train_only
+controller_development: reserved_internal_holdout_never_optimizer_fit
+exclude: all_282_historical_evaluation_plus_active_validation_test_and_reserved_development_question_groups
+train_per_benchmark: 32
+development_per_benchmark: 8
+selection_seed: 888
+jobs:
+- head: numeric
+  steps: 20
+  batch_size: 32
+  seed: 888
+  epsilon: 0.1
+  gamma: 1.0
+  learning_rate: 0.0001
+  evaluate_every: 10
+- head: option_abcd
+  steps: 20
+  batch_size: 32
+  seed: 888
+  epsilon: 0.1
+  gamma: 1.0
+  learning_rate: 0.0001
+  evaluate_every: 10
+- head: option_abcde
+  steps: 20
+  batch_size: 32
+  seed: 888
+  epsilon: 0.1
+  gamma: 1.0
+  learning_rate: 0.0001
+  evaluate_every: 10
+- head: python
+  steps: 20
+  batch_size: 32
+  seed: 888
+  epsilon: 0.1
+  gamma: 1.0
+  learning_rate: 0.0001
+  evaluate_every: 10
+selection: highest_mean_per_benchmark_development_accuracy_then_earliest_optimizer_step
+training_benefit_claim: not_established_by_checkpoint_training_or_smoke

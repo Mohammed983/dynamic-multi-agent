@@ -1,0 +1,18 @@
+{
+  "purpose": "Offline sixteen-worker verification; live timing paused by the user while other chats use the API",
+  "live_timing_authorized": false,
+  "shared_rate_policy": "configs/openai_rate_limits.json",
+  "questions_per_benchmark": 6,
+  "budget_usd": "0.50",
+  "aggregate_development_ceiling_usd": "4",
+  "selection": "Original frozen development order, round-robin by benchmark, excluding every prior attempted question",
+  "scheduling": {
+    "name": "independent_questions_16_shared_v1",
+    "workers": 16,
+    "requests_per_minute": 500,
+    "reserved_tokens_per_minute": 200000,
+    "minimum_start_gap_seconds": 0.12
+  },
+  "provider_limit_evidence": "User screenshot: exact model gpt-4o-mini-2024-07-18, 5000 requests/minute and 2000000 tokens/minute; shared limits may also serve other jobs",
+  "policies": {"protocol_invalid": "record_and_continue", "automatic_retries": 0, "infrastructure_or_unknown_usage": "halt_and_drain"}
+}
