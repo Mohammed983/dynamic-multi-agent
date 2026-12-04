@@ -326,18 +326,82 @@ with question-level paired bootstrap 95% intervals; the population estimate weig
 gated and sampled-unanimous accuracy by their prefix rates. No threshold or policy
 changes after seeing outcomes; spend cap $3.5; test data untouched.
 
-**Critique-intervention pilot (pre-registered December 4, 2026, before any critique
-outcome).** Runner `results/openai_paired/critique_pilot.py`, on the same gated MMLU
-validation items and shared round-1 snapshots as the comparison above, `gpt-4o-mini`
-settings unchanged, spend cap $1.5, one frozen prompt (no tuning). Variants:
-`critique_full` (each agent sees all three peer solutions with an instruction to
-verify independently, critique each peer's answer and not defer to the majority),
-`critique_ring` (each agent sees exactly one peer, the edge-level analogue) and
-`judge` (one extra call that reads all four round-1 solutions and states the final
-answer). Two replicates each. Comparators from the same items: `empty` and default
-`fully_connected`. Decision rule: an intervention counts as useful only if its gated
-accuracy exceeds `empty` by at least 0.05 with a question-level bootstrap 95%
-interval excluding zero; otherwise it is reported as no demonstrated effect.
+**Free MLP sweep (December 4, 2026; no API calls; `results/openai_paired/mlp_sweep.py`,
+output `checkpoints/mlp_sweep.json`).** Grid: hidden dims (8), (16), (32,16), (64,32)
+x epochs 100 and 300 x seeds 0-2, on all 432 verified bundles. The config was chosen
+by grouped 5-fold CV inside the training split only (lowest mean held-out BCE):
+`(64,32)`, 300 epochs, with median inner-CV best epoch 86. Its final model was trained
+for a fixed 86 epochs on all training rows (no validation-based epoch choice). Results
+on the real validation split, evaluated once: BCE 0.2248 (seed sd 0.0004), AUC 0.661,
+against 0.2294 for a constant at the training positive rate. Every configuration
+lands between 0.221 and 0.245 BCE, so the architecture choice matters little; the
+small models at 100 epochs underfit badly (BCE 0.45 for (8,)). Correction: the earlier
+`mlp_openai_gated_v2` figures (validation BCE 0.217, AUC 0.68) selected the epoch on
+validation and are optimistic; the honest validation BCE is about 0.225, a gain of
+about 0.005 over a constant. This is a calibration result only. It does not change the
+policy-level finding that the MLP's top-ranked edges are no better than `empty`.
+
+**Agreement-target MLP (December 4, 2026; free, existing verified branch records;
+`results/openai_paired/agree_dataset.py`, `agree_mlp.py`, report
+`checkpoints/agree_mlp_report.json`).** Target: the receiving agent's round-2 answer
+under the edge is correct (reference used for training labels only, never at runtime).
+The reference mapping was checked: recomputed vote correctness matched all 4,380
+recorded outcomes. Label base rate 0.62. Same architecture and selection rule as the
+sweep; chosen (64,32), fixed 279 epochs. Validation: BCE 0.574 vs 0.671 for a constant,
+AUC 0.74 for predicting agreement. Policy (realized verified vote utility of the
+top-1 picked edge): +0.002 (95% CI -0.021 to +0.026), versus -0.024 for the old vote-utility
+MLP and -0.009 for the heuristic. Diagnosis: 79% of the agreement model's picks are edges
+where the receiver already agrees with the source, and only 8% of picks change the vote
+at all. The target rewards edges that leave outcomes unchanged, so this scorer avoids
+harm but offers no benefit. A level target does not isolate the edge's effect; a
+delta target (agreement with the edge minus agreement without it) would.
+
+**Delta-target MLP (December 4, 2026; free; `results/openai_paired/delta_dataset.py`,
+`delta_mlp.py`, report `checkpoints/delta_mlp_report.json`).** Target per edge: receiver
+correct WITH the edge minus WITHOUT it (+1 helpful, 0 no change, -1 harmful), positive
+class = +1. Base rates over 4,380 examples: +1 8.3%, -1 6.8%, 0 85.0%. Each side is a
+single sample, so the delta includes sampling noise. Validation (85 positives among 954):
+BCE 0.276 vs 0.301 for a constant; AUC 0.72 for predicting a helpful receiver. Policy
+(verified vote utility of the top-1 pick): -0.009 (95% CI -0.035 to +0.016), same as the
+heuristic and no better than `empty`. Interpretation: a helpful individual answer
+rarely changes a four-agent majority vote (only 8% of edges change the vote at all), so
+agent-level correctness gains are largely absorbed. A single-edge label cannot capture
+a vote change; a target built on the vote change is the one matching the outcome, and
+that is the target the original MLP already used, with the same null result.
+
+*Scope note (December 4, 2026).* Empty, ring, fully-connected and static-sparse
+topology evaluation belongs to the partner's experiments; those arms here exist only
+as comparators for the MLP. Outcome (877 fresh validation questions screened, 131
+gated, 66 sampled unanimous, about $3.0 spent): on gated items `mlp_top2` minus
+`empty` -0.027 (95% CI -0.115 to +0.057), `mlp_top2` minus `heuristic_top2` -0.027
+(-0.111 to +0.061), `mlp_top1` minus `empty` +0.011 (-0.057 to +0.076). No
+demonstrated MLP benefit; no other topology differed from `empty` either. Raw
+records: `results/openai_paired/policy/results.jsonl` (local, gitignored).
+
+**Live delta-MLP run with receiver correctness (pre-registered December 4, 2026;
+MMLU validation only).** Runner: `results/openai_paired/live_delta_driver.py` (no
+`src/` change). Model: the delta-target MLP trained on the training split only
+(`freeze_delta_ckpt.py`; hidden (64,32), fixed 282 epochs from train-only CV, mean of
+seeds 0-2 checkpoints `checkpoints/mlp_delta_seed{0,1,2}.pt`, hashes in
+`checkpoints/mlp_delta_hashes.json`). Items: the 132 gated (reference-free
+prefix-disagreement) MMLU validation questions from the earlier live run, reusing their
+saved round-1 snapshots (the fresh MMLU validation pool is exhausted: most new seeds
+returned already-claimed questions; no test or training questions are substituted).
+Reuse caveat: those items already served the vote-MLP comparison, but the delta MLP
+was never fit on them. Round 2 is continued from the identical snapshot for five edge
+sets: `empty`, `delta_top1`, `delta_top2` (top-k of the seed-averaged score over all
+12 directed edges, ties by edge order, no threshold), `random_top1` and `random_top2`
+(per-question seeded permutation of the 12 edges; top1 is its first edge). Three
+replicate continuations per distinct edge set. Unlike the earlier run, each
+continuation stores every agent's round-2 answer and its correctness. Primary
+endpoint: receiver gain, the mean over the added edges' receivers of
+(receiver correct under the set) minus (same receiver correct under `empty`), paired
+by question, with question-level bootstrap 95% intervals; the primary contrast is
+`delta_top1` minus `random_top1`. Secondary: the same for the top-2 sets, and
+majority-vote accuracy of every set against `empty`. No change to the model,
+selection rule or metrics after seeing outcomes. Hard cap $3.00 (expected about
+$2.2); test data and any model fitting on these items are excluded.
+
 
 Train on training questions, choose checkpoints/settings using development data,
 then freeze the system before final testing. All snapshots, edge labels and
