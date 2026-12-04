@@ -252,6 +252,93 @@ current trainer's binary target is whether an added edge improves correctness
 in paired continuations. Neutral and harmful utility currently share class zero.
 No genuine trained-controller benefit has been demonstrated.
 
+**Label provider (decided December 3, 2026).** Paired edge-utility labels for the
+MLP are collected with `gpt-4o-mini-2024-07-18` (temperature 1.0, 1024-token
+cap) via `configs/paired_collection_openai.yaml`; see
+[paired_collection.md](paired_collection.md). The earlier Gemini paired bundles
+(34 train pairs and 4 validation pairs, all utility 0) are retained as historical
+plumbing evidence only and are not training data. Collection items are chosen by
+seeded permutation of the train split, never by screening on correctness.
+
+**Prefix-disagreement gate (decided December 4, 2026).** Blind collection produced
+1 positive label in about 1,100 pairs (near-unanimous four-agent votes), too few to
+train. Further collection screens seeded one-question shards (SVAMP and MMLU
+train/validation; MultiArith excluded as ~1% disagreement) with the empty-topology
+prefix, and collects edge pairs (`candidates=4`, `replicates=1`) only when the four
+parsed answers contain two or more distinct non-null values. The gate uses no
+references or correctness. Consequently gated labels describe disagreement items
+only and are not a uniform sample of questions; the 21 earlier blind shards are kept
+and are included in training. Driver and logs: `results/openai_paired/gate_driver.py`
+and `results/openai_paired/gate/results.jsonl` (local, gitignored). Spend caps were
+$2.75 train / $0.80 validation (about $3.6 total); seven shards errored and were not
+regenerated or used. A second MMLU-only round (SVAMP pools exhausted; December 4,
+cap $3.20 train / $0.80 validation, actual about $4.01) added 174 train and 44
+validation collected shards. Combined data: 432 bundles, 3,426 train samples (147
+positive) and 954 validation samples (57 positive). Checkpoint
+`mlp_openai_gated_v2.pt` (300 epochs, best epoch 112): validation BCE 0.217 vs 0.226
+for the best constant and 0.229 for a constant at the training positive rate;
+validation AUC 0.68. Its predictions never reach 0.5 (max 0.16), so runtime
+comparison must set a threshold or `top_k` on validation data only.
+
+**Offline validation-only policy comparison (December 4, 2026; no inference).**
+`results/openai_paired/policy_compare_offline.py` scores the 954 validation
+candidate-edge labels (213 questions, +57 / -53) with each policy's runtime
+features and cross-fits add/skip thresholds across question halves. Result: no
+rule gives a net benefit over never adding an edge (MLP top-1 utility -0.021, 95% CI
+[-0.054, +0.012]; heuristic -0.002; random +0.007). The MLP detects edges that change
+the vote (AUC 0.71) but not their direction (AUC 0.45 for helpful vs harmful among
+changed edges; heuristic 0.57); helpful and harmful edges are equally common
+(52% helpful). The positive-vs-nonpositive target therefore does not yet yield a
+useful controller. No end-to-end accuracy comparison has been run: `run_baseline`
+has no OpenAI backend and changing `src/` would invalidate the current evidence
+hashes, so a live comparison needs a separate approved plan and budget.
+
+**Direction-signal probe (December 4, 2026; offline, no `src/` change).** Before
+changing the training target, logistic and depth-2 gradient-boosted probes were fit
+on train examples to predict helpful vs harmful among edges that changed the vote
+(284 train / 110 validation changed edges). With the 12 runtime features the
+validation direction AUC was 0.47; adding vote-structure features read from the
+saved prefix snapshots (source/target vote share, plurality membership, answer
+count) gave 0.575 (logistic) and 0.545 (GBM), with no single feature beyond 0.54.
+Edge-effect detection stays at about 0.71. A question-grouped 5x5-fold CV over all
+4,380 labels (867 questions) with response-length, hedging and vote-structure
+features gave direction AUC 0.554 (permutation p about 0.10) and top-1 utility
+equal to random (+0.003), so no fresh-shard confirmation was bought. A three-way or
+signed target alone is therefore not expected to fix the controller, and `src/training.py` was left
+unchanged to preserve evidence verification. Direction likely depends on whether
+the source answer is correct, which runtime features cannot observe from one round
+of answers.
+
+**Live paired topology comparison (pre-registered December 4, 2026; MMLU validation
+only).** Runner: `results/openai_paired/policy_driver.py` (no `src/` change). Items:
+fresh, never-claimed MMLU validation questions in seeded order (seeds from 700000),
+each captured once as a four-agent round-1 prefix (`gpt-4o-mini-2024-07-18`,
+temperature 1.0, 1024 cap). Round 2 is then continued from the identical prefix
+under each policy's edge set: `empty`, `ring`, `fully_connected`, `static_sparse`
+(edges 0->1, 1->2, 2->3), `heuristic` (default threshold), `heuristic_top2`,
+`mlp_top1` and `mlp_top2` (`mlp_openai_gated_v2.pt`; top-k with no threshold because
+the MLP never scores above 0.5). Two replicate continuations per distinct edge set;
+identical edge sets share runs. Continuations are run for every question whose
+prefix has two or more distinct non-null answers (reference-free gate) and for a
+deterministic 10% hash sample of unanimous prefixes. Primary comparison: accuracy
+difference of `mlp_top2` against `heuristic_top2`, `empty` and `ring` on gated items,
+with question-level paired bootstrap 95% intervals; the population estimate weights
+gated and sampled-unanimous accuracy by their prefix rates. No threshold or policy
+changes after seeing outcomes; spend cap $3.5; test data untouched.
+
+**Critique-intervention pilot (pre-registered December 4, 2026, before any critique
+outcome).** Runner `results/openai_paired/critique_pilot.py`, on the same gated MMLU
+validation items and shared round-1 snapshots as the comparison above, `gpt-4o-mini`
+settings unchanged, spend cap $1.5, one frozen prompt (no tuning). Variants:
+`critique_full` (each agent sees all three peer solutions with an instruction to
+verify independently, critique each peer's answer and not defer to the majority),
+`critique_ring` (each agent sees exactly one peer, the edge-level analogue) and
+`judge` (one extra call that reads all four round-1 solutions and states the final
+answer). Two replicates each. Comparators from the same items: `empty` and default
+`fully_connected`. Decision rule: an intervention counts as useful only if its gated
+accuracy exceeds `empty` by at least 0.05 with a question-level bootstrap 95%
+interval excluding zero; otherwise it is reported as no demonstrated effect.
+
 Train on training questions, choose checkpoints/settings using development data,
 then freeze the system before final testing. All snapshots, edge labels and
 rollout replicates from one question inherit its data role. Do not tune features,

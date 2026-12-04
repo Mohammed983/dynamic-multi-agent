@@ -36,6 +36,31 @@ and one replicate, there are 8 prefix and 32 continuation requests: 40 nominal
 requests, excluding metadata/access checks and restarts. Planning grants no live
 access. It reads no credentials and creates no provider client.
 
+## OpenAI GPT-4o-mini provider (current label source)
+
+On December 3, 2026 the user retired the free-tier Gemini route for label
+collection (daily request quota, frequent HTTP 503s, no positive labels in 34
+pairs). New paired collections use `backend: openai` with the exact frozen
+snapshot `gpt-4o-mini-2024-07-18`, temperature 1.0 and a 1024-token output cap
+(`configs/paired_collection_openai.yaml`). The existing Gemini paired bundles and
+designs are historical; they are not mixed into training because their model,
+sampling and answer behavior differ.
+
+- The plan and live client share one generation contract
+  (`src.openai_client.reasoning_descriptor`); a mismatch is rejected at capture.
+- OpenAI plans must not carry `gemini_*` keys and need an explicit temperature.
+- Every live OpenAI command requires `--max-calls N`, a hard per-process cap on
+  API requests enforced before dispatch. It is not part of plan identity.
+  The key is read from `.env` (`OPENAI_API_KEY`) and never logged.
+- `--operational-config` may override only `timeout` for OpenAI plans.
+- No client-side pacing is applied: the account limit (5,000 RPM / 2,000,000 TPM,
+  see [openai_rate_limits.md](openai_rate_limits.md)) is far above one sequential
+  process. A call that fails before a response is recorded with unknown usage and
+  needs the same explicit `--restart-branch`/`--restart-item` recovery as before.
+- Item selection stays reference-blind (seeded permutation of the train split).
+  Do not screen items by correctness before planning; that makes labels depend on
+  outcomes.
+
 ## Capture, collect, and recover
 
 These commands may issue live inference when pending work exists and existing

@@ -42,7 +42,10 @@ def validate_design(design):
 
 
 def reasoning_descriptor(config):
-    """Resolve the existing Gemini generation contract offline, without a client."""
+    """Resolve the provider generation contract offline, without a client."""
+    if config.get('backend') == 'openai':
+        from .openai_client import reasoning_descriptor as openai_descriptor
+        return openai_descriptor(config['model'], config['max_output_tokens'], config.get('temperature'))
     from google.genai import types
     model = config['model']
     name = model.removeprefix('models/')
