@@ -1,0 +1,659 @@
+==========================================================================================
+  MLP EDGE-SELECTION CONTROLLER: FULL PROCESS AND FINDINGS REPORT
+  Project: dynamic-multi-agent (CSE 585)          Work period: December 2026
+==========================================================================================
+
+HOW TO READ THIS FILE
+  Section 1 is a one-page summary. Sections 2-5 explain what the MLP is, how the training
+  data was collected, what data it was trained on, and how it was trained. Section 6
+  describes every experiment (what was asked, how it was run, what came out). Section 7
+  gives the overall conclusions. Sections 8-11 cover caveats, what was NOT done, where
+  files live, and a glossary. All numbers in this report were recomputed from the saved
+  files on December 4, 2026.
+
+
+==========================================================================================
+1. SUMMARY (the short version)
+==========================================================================================
+
+GOAL
+  Train the project's existing MLP (src/controllers/mlp.py) so it can decide which
+  communication edges between 4 LLM agents to switch on for the next round, and test
+  whether that decision improves answer accuracy.
+
+WHAT WAS DONE
+  - Collected real "paired" edge-utility labels using OpenAI gpt-4o-mini (the earlier
+    Gemini attempt was abandoned). About 4,400 labeled edge examples from 867 questions.
+  - Trained the MLP on those labels (several versions) and ran a series of offline and live
+    tests on validation questions. The test split was never touched.
+
+BOTTOM LINE
+  1. The MLP trains and learns a real but weak signal. It can tell which edges are likely
+     to CHANGE a vote (AUC about 0.71) but NOT whether the change will be good or bad
+     (AUC about 0.45 for direction; chance is 0.50).
+  2. Helpful and harmful edges are about equally common (52% helpful among edges that
+     change the vote), so adding edges nets out to roughly zero.
+  3. In a live test on 132 disagreeing MMLU validation questions, no policy (the MLP, the
+     heuristic, ring, fully connected, static sparse) was distinguishable from "no
+     edges". The MLP's accuracy difference versus no edges was -0.030 (top-2) and +0.011
+     (top-1); both 95% intervals include zero.
+  4. Retraining with different targets (agreement with the correct answer; helpfulness
+     for the receiving agent) produced better-looking prediction metrics but still no
+     improvement in final votes. A single agent becoming correct rarely changes a
+     four-agent majority vote.
+  5. Architecture and seed barely matter. The honest validation score for the best
+     configuration is only slightly better than a constant guess (BCE 0.225 vs 0.229).
+
+  In plain terms: the MLP pipeline works end to end, but with this model (gpt-4o-mini),
+  these benchmarks, and these features, a learned edge selector shows no demonstrated
+  accuracy benefit.
+
+COST
+  About $13.80 in OpenAI usage across all phases (details in Section 3.7).
+
+
+==========================================================================================
+2. WHAT THE MLP IS AND WHAT IT IS SUPPOSED TO DO
+==========================================================================================
+
+THE SETTING
+  Four LLM agents answer a question. In round 1 each agent answers alone. In later
+  rounds an agent can also read the previous-round answers of other agents, but only
+  along the "edges" (directed arrows source -> receiver) that are switched on. The final
+  answer is a majority vote over the four agents.
+
+THE MLP
+  - Code: src/controllers/mlp.py (class EdgeMLP / MLPController). It already existed;
+    it was not reimplemented.
+  - Input: 12 numbers (features) describing one candidate edge, computed from the
+    round-1 answers only (never from the reference answer).
+  - Output: one score between 0 and 1 per candidate edge (sigmoid of a single logit).
+  - Architecture used for the main checkpoints: 12 -> 32 -> 16 -> 1, ReLU activations.
+  - Use: at runtime it scores all candidate edges and a rule (threshold and/or top-k)
+    chooses which edges to switch on for the next round.
+
+THE ORIGINAL TRAINING TARGET (used by the repository's trainer)
+  Positive (1) if adding the edge IMPROVED the final answer's correctness
+  (utility = +1). Neutral (0) and harmful (-1) outcomes are both treated as 0.
+  The loss is binary cross-entropy (BCE).
+
+THE 12 FEATURES (names from src/features.py)
+  pair_agreement, pair_answers_available, source_consensus, target_consensus,
+  consensus_available, source_support_delta, target_support_delta,
+  support_delta_available, source_temporal_similarity, target_temporal_similarity,
+  history_available, pair_similarity.
+  IMPORTANT: because labels come from a single round-1 snapshot, the history-based
+  features are constant. Only 5 of the 12 features actually vary in the data:
+  pair_agreement, pair_answers_available, source_consensus, target_consensus and
+  pair_similarity.
+
+
+==========================================================================================
+3. HOW THE TRAINING DATA WAS COLLECTED
+==========================================================================================
+
+3.1 THE PAIRED-INTERVENTION METHOD (how one label is made)
+  For one question and one candidate edge (source -> receiver):
+    1. Run round 1 once with NO edges: four agents answer independently. This is saved as
+       a frozen "snapshot" (the shared prefix).
+    2. Run round 2 twice from that identical snapshot:
+         WITH:    the candidate edge is on (plus a fixed context of other edges)
+         WITHOUT: the candidate edge is off (same context)
+       The two contexts used are: an empty context (no other edges) and a ring context
+       (the 4-edge directed ring, minus the candidate edge if it is part of the ring).
+    3. Score both final majority votes against the reference answer.
+    4. Label (utility) = correct(WITH) - correct(WITHOUT), which is -1, 0 or +1.
+  The 12 features are computed from the round-1 snapshot and the candidate edge.
+  Only one agent's inbox changes per edge, so a +1 label needs a round-1 vote close
+  enough that one agent's change flips the final majority to the correct answer.
+
+  Safeguards:
+    - References and hidden tests are never given to agents, features or prompts.
+      They are used only afterwards to score outcomes.
+    - Each example is bound to hashes of its snapshot, plan, code and evidence, and is
+      exported as an immutable "bundle". The trainer re-verifies every bundle.
+    - All records from one question stay in one role (train or validation).
+    - Every live command had a hard cap on API calls (--max-calls).
+
+3.2 THE MODEL USED FOR COLLECTION
+  OpenAI gpt-4o-mini-2024-07-18, temperature 1.0, 1024-token output cap, 4 agents, one
+  prefix round. (Settings frozen in configs/paired_collection_openai.yaml.)
+
+3.3 PHASE A: GEMINI (ABANDONED)
+  The first attempt used Gemini on a free tier. It hit daily quota limits (450 of 500
+  requests used), and it produced only 34 train pairs
+  and 4 validation pairs, all utility 0. You decided to scrap Gemini. Those pairs are kept
+  only as historical plumbing evidence and are NOT used in any training.
+
+3.4 PHASE B: OPENAI "BLIND" COLLECTION (random questions)
+  Questions were chosen by seeded random permutation of the train (or validation) split.
+  Selection never looked at correctness.
+    - Smoke test: 1 shard, 2 questions.
+    - Pilot: 3 shards of 10 questions (SVAMP, MultiArith, MMLU), 4 candidate edges each:
+      240 pairs. All labels were 0.
+    - Scale-up: 12 train shards x 25 questions (SVAMP 4, MultiArith 2, MMLU 6) and
+      5 validation shards x 25 questions (SVAMP 2, MultiArith 1, MMLU 2), 1 candidate
+      edge each (2 pairs per question).
+  Result: 842 train examples with just 1 positive (+1), 4 negatives (-1) and 837 zeros,
+  and 250 validation examples with 1 negative and 249 zeros.
+  Why so few positives: gpt-4o-mini at temperature 1.0 is nearly unanimous on these
+  benchmarks (most questions have all four round-1 answers identical), and labels from
+  such questions are almost always 0.
+  Cost of this phase: about $1.45 (10,571 completed calls).
+
+3.5 PHASE C: PREFIX-DISAGREEMENT GATE (the method that produced usable data)
+  Idea: screen many questions cheaply, and spend the expensive edge-pair collection only
+  on questions where the round-1 answers disagree (two or more distinct non-null answers
+  among the four agents). The gate uses NO reference answers or correctness, so it is
+  reference-free. Each question is its own one-question shard:
+    plan -> capture round 1 (4 calls) -> if disagreement: collect 4 candidate edges x
+    2 contexts x 1 replicate = 8 pairs (64 more calls), otherwise stop.
+  Hard caps: 6 calls for capture, 70 for collection.
+  Consequence: gated labels describe disagreement questions only; they are NOT a uniform
+  sample of questions. This is documented in docs/EXPERIMENT_PROTOCOL.md.
+
+  Round 1 (SVAMP + MMLU, December 4): cap $4.00 ($3.20 train / $0.80 validation). About 1,913
+    questions screened (1,621 train, 292 validation); 193 disagreed and were collected
+    (149 train, 44 validation). 7 train shards errored and were not regenerated.
+    Spend: $3.57. SVAMP pools were exhausted by this point (nearly every new seed
+    returned an already-used question).
+  Round 2 (MMLU only, December 4): cap $4.00 total, actual $4.01.
+    About 2,027 questions screened (1,784 train, 243 validation); 218 collected
+    (174 train, 44 validation). 1 train shard errored.
+  Across both rounds roughly 10% of screened questions disagreed.
+
+3.6 THE FINAL DATASET (what the MLP was trained and evaluated on)
+  432 verified bundles in total (21 blind + 193 round-1 gated + 218 round-2 gated).
+
+  Examples by role and label (+1 = edge helped, -1 = edge hurt, 0 = no change):
+      Role          Examples   +1     -1     0       Questions
+      train           3,426    147    137    3,142      654
+      validation        954     57     53      844      213
+
+  By benchmark (examples, with +1 / -1 counts):
+      MMLU train           2,812   (+142 / -129)
+      MMLU validation        724   (+52 / -48)
+      SVAMP train            434   (+5 / -8)
+      SVAMP validation       180   (+5 / -5)
+      MultiArith train       180   (no +1, no -1)
+      MultiArith validation   50   (no +1, no -1)
+  So the data is dominated by MMLU. MultiArith contributed no signal.
+
+  Checks passed before training: no duplicate pair IDs across bundles, compatible
+  generation/feature contracts, and no question group appears in both train and
+  validation.
+
+3.7 COST SUMMARY (gpt-4o-mini at $0.15 per 1M input and $0.60 per 1M output tokens)
+      Blind collection                      $1.45
+      Gated round 1                         $3.57
+      Gated round 2                         $4.01
+      Live policy comparison (Sec. 6.6)     $3.07
+      Live delta-MLP run (Sec. 6.10)        $1.67
+      Total                                ~$13.77
+  (Unpriced failed calls add a few cents. No paid call was ever made without a call cap.)
+
+
+==========================================================================================
+4. HOW THE MLP WAS TRAINED
+==========================================================================================
+
+4.1 TRAINING PROCEDURE (src/training.py train_controller, unchanged)
+    - Target: utility > 0 (helpful = 1, neutral or harmful = 0).
+    - Loss: BCE with logits, no class weighting.
+    - Optimizer: Adam, learning rate 0.001, full-batch gradient steps.
+    - Default network: hidden layers (32, 16); seed 42.
+    - Epoch choice: the trainer evaluates the validation BCE after every epoch and keeps
+      the epoch with the lowest validation BCE ("best epoch").
+    - Command shape (one evidence root per bundle):
+        python -m experiments.train_controller BUNDLE... --evidence-root ROOT...
+            --output PATH.pt --epochs N --seed S
+      (results/openai_paired/train_gated.sh builds this command; cached_cli.py only
+      memoizes repeated data verification and changes no code.)
+
+4.2 THE CHECKPOINTS (results/openai_paired/checkpoints/)
+    Name                      Trained on                    Epochs   Best   Val BCE
+    mlp_openai_v1             21 blind bundles               100      100    0.063
+                              (842 train / 250 val; only 1 positive; not useful)
+    mlp_openai_gated_v1       214 bundles                    100      100    0.193
+                              (2,034 train / 602 val)
+    mlp_openai_gated_v2       all 432 bundles                300      112    0.217
+                              (3,426 train / 954 val)
+  Note: the validation BCE values above came from epochs picked ON validation, so they
+  are slightly optimistic. The honest figure with a train-only epoch rule is in
+  Section 6.5 (about 0.225 versus 0.229 for a constant guess).
+
+4.3 SCORES NEVER REACH 0.5
+    Only about 4% of training examples are positive, so the MLP's scores are low and a
+    fixed threshold of 0.5 would rarely switch on any edge. The tests below therefore use
+    top-1 and top-2 selection (or thresholds fit by cross-fitting) instead of 0.5.
+
+4.4 CODE CHANGES MADE FOR THIS WORK (before any OpenAI data was collected)
+    - src/openai_client.py: OpenAI backend with a frozen model, descriptor and a local
+      call-cap (max_calls).
+    - src/paired_plan.py, src/experiment_plan.py: accept the frozen OpenAI contract.
+    - experiments/run_paired.py: OpenAI backend factory, required --max-calls flag.
+    - tests/test_paired_openai.py: 8 tests (all pass).
+    - Docs: docs/paired_collection.md and docs/EXPERIMENT_PROTOCOL.md.
+    After data collection started, no file in src/ or experiments/ was changed, so all
+    evidence hashes remain valid. All later experiments are scripts under
+    results/openai_paired/ (local, gitignored).
+
+
+==========================================================================================
+5. WORDS AND METRICS USED BELOW (quick guide)
+==========================================================================================
+  AUC       How well a score ranks positives above negatives. 0.50 = coin flip, 1.0 =
+            perfect. Used for "will this edge help?" and "will this edge change the vote?".
+  BCE       Prediction error for yes/no targets. LOWER is better. It only means something
+            compared with a constant guess (always predicting the average rate).
+  Utility   Final vote correct WITH the edge minus WITHOUT it: +1 helped, 0 no change,
+            -1 hurt.
+  Top-1     The single highest-scored edge in each (question, context) group.
+  95% CI    The range that would contain the true value 95% of the time. If it includes
+            zero, the effect is not distinguishable from nothing. Intervals here are
+            bootstrapped over questions.
+  Gated     A question whose round-1 answers disagree (the reference-free filter).
+
+
+==========================================================================================
+6. EXPERIMENTS: WHAT WAS TESTED, HOW, AND WHAT CAME OUT
+==========================================================================================
+All experiments use validation questions only. The test split was never used for
+anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved records).
+
+------------------------------------------------------------------------------------------
+6.1  IS THERE ENOUGH DATA TO TRAIN?  (viability check)
+------------------------------------------------------------------------------------------
+  How: count labels after the blind phase.  Result: 1 positive in 842 training examples.
+  The trainer technically ran, but the model could only learn "never add an edge".
+  Decision: move to the disagreement gate (Section 3.5). After gating, training has
+  147 positives in 3,426 examples.
+
+------------------------------------------------------------------------------------------
+6.2  OFFLINE POLICY COMPARISON ON VALIDATION LABELS
+------------------------------------------------------------------------------------------
+  Question: do the MLP's top-ranked edges have better measured utility than alternatives?
+  How: every validation example is one candidate edge with a measured utility. Each
+  policy scores edges from the same 12 features. For each (question, context) group the
+  top-scored edge is taken and its measured utility averaged. Thresholds for add/skip
+  rules were fit by cross-fitting across questions. Intervals are question-level
+  bootstrap. Script: results/openai_paired/policy_compare_offline.py.
+  Data: 954 validation labels, 213 questions (57 helpful, 53 harmful).
+
+      Policy             AUC for helpful [95% CI]     Top-1 utility [95% CI]
+      MLP v2             0.685 [0.588, 0.767]         -0.021 [-0.054, +0.012]
+      MLP v1             0.684 [0.588, 0.765]         -0.021 [-0.054, +0.009]
+      Heuristic          0.684 [0.588, 0.767]         -0.002 [-0.023, +0.021]
+      Random score       0.492 [0.418, 0.569]         +0.007 [-0.016, +0.031]
+      Never add edge     (utility is 0 by definition)
+      Add every edge     (+0.004 net utility per candidate)
+
+  Held-out check: MLP v1 was fitted before round-2 data existed. On the 44 round-2
+  validation questions (352 labels) it was never fitted or tuned on, its AUC was 0.645
+  [0.492, 0.774] and top-1 utility -0.023 [-0.148, +0.102]. Same conclusion, wider
+  intervals.
+  Finding: the MLP and the heuristic rank "helpful" edges above chance (AUC 0.68), but
+  picking their top edges gives no measurable gain over doing nothing.
+
+------------------------------------------------------------------------------------------
+6.3  WHY? EFFECT VS DIRECTION
+------------------------------------------------------------------------------------------
+  Question: is the AUC of 0.68 coming from knowing WHICH edges matter, or from knowing
+  whether they help?
+  How: split into (a) any effect (utility is +1 or -1) versus none, and (b) among edges
+  that did change the vote (110 in validation), helpful versus harmful.
+
+      Score             AUC: any effect vs none     AUC: helpful vs harmful
+      MLP v2            0.714                        0.452
+      Heuristic         (not recorded)               0.569
+  11.5% of validation edges changed the vote; 51.8% of those were helpful.
+  Finding: the MLP identifies edges that change the vote (probably where the receiver
+  disagrees with the source), but it has no ability to tell good changes from bad ones.
+  The training target lumps harmful edges with no-effect edges, which hides this.
+
+------------------------------------------------------------------------------------------
+6.4  CAN ANY AVAILABLE SIGNAL PREDICT DIRECTION?  (feature probes)
+------------------------------------------------------------------------------------------
+  Question: would richer inputs tell helpful from harmful edges? This was tested before
+  any code was changed, using logistic regression and small gradient-boosting models fit
+  on training examples and scored on validation.
+  Probes (direction AUC among edges that changed the vote):
+    - The 12 runtime features:                              0.47  (no signal)
+    - + vote-structure features computed from the saved
+      round-1 answers:                                      0.575 / 0.545
+    - + response-text features (response length,
+      hedging language):                                    0.632 / 0.627 on validation
+  The 0.63 looked promising, so it was re-tested properly: grouped 5x5-fold
+  cross-validation over all 4,380 labels (867 questions, 394 changed edges), plus a
+  permutation test (script: certainty_cv.py).
+      Features              Direction AUC (CV)    Top-1 utility
+      Original 12           0.443 (sd 0.014)       -0.002
+      + vote + response     0.554 (sd 0.014)       +0.003   (random: +0.003)
+      Permutation test (one-fit AUC 0.545): null mean 0.491, sd 0.036, p about 0.10
+      (not significant).
+  Finding: the earlier 0.63 was a validation-split fluctuation. No reliable direction
+  signal exists in these features. Direction likely depends on whether the SOURCE
+  answer is correct, which runtime features cannot see from one round of answers.
+
+------------------------------------------------------------------------------------------
+6.5  MLP SWEEP: ARCHITECTURE, EPOCHS, SEEDS  (free)
+------------------------------------------------------------------------------------------
+  Question: is the weak result caused by the network size, training length or seed?
+  How (results/openai_paired/mlp_sweep.py): hidden layers (8), (16), (32,16), (64,32) x
+  100 or 300 epochs x seeds 0-2. The configuration was chosen by 5-fold CV inside the
+  TRAINING split only (folds grouped by question). The final model for each config was
+  trained for a fixed number of epochs (its inner-CV median best epoch), so validation
+  was never used to choose epochs. Evaluated once on validation.
+
+      Config (hidden, max epochs)  Epochs used  CV BCE   Validation BCE (seed sd)  Val AUC
+      (8,)      100                    100       0.441    0.454 (0.149)             0.662
+      (8,)      300                    300       0.203    0.239 (0.024)             0.665
+      (16,)     100                    100       0.319    0.340 (0.028)             0.654
+      (16,)     300                    300       0.173    0.221 (0.001)             0.661
+      (32,16)   100                    100       0.180    0.223 (0.002)             0.661
+      (32,16)   300                    155       0.170    0.222 (0.001)             0.666
+      (64,32)   100                     69       0.171    0.221 (0.001)             0.661
+      (64,32)   300  (CV choice)        86       0.169    0.225 (0.0004)            0.661
+      Constant guess (train rate)         -       0.178    0.229                     0.500
+  ("Epochs used" is the fixed count taken from the training-only CV. CV BCE is the mean
+  over 5 folds; validation BCE is the mean over 3 seeds.)
+  Finding: chosen config (64,32), 86 epochs: validation BCE 0.225 vs 0.229 for a
+  constant (gain about 0.005). Apart from very small networks at 100 epochs (which underfit),
+  every config lands at 0.221-0.239, so architecture matters little. Seed
+  variation is tiny. Correction: the earlier MLP v2 figures (BCE 0.217, AUC 0.68) picked
+  their epoch on validation and were optimistic; the honest numbers are above.
+
+------------------------------------------------------------------------------------------
+6.6  LIVE PAIRED TOPOLOGY COMPARISON  (MLP versus alternatives, paid)
+------------------------------------------------------------------------------------------
+  Question: with real model calls, does choosing edges with the MLP give better final
+  answers than no edges, the heuristic, or fixed topologies?
+  Pre-registered in docs/EXPERIMENT_PROTOCOL.md before running (no changes after seeing
+  results). Script: results/openai_paired/policy_driver.py (analysis: policy_analyze.py).
+  How:
+    - Items: fresh MMLU validation questions never used before, in seeded order.
+    - Each question: capture round 1 once (the shared prefix), then continue round 2 from
+      the SAME snapshot under each policy's edge set. Two replicate continuations per
+      distinct edge set; identical edge sets share runs.
+    - Policies: empty, ring, fully_connected, static_sparse (edges 0->1, 1->2, 2->3),
+      heuristic (default threshold), heuristic_top2, mlp_top1, mlp_top2 (MLP v2).
+    - Continuations were run for every question whose round 1 disagreed (gated) and for
+      a deterministic sample of unanimous questions (66 of 746), to check that no
+      policy hurts easy questions.
+    - Scoring: majority vote of each continuation versus the reference answer.
+  Size: 878 questions screened; 132 gated (15.0%); 66 sampled unanimous. Cost $3.07.
+  (Ring, dense and sparse arms are comparators only; those topology experiments belong to
+  your partner.)
+
+      Policy            Gated accuracy   Unanimous accuracy   Population estimate [95% CI]
+      empty               0.496            0.879               0.821 [0.749, 0.886]
+      ring                0.500            0.879               0.822 [0.749, 0.886]
+      fully_connected     0.481            0.879               0.819 [0.747, 0.883]
+      static_sparse       0.504            0.879               0.822 [0.749, 0.885]
+      heuristic           0.451            0.879               0.814 [0.746, 0.874]
+      heuristic_top2      0.492            0.879               0.821 [0.746, 0.884]
+      mlp_top1            0.508            0.879               0.823 [0.748, 0.887]
+      mlp_top2            0.466            0.879               0.817 [0.747, 0.880]
+
+  Paired differences on the 132 gated questions (policy minus comparator, 95% CI):
+      mlp_top2 - empty             -0.030 [-0.114, +0.049]
+      mlp_top2 - heuristic_top2    -0.027 [-0.110, +0.061]
+      mlp_top2 - ring              -0.034 [-0.102, +0.034]
+      mlp_top1 - empty             +0.011 [-0.057, +0.080]
+      ring - empty                 +0.004 [-0.057, +0.064]
+      fully_connected - empty      -0.015 [-0.076, +0.042]
+      static_sparse - empty        +0.008 [-0.045, +0.061]
+  Finding: every interval includes zero. No policy, including the MLP, beats "no edges".
+  On the unanimous questions all policies score identically (0.879). Accuracy on the
+  disagreeing questions is about 0.50 for all policies, i.e. roughly a coin flip no matter
+  how agents are connected. This means the communication step itself is not moving
+  accuracy for this model on this benchmark, so there is little for ANY selector to learn.
+  Power note: 132 questions can only detect differences of roughly 8-10 points.
+
+------------------------------------------------------------------------------------------
+6.7  RETRAINING ON AN "AGREEMENT" TARGET  (free)
+------------------------------------------------------------------------------------------
+  Request: pick edges by the likelihood that a correct answer is agreed on after the
+  edge, not by how much a decision changes.
+  How (agree_dataset.py, agree_mlp.py): label = the receiving agent's round-2 answer
+  under the edge is correct (reference used for training labels only). Built from the
+  4,380 existing verified examples; recomputed vote correctness matched all 4,380
+  recorded outcomes (0 mismatches). Label base rate 0.62. Same architecture, same
+  train-only CV selection as the sweep; chosen (64,32), fixed 279 epochs.
+
+      Metric (validation)                 Result
+      BCE                                 0.574   (constant 0.671)
+      AUC for predicting agreement        0.743
+      Top-1 vote utility, agreement MLP   +0.002 [-0.021, +0.026]
+      Top-1 vote utility, old vote MLP    -0.024 [-0.054, +0.004]
+      Top-1 vote utility, heuristic       -0.009 [-0.034, +0.017]
+  Why it does not help: 79% of the agreement model's picks are edges where the receiver
+  already agrees with the source (versus 54% of all candidates), and only 8% of its picks
+  change the vote at all (4.1% helpful, 3.9% harmful). The target rewards edges that
+  leave outcomes unchanged, so this scorer avoids harm but also gives no benefit.
+
+------------------------------------------------------------------------------------------
+6.8  RETRAINING ON A "DELTA" TARGET  (free)
+------------------------------------------------------------------------------------------
+  Request: isolate the edge's own effect on the receiver (correct WITH minus correct
+  WITHOUT) instead of the level of correctness.
+  How (delta_dataset.py, delta_mlp.py): label +1 if the receiver was correct with the edge
+  but not without. Base rates over 4,380 examples: +1 8.3%, -1 6.8%, 0 85.0%. Each side is
+  one sample, so the label includes sampling noise. Same architecture and selection
+  procedure; chosen (64,32), fixed 282 epochs. Validation has 85 positives.
+
+      Metric (validation)                 Result
+      BCE                                 0.276   (constant 0.301)
+      AUC for predicting a helpful edge   0.722
+      Top-1 vote utility, delta MLP       -0.009 [-0.035, +0.016]
+      Top-2 vote utility, delta MLP       -0.005 [-0.031, +0.021]
+      Top-1 vote utility, heuristic       -0.009 [-0.034, +0.017]
+  The delta MLP's top picks hit a helpful receiver 6.6% of the time (base rate 8.1%).
+  Finding: ranking receiver-helpful edges is partly learnable (AUC 0.72), but it does not
+  turn into vote improvement. A single agent switching to the right answer is usually
+  outvoted by the other three.
+
+
+------------------------------------------------------------------------------------------
+6.9  DID THE EDGE IMPROVE THE RECEIVER'S OWN CORRECTNESS?  (free, offline)
+------------------------------------------------------------------------------------------
+  Live status: NO live run was made with the retrained agreement or delta MLPs. The only
+  live run (6.6) used the original vote-target MLP v2, and it saved only each policy's
+  final vote, not each agent's round-2 answer, so receiver correctness cannot be
+  recovered from it. Everything below is offline, from the 954 verified validation
+  records (213 questions), where each record holds the receiver's answer WITH and
+  WITHOUT the edge (script: receiver_eval.py; output: checkpoints/receiver_eval.json).
+  Measure: net receiver delta = receiver correct WITH edge minus WITHOUT (consistency
+  check: matches the stored answers on all 4,380 records). Picks are top-k per
+  (question, context) group; averages are per question, with question-level bootstrap CIs.
+  Validation: 85 receiver-helpful (+1) and 57 receiver-harmful (-1) records.
+
+      Policy (picks)        Net receiver delta [95% CI]   Receiver correct WITH / WITHOUT
+      Any candidate edge    +0.023 [+0.003, +0.046]        0.734 / 0.712
+      Delta MLP top-1       +0.021 [-0.011, +0.053]        0.716 / 0.695
+      Delta MLP top-2       +0.025 [-0.002, +0.052]        0.724 / 0.699
+      Vote MLP v2 top-1     +0.012 [-0.016, +0.044]        0.719 / 0.707
+      Vote MLP v2 top-2     +0.028 [+0.003, +0.055]        0.727 / 0.699
+      Heuristic top-1       +0.020 [-0.012, +0.050]        0.727 / 0.707
+      Heuristic top-2       +0.025 [-0.000, +0.051]        0.730 / 0.705
+      Random top-1          +0.011 [-0.015, +0.036]        0.726 / 0.715
+      Random top-2          +0.014 [-0.009, +0.040]        0.731 / 0.717
+  Finding: on these disagreement questions, receiving a message does raise the receiver's
+  own chance of being correct, by about 2 points on average (just significant). But the
+  delta MLP does not choose better edges than picking any edge: its top-1 gain (+0.021)
+  equals the all-edge average and sits within the random and heuristic intervals. And the
+  receiver-level gain does not carry through to the vote (vote utility about zero or
+  slightly negative for every policy). The CIs are wide (+/- about 0.03), so a small real
+  advantage for the delta MLP cannot be ruled out, but there is no evidence of one.
+
+------------------------------------------------------------------------------------------
+6.10 LIVE RUN WITH THE DELTA MLP: RECEIVER CORRECTNESS  (paid, $1.67)
+------------------------------------------------------------------------------------------
+  Question: with real calls, does an edge chosen by the delta MLP improve the RECEIVING
+  agent's correctness, and does it beat a randomly chosen edge?
+  Pre-registered in docs/EXPERIMENT_PROTOCOL.md before any spend.
+  Model: delta-target MLP trained on the training split only (hidden (64,32), 282 epochs
+  fixed from train-only CV, mean of 3 seeds; checkpoints/mlp_delta_seed{0,1,2}.pt).
+  How (live_delta_driver.py, live_delta_analyze.py):
+    - Items: the 132 gated MMLU validation questions of run 6.6, reusing their saved
+      round-1 snapshots. The fresh MMLU validation pool was exhausted (most new seeds
+      returned already-used questions) and test/training questions were not substituted.
+      The delta MLP was never fit on these questions, but they were used in run 6.6.
+    - Round 2 continued from the same snapshot under five edge sets: empty, delta_top1,
+      delta_top2 (highest delta-MLP scores among all 12 directed edges), random_top1,
+      random_top2 (seeded random edges). Three replicates per set.
+    - Unlike run 6.6, every agent's round-2 answer was recorded and scored.
+    - Receiver gain = receiver correct under the edge set minus the same receiver under
+      empty, averaged over replicates, paired by question; bootstrap 95% CIs.
+
+      Edge set       Receiver gain [95% CI]      Receiver correct: with / without
+      delta_top1     +0.114 [+0.035, +0.192]     0.422 / 0.308
+      delta_top2     +0.125 [+0.028, +0.220]     0.433 / 0.308
+      random_top1    +0.058 [-0.003, +0.116]     0.500 / 0.442
+      random_top2    +0.047 [+0.003, +0.095]     0.472 / 0.426
+      delta_top1 minus random_top1: +0.056 [-0.035, +0.146]
+      delta_top2 minus random_top2: +0.078 [-0.020, +0.176]
+
+      Other measures                          empty  delta_top1  delta_top2  random_top1
+      Mean accuracy of all four agents        0.432   0.460       0.467       0.454
+        (gain vs empty, 95% CI)                      +0.027      +0.034      +0.022
+                                                    [+0.006,    [+0.006,    [+0.003,
+                                                     +0.048]     +0.062]     +0.039]
+      Majority-vote accuracy                  0.510   0.505       0.505       0.523
+        (difference vs empty, 95% CI)                -0.005      -0.005      +0.013
+                                                    [-0.040,    [-0.033,    [-0.025,
+                                                     +0.028]     +0.023]     +0.053]
+      Vote: delta_top1 minus random_top1: -0.018 [-0.053, +0.015]
+      Round-1 receiver was wrong:  delta_top1 picks 75%, random picks 58%, all agents 59%.
+  Findings:
+    - Yes, the edge improves the receiver. A receiver picked by the delta MLP went from
+      30.8% to 42.2% correct (+11 points, CI excludes zero), and mean four-agent accuracy
+      rose about 3 points.
+    - The MLP picks a sensible kind of receiver: three quarters of its top picks are
+      agents that were wrong in round 1 (the dissenters), versus 58% for random edges.
+      That leaves more room to improve, which helps explain its larger gain.
+    - Its advantage over a random edge (+5.6 points top-1, +7.8 top-2) is positive but not
+      statistically distinguishable from zero at 132 questions. Random edges also helped
+      receivers somewhat.
+    - The receiver gain does not reach the final answer: majority-vote accuracy is
+      unchanged for every edge set (0.505-0.523 versus 0.510 for empty).
+
+==========================================================================================
+7. OVERALL FINDINGS
+==========================================================================================
+  1. The pipeline is sound. Real paired labels were collected, bundles verified, the MLP
+     trained, and every result is traceable to saved evidence. Nothing was synthetic.
+  2. The scarce resource was positive labels. With random questions the model is nearly
+     unanimous, producing 1 positive in 842. The reference-free disagreement gate raised
+     this to 147 positives in 3,426, which made training possible.
+  3. The MLP learns "which edges change the vote" (AUC about 0.71) but not "which changes
+     are good" (AUC about 0.45). Helpful and harmful changes are equally common.
+  4. No policy beat "no edges" on validation, in offline label analysis or in a live
+     paired test: not the MLP (any version or target), not the heuristic, and not ring,
+     fully connected or static sparse.
+  5. Different training targets (vote utility, agreement, delta) and architecture/seed
+     sweeps changed prediction metrics but not decision quality.
+  6. Likely root causes: (a) the 12 runtime features cannot observe whether a source
+     answer is correct; (b) only 5 features vary; (c) a majority vote over four agents
+     absorbs single-agent improvements; (d) gpt-4o-mini rarely disagrees, so there is
+     little for communication to repair on these benchmarks.
+  7. Statement the evidence supports: "A learned edge selector shows no demonstrated
+     accuracy benefit with gpt-4o-mini on MMLU/SVAMP/MultiArith." It does NOT show that
+     learned selection is impossible with other models, harder tasks, or richer inputs.
+
+
+==========================================================================================
+8. LIMITATIONS AND CAVEATS
+==========================================================================================
+  - Validation reuse: validation was looked at several times (epoch choice for v1/v2, the
+    policy analyses). Treat validation numbers as development evidence, not fresh test
+    results. The cleanest held-out checks are the live comparison on never-used
+    questions and MLP v1 on the round-2 questions.
+  - Gated labels cover only disagreement questions (about 10% of questions). Results do
+    not describe all questions. Population estimates in Section 6.6 weight by the
+    measured disagreement rate.
+  - MMLU dominates the data (about 81% of examples). SVAMP gave only 10 positives and
+    MultiArith none, so nothing here says much about arithmetic.
+  - One replicate per pair in collection: each label is a single noisy sample at
+    temperature 1.0.
+  - Single-edge effects are measured; a real policy may switch on several edges at once,
+    and effects need not add up.
+  - The live comparison has modest power (132 gated questions) and one model.
+  - 8 gated train shards ended in an error status and were skipped, not regenerated. No questions were screened on correctness.
+  - Round 2 cost $4.01 against a $4.00 cap because in-flight shards finished.
+
+
+==========================================================================================
+9. WHAT WAS NOT DONE
+==========================================================================================
+  - No test-split data was used for tuning or evaluation. No final held-out evaluation of
+    the MLP was run (153-question MMLU final cohort is untouched).
+  - Not reproduced: any official-paper results.
+  - Out of scope (partner's work): sparse / dense / ring / dynamic topology experiments.
+    They appear here only as comparators in Section 6.6.
+  - No live run with the retrained AGREEMENT MLP (offline only, see 6.7). The DELTA MLP
+    was run live in 6.10.
+  - A critique-style intervention pilot was planned, then discarded at your request
+    because it is not MLP work. It never ran and cost nothing.
+  - src/training.py was NOT changed to add the new targets; they were tested with scripts
+    to keep all existing evidence hashes valid. Adopting one formally would need a
+    new feature or target version and fresh designs.
+
+
+==========================================================================================
+10. WHERE EVERYTHING IS (all under /Users/himanishkolli/cse585/dynamic-multi-agent)
+==========================================================================================
+  Decisions and documentation
+    docs/EXPERIMENT_PROTOCOL.md       research decisions and result notes (updated today)
+    docs/paired_collection.md         collection method and OpenAI provider section
+    configs/paired_collection_openai.yaml   frozen collection settings
+  Code (committed area)
+    src/controllers/mlp.py            the MLP
+    src/training.py                   trainer (utility > 0 target)
+    experiments/train_controller.py   trainer CLI with evidence checks
+    experiments/run_paired.py, prepare_paired.py, export_paired.py   collection pipeline
+  Local analysis scripts (results/openai_paired/, gitignored)
+    gate_driver.py                    gated collection driver
+    export_gate.py                    parallel bundle export
+    train_gated.sh                    builds and runs the training command
+    cached_cli.py                     memoizes repeated data verification (no behavior change)
+    eval_ckpt.py                      checkpoint versus constant baselines
+    policy_compare_offline.py         Section 6.2 and 6.3 analyses
+    certainty_cv.py                   Section 6.4 grouped CV and permutation test
+    mlp_sweep.py                      Section 6.5 sweep
+    policy_driver.py, policy_analyze.py   Section 6.6 live comparison
+    agree_dataset.py, agree_mlp.py    Section 6.7
+    delta_dataset.py, delta_mlp.py    Section 6.8
+  Data and results
+    results/openai_paired/bundles/            21 blind bundles
+    results/openai_paired/gate/bundles/       411 gated bundles
+    results/openai_paired/gate/results.jsonl  every gated shard and its status
+    results/openai_paired/policy/results.jsonl  live comparison records
+    results/openai_paired/checkpoints/        all .pt checkpoints and JSON reports
+                                              (mlp_openai_v1, mlp_openai_gated_v1,
+                                               mlp_openai_gated_v2, mlp_sweep.json,
+                                               agree_mlp_report.json, delta_mlp_report.json)
+  Re-running the main training (free, needs no API key):
+    EPOCHS=300 results/openai_paired/train_gated.sh results/openai_paired/checkpoints/NAME.pt
+
+
+==========================================================================================
+11. GLOSSARY
+==========================================================================================
+  Agent             One LLM instance answering the question.
+  Edge              A directed message path source -> receiver for the next round.
+  Snapshot / prefix The saved state after round 1, shared by every "what if" branch.
+  Branch            A round-2 continuation from a snapshot with a chosen edge set.
+  Pair              A WITH-edge branch and a WITHOUT-edge branch from the same snapshot.
+  Bundle            An exported, hash-verified set of labeled examples.
+  Gate              The reference-free rule: collect pairs only when round 1 disagrees.
+  Blind collection  Choosing questions by seeded random order, ignoring all outcomes.
+  Vote              Majority answer across the four agents; the system's final answer.
+  Utility           Vote correct WITH edge minus WITHOUT edge (-1, 0 or +1).
+  Heuristic         The repository's rule-based edge scorer (not learned).
+  Top-k             Switch on the k highest-scored edges.
+  Cross-validation  Hold out part of the training questions to choose settings fairly.
+
+==========================================================================================
+END OF REPORT
+==========================================================================================

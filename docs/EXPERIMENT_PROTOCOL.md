@@ -402,6 +402,23 @@ majority-vote accuracy of every set against `empty`. No change to the model,
 selection rule or metrics after seeing outcomes. Hard cap $3.00 (expected about
 $2.2); test data and any model fitting on these items are excluded.
 
+*Outcome (December 4, 2026; all 132 items compared, $1.67 spent, no errors).* Receiver
+gain: `delta_top1` +0.114 (95% CI +0.035 to +0.192), `delta_top2` +0.125 (+0.028 to
++0.220), `random_top1` +0.058 (-0.003 to +0.116), `random_top2` +0.047 (+0.003 to
++0.095). Primary contrast `delta_top1` minus `random_top1` +0.056 (-0.035 to +0.146);
+top-2 contrast +0.078 (-0.020 to +0.176): positive but not distinguishable from zero.
+The delta MLP points at receivers that were wrong in round 1 (75% of top-1 picks vs 58%
+for random and 59% for all agents), where the room to improve is larger; their
+correctness rose from 0.308 to 0.422. Mean four-agent accuracy rose by +0.027 (+0.006
+to +0.048) for `delta_top1`, versus +0.022 (+0.003 to +0.039) for `random_top1`.
+Majority-vote accuracy was unchanged: `empty` 0.510, `delta_top1` 0.505, `delta_top2`
+0.505, `random_top1` 0.523, `random_top2` 0.508; `delta_top1` minus `empty` -0.005
+(-0.040 to +0.028), minus `random_top1` -0.018 (-0.053 to +0.015). Reading: an edge does
+improve the receiver's own correctness, and the delta MLP targets the right kind of
+receiver, but the evidence that it beats random edge choice is not conclusive at 132
+questions, and the gain is absorbed by the four-agent majority vote. Raw records:
+`results/openai_paired/policy_delta/results.jsonl`; analysis `live_delta_analyze.py`.
+
 
 Train on training questions, choose checkpoints/settings using development data,
 then freeze the system before final testing. All snapshots, edge labels and
