@@ -1,20 +1,37 @@
 # Current experiment protocol and dataset decisions
 
-Updated December 2, 2026. This is the starting reference for contributors and
+Updated December 4, 2026. This is the starting reference for contributors and
 coding agents explaining this project or preparing experiments. Read this
 alongside the [README](../README.md); the root [AGENTS.md](../AGENTS.md) and
 Cursor's always-applied evaluation rule point here. Historical implementation
 plans remain records of earlier work, not authority for superseded split sizes.
 
+## Where a clone should read the splits
+
+Question text lives under `data/` and is gitignored. Membership is the committed
+locks. The short map is the README section **Benchmark splits**.
+
+- Final test, **2,286** questions: [`configs/final_test_cohort.yaml`](../configs/final_test_cohort.yaml). GSM8K 1,319, AQUA-RAT 254, Multi-Arith 180, and SVAMP 300 are the entire pinned published test files. MMLU is the 153 IDs in [`configs/mmlu_test_153.yaml`](../configs/mmlu_test_153.yaml). HumanEval test is the 80 IDs in [`configs/humaneval_sources_v2.yaml`](../configs/humaneval_sources_v2.yaml).
+- Active HumanEval train/validation/test is **60 / 24 / 80** in that same v2 file. [`configs/humaneval_sources.yaml`](../configs/humaneval_sources.yaml) is the historical 82 / 32 / 50 record.
+- [`configs/humaneval.yaml`](../configs/humaneval.yaml) and [`configs/mmlu.yaml`](../configs/mmlu.yaml) set `split: validation` as the default partition for a local baseline command. Those files do not list the final-test cohort.
+- [`configs/todycomm/training_membership_v2.yaml`](../configs/todycomm/training_membership_v2.yaml) freezes TodyComm’s **32 fitting / 8 internal-development** questions per benchmark. That sample is inside source training data and is not the benchmark test split.
+- The historical 282-question cohort remains development evidence.
+
+These pointers restate the locks below. They do not change membership, hashes,
+or which questions any completed run used.
+
 ## Current framework readiness
 
-**Five research frameworks are prepared for final evaluation: AgentPrune,
-DyTopo, DySCo, G-Designer and ST-EVO. TodyComm remains the outstanding framework.**
-Here “prepared” means the final adapter and local verification exist for the
-supported task scope; separate funding/access/headroom gates still apply.
-DySCo supports 2,206 numeric/option tasks and explicitly excludes all 80 HumanEval
-tasks. ST-EVO has already scored its fixed 12-question final smoke (11 correct,
-zero invalid); those outputs are preserved and 2,274 questions remain unstarted.
+**All six research frameworks are ready for final evaluation: AgentPrune,
+DyTopo, DySCo, G-Designer, ST-EVO, and TodyComm.** Here “ready” means the final
+adapter and local verification exist for the supported task scope; separate
+funding/access/headroom gates still apply. DySCo supports 2,206 numeric/option
+tasks and explicitly excludes all 80 HumanEval tasks. ST-EVO has already scored
+its fixed 12-question final smoke (11 correct, zero invalid); those outputs are
+preserved and 2,274 questions remain unstarted. TodyComm completed its own
+12-question final smoke on December 4, 2026 (12 correct, including 2/2 HumanEval).
+That smoke counts toward the frozen cohort, and its other 2,274 questions remain
+unstarted.
 The other four prepared frameworks have offline final readiness evidence, not
 completed paid final inference. Full-scale throughput and published-paper accuracy
 are not implied. This status does not cover every planned baseline.
@@ -1133,3 +1150,76 @@ HumanEval test-80 evaluator membership and an isolated toy probe passed. The
 record is `results/g_designer_final_parallel_v2/readiness.json`. These are offline
 checks; live throughput, final-test accuracy and controller benefit remain
 unmeasured.
+
+
+### TodyComm three-worker scheduling continuation (December 3, 2026)
+
+The execution lock `configs/todycomm/parallel_execution_v1.json` defines three
+independent episode workers sharing **one 500-RPM / 200,000-reserved-TPM**
+allocation. These are study-wide limits, not separate allowances per worker.
+The original model, temperature, output cap, timeout, public prompts, features,
+encoder, graph construction, question identities and role exclusions stay fixed.
+All four heads retain twenty updates with ordered batches of thirty-two rollouts;
+Adam waits for the complete batch, and development selection stays at 10 and 20.
+Within each question, the existing DAG dependencies and recurrent state remain
+sequential. Each worker has separate SDK response/usage state. The local encoder
+and isolated code scoring are serialized; references and hidden tests remain
+outside agents and routing, with code scored only after its candidate commits.
+
+The implementation is an additive scheduling continuation over the original
+hash-chain journal. A fresh execution epoch freezes the old journal prefix,
+snapshots, optimizer states and source capsules before any new dispatch. A
+scheduling-only handoff grants no new replacement or physical-call allowance.
+Every historical unknown charge keeps its full reservation. New unknown usage,
+unresolved dispatch, model/token-bound errors or accounting failures stop new
+admission while outstanding requests finish durably. Any subsequent replacement
+requires its exact named failure, a new reviewed epoch and a matching receipt.
+The existing $100 training / $5 original-12 smoke caps do not increase; remaining
+270-question and final-test inference remain unauthorized.
+
+Offline serial/concurrent fixtures reproduce episodes, development selection,
+model tensors and Adam state exactly. A separate network-disabled replay of the
+actual paid first AQUA batch reproduced all thirty-two episodes and the optimizer
+update with zero new provider requests or expenditure changes. These establish
+execution/recovery compatibility, not a measured live speedup, controller benefit,
+full smoke completion or paper reproduction. Historical serial timing stays
+historical; any concurrent live timing must identify its new execution epoch.
+The current execution and evidence remain linked by
+`results/todycomm/latest_all_six_preparation.json`.
+
+### TodyComm final-test smoke (December 4, 2026)
+
+The user redirected the next paid gate from the historical validation twelve to
+the frozen final-test twelve. `configs/todycomm/final_test.yaml` binds that
+decision: the first two items of each benchmark in the locked 2,286-question
+cohort, including HumanEval test-80, using the four completed all-six heads.
+Those twelve count toward the final cohort. The remaining stage is defined as
+the other 2,274 keys and cannot select the smoke keys. Its funding remains
+unauthorized. The smoke cap is the existing **$5** and 288-call ceiling. Scores
+from this smoke are operational evidence only and must not tune prompts, weights,
+or checkpoint selection. The historical validation-twelve workflow is unchanged.
+The prepared plan is `results/todycomm/final_test_2286_v1/plan`. The smoke
+receipt remains `results/todycomm/final_test_2286_v1/smoke_approval.json`. The
+run under `results/todycomm/final_test_2286_v1/smoke_run` finished on December
+4, 2026: 12 of 12 smoke questions scored, 288 committed responses, and one
+retained connection-timeout attempt whose reservation stays on the ledger.
+Known cost was 65,648,700 nano-USD, inside the $5 cap. Resume verification
+replayed the journal without a provider, and
+`results/todycomm/final_test_2286_v1/smoke_run/smoke_review.json` accepts the
+smoke as operational evidence only. The remaining 2,274 questions stay
+unauthorized. These scores must not tune prompts, weights, or checkpoint
+selection.
+
+Code scoring in a continued or concurrent training session uses that runtime's
+verified ledger. It retains every reviewed historical unknown charge and permits
+only the writer's tracked in-flight requests for other episodes. A new failure,
+untracked dispatch, unfinished call for the candidate, model mismatch or token
+bound violation still blocks scoring and new admission. The ledger lock covers
+evidence inspection only; hidden tests are resolved afterwards and run solely in
+the isolated evaluator. The standalone disk reader remains strict. This fixes an
+accounting-interface guard exposed at the first real HumanEval training episodes;
+it changes no public prompts, selection rule, rewards, data roles or optimizer
+settings. The corrected executable requires a fresh continuation plan and source
+capsule, preserving all earlier plans and paid outputs. Offline replay of the two
+already-paid candidates verifies scoring and cached reuse without new provider
+requests; it does not establish completed HumanEval training or smoke evidence.

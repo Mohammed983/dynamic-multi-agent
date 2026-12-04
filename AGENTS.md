@@ -5,11 +5,19 @@ the evaluation setup or changing datasets, training, cohort plans, or reports.
 It is the current research-decision reference; older chats and implementation
 plans may describe superseded decisions.
 
+- The benchmark split map for a fresh clone is the README section
+  **Benchmark splits**. Final test is the 2,286-question cohort in
+  `configs/final_test_cohort.yaml`. `configs/humaneval.yaml` and
+  `configs/mmlu.yaml` set `split: validation` only as a local-run default.
 - Final MMLU evaluation uses the frozen **153 test questions** identified in
   `configs/mmlu_test_153.yaml`, following the pinned ST-EVO seed-888 selector.
   Do not substitute any other 153 questions or claim full 14,042-task evaluation.
 - Active HumanEval is **60 train / 24 validation / 80 test**, with explicit task
-  IDs in `configs/humaneval_sources_v2.yaml`. Keep historical 82/32/50 artifacts.
+  IDs in `configs/humaneval_sources_v2.yaml`. `configs/humaneval_sources.yaml`
+  keeps the historical 82/32/50 split for old artifacts.
+- `configs/todycomm/training_membership_v2.yaml` is TodyComm’s 32/8 fitting
+  sample inside source training data. It does not define benchmark test
+  membership.
 - The historical 282-question validation cohort (250 supported by DySCo) is
   development evidence, separate from the final held-out evaluation.
 - Keep all records from the same question in one training/development/test role.

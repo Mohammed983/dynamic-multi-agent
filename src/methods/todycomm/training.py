@@ -158,13 +158,18 @@ def _load_tensor(path):
 
 def train(root, pools_path, *, head, encoder, backend, caller, settings, steps,
           batch_size=32, seed=888, epsilon=.1, gamma=1., learning_rate=1e-4,
-          evaluate_every=10, evaluator_config=None, code_scorer=None):
+          evaluate_every=10, evaluator_config=None, code_scorer=None, rollout_workers=1):
     """Complete collection/reward/Adam/selection/export with deterministic recovery.
 
     Use under an exclusive writer. A real caller must be separately authorized;
     this function never reads credentials or constructs a provider. The aggregate
     training ledger retains all prior expenditure across optimizer restarts.
     """
+    integer(rollout_workers, 'rollout_workers', 1)
+    if rollout_workers > 3:
+        raise ValueError('At most three concurrent rollout workers are supported.')
+    if rollout_workers > 1 and not getattr(caller, 'concurrent_rollouts_authorized', False):
+        raise ValueError('Concurrent collection requires a separately bound execution profile.')
     root = Path(root)
     if not (caller.root / 'writer.lock').exists():
         raise ValueError('Acquire the shared ledger writer for training.')
@@ -229,7 +234,8 @@ def train(root, pools_path, *, head, encoder, backend, caller, settings, steps,
     def score_result(row, public, result):
         if public.answer_format=='code':
             from .code_scoring import score_episode
-            scored=(code_scorer or score_episode)(caller.root,public.key,row['reference'],evaluator_config)
+            scored=(code_scorer(caller.root,public.key,row['reference'],evaluator_config) if code_scorer
+                    else score_episode(caller.root,public.key,row['reference'],evaluator_config,ledger=caller.ledger))
             if scored['correct'] is None:
                 raise RuntimeError('Isolated code reward is unknown; committed generation is preserved. Resume scoring only.')
             value=float(scored['correct'])
@@ -241,18 +247,35 @@ def train(root, pools_path, *, head, encoder, backend, caller, settings, steps,
                    reward=value,score_sha256=score_hash)
         return value,audit
 
+    def collect(samples, policy, training_mode):
+        from .parallel_execution import ordered_collect
+        def one(item):
+            row, public = item
+            # Each thread owns its SDK state; initialization precedes admission.
+            if hasattr(backend, 'current'):
+                backend.current()
+            try:
+                episode = execute(public, policy, training_mode)
+                value, audit = score_result(row, public, episode)
+                return episode, value, audit
+            except BaseException:
+                getattr(caller.ledger, 'stop_new_calls', lambda: None)()
+                raise
+        return ordered_collect(samples, one, workers=rollout_workers,
+            stop=getattr(caller.ledger, 'stop_new_calls', lambda: None),
+            executor=getattr(caller, 'episode_executor', None))
+
     for step in range(start, steps):
         policy = RecurrentPolicy(model, identity=model_identity(model),feature_schema=spec.schema)
-        episodes, rewards = [], []
-        reward_audits=[]
+        samples = []
         for j in range(batch_size):
             row = training[(step*batch_size+j) % len(training)]
             task = replace(Task.from_dict(row['task']), key=f'training/{head}/{step}/{j}/'+row['task']['key'])
-            episode = execute(task,policy,True)
-            episodes.append(episode)
-            value,audit=score_result(row,task,episode)
-            rewards.append(value)
-            reward_audits.append(audit)
+            samples.append((row, task))
+        collected = collect(samples, policy, True)
+        episodes = [entry[0] for entry in collected]
+        rewards = [entry[1] for entry in collected]
+        reward_audits = [entry[2] for entry in collected]
         loss = policy_loss(model, episodes, rewards, epsilon=epsilon, gamma=gamma)
         if not torch.isfinite(loss):
             raise ValueError('Nonfinite training loss.')
@@ -267,10 +290,9 @@ def train(root, pools_path, *, head, encoder, backend, caller, settings, steps,
             policy = RecurrentPolicy(model, identity=model_identity(model),feature_schema=spec.schema,provenance=provenance)
             by_benchmark = {}
             development_audits=[]
-            for row in development:
-                task = replace(Task.from_dict(row['task']), key=f'development/{head}/{step}/'+row['task']['key'])
-                episode = execute(task,policy)
-                value,audit=score_result(row,task,episode)
+            samples = [(row, replace(Task.from_dict(row['task']),
+                key=f'development/{head}/{step}/'+row['task']['key'])) for row in development]
+            for (row, task), (episode, value, audit) in zip(samples, collect(samples, policy, False)):
                 by_benchmark.setdefault(task.benchmark, []).append(value)
                 development_audits.append(audit)
             score = float(np.mean([np.mean(v) for v in by_benchmark.values()]))

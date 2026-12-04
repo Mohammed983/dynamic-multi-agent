@@ -193,7 +193,7 @@ def scoring_setup(root,monkeypatch, *, passed=False):
     from src.code_evaluator import evaluator_source_hash, settings
     cfg=settings(dict(context='fixture',image='sha256:'+'1'*64))
     isolated=dict(task_id='HumanEval/fixture',prompt=SCAFFOLD,test='HIDDEN_TEST_CANARY',entry_point='increment')
-    def loader(prepared,task_id,public):
+    def loader(prepared,task_id,public,**_extra):
         assert task_id==isolated['task_id'] and public.question==SCAFFOLD
         return isolated,dict(prepared_manifest_sha256='fixture-source',source_lock_sha256='fixture-lock')
     monkeypatch.setattr(code_scoring,'evaluator_task',loader)
@@ -254,7 +254,7 @@ def test_refusal_truncation_abstain_and_invalid_selection_never_starts_evaluator
     result,backend,_=episode(tmp_path,backend=Invalid([GOOD]*8))
     assert result['final']['status']=='no_valid_answers'
     assert all(o['answer'] is None for r in result['trace'] for o in r['outputs'])
-    monkeypatch.setattr(code_scoring,'evaluator_task',lambda *_:(
+    monkeypatch.setattr(code_scoring,'evaluator_task',lambda *_a, **_k:(
         dict(task_id='HumanEval/fixture',prompt=SCAFFOLD,test='hidden',entry_point='increment'),
         dict(prepared_manifest_sha256='fixture',source_lock_sha256='fixture')))
     monkeypatch.setattr(code_scoring,'ContainerEvaluator',lambda *_:pytest.fail('Invalid candidate was executed'))
@@ -271,3 +271,104 @@ def test_actual_v2_scoring_source_boundary_excludes_canonical_solution():
     assert set(isolated)=={'task_id','prompt','test','entry_point'}
     with pytest.raises(ValueError,match='scaffold'):
         code_scoring.evaluator_task(prepared,row['item_id'],replace(public,question=public.question+'# changed'))
+
+
+def scoring_ledger(root, *, acknowledged=()):
+    from src.methods.todycomm.parallel_execution import ConcurrentLedger
+    return ConcurrentLedger(root,'fixture-code-execution',config(),max_calls=100,workers=3,
+        scheduling=dict(requests_per_minute=500,reserved_tokens_per_minute=1000000,
+                        minimum_start_gap_seconds=0),epoch_identity='scoring-fixture',
+        acknowledged_failures=acknowledged)
+
+
+class UnknownUsage:
+    last_response=None
+    def generate_request(self,request):
+        raise RuntimeError('fixture transport failure')
+
+
+def test_scoring_retains_reviewed_history_but_rejects_new_unknown_failure(tmp_path,monkeypatch):
+    from src.method_execution import Ledger
+    from src.methods.todycomm.contracts import request
+    from src.methods.todycomm.continuation import _failures
+    result,backend,_,cfg,evaluator=scoring_setup(tmp_path,monkeypatch)
+    raw=Ledger(tmp_path,'fixture-code-execution',config())
+    with pytest.raises(RuntimeError):raw.call('earlier/numeric/round/1/agent/0',request('public'),UnknownUsage())
+    failures=_failures(raw.inspect())
+    book=scoring_ledger(tmp_path,acknowledged=failures)
+    before=book.path.read_bytes();held=book.inspect()['reserved_exposure_nano_usd']
+    with pytest.raises(ValueError,match='provider-call evidence'):
+        code_scoring.committed_episode(tmp_path,task().key)
+    scored=code_scoring.score_episode(tmp_path,task().key,'HumanEval/fixture',cfg,evaluator=evaluator,ledger=book)
+    assert scored['correct'] is False and book.path.read_bytes()==before
+    assert book.inspect()['reserved_exposure_nano_usd']==held==failures[0]['retained_reservation_nano_usd']
+    assert len(evaluator.calls)==1 and len(backend.prompts)==result['logical_calls']
+    with pytest.raises(RuntimeError):book.call('new/round/1/agent/0',request('new public'),UnknownUsage())
+    with pytest.raises(ValueError,match='provider-call evidence'):
+        code_scoring.score_episode(tmp_path,task().key,'HumanEval/fixture',cfg,evaluator=evaluator,ledger=book)
+    assert len(evaluator.calls)==1
+
+
+@pytest.mark.parametrize('kind',['foreign','own','untracked'])
+def test_scoring_only_allows_tracked_foreign_inflight_calls(tmp_path,monkeypatch,kind):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    from src.methods.todycomm.contracts import request
+    result,backend,_,cfg,evaluator=scoring_setup(tmp_path,monkeypatch)
+    book=scoring_ledger(tmp_path);started=threading.Event();release=threading.Event()
+    class Waiting:
+        def generate_request(self,req):
+            started.set();assert release.wait(10)
+            other=Backend([GOOD])
+            return shared_completion(other.generate('public other task'),other.last_response)
+    slot=(task().key if kind=='own' else 'foreign')+'/round/99/agent/0'
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future=executor.submit(book.call,slot,request('public other task'),Waiting())
+        try:
+            assert started.wait(5)
+            if kind=='untracked':
+                with book.condition:book.inflight.clear()
+            if kind=='foreign':
+                scored=code_scoring.score_episode(tmp_path,task().key,'HumanEval/fixture',cfg,evaluator=evaluator,ledger=book)
+                assert scored['correct'] is False and len(evaluator.calls)==1
+            else:
+                with pytest.raises(ValueError,match='provider-call evidence'):
+                    code_scoring.score_episode(tmp_path,task().key,'HumanEval/fixture',cfg,evaluator=evaluator,ledger=book)
+                assert not evaluator.calls
+        finally:release.set()
+        future.result(timeout=5)
+
+
+def test_code_scoring_rejects_another_execution_ledger(tmp_path,monkeypatch):
+    _,_,_,cfg,evaluator=scoring_setup(tmp_path,monkeypatch)
+    wrong=scoring_ledger(tmp_path/'other')
+    with pytest.raises(ValueError,match='ledger differs'):
+        code_scoring.score_episode(tmp_path,task().key,'HumanEval/fixture',cfg,evaluator=evaluator,ledger=wrong)
+    assert not evaluator.calls
+
+
+def test_reviewed_failed_code_call_can_be_replaced_then_scored_without_charge_reset(tmp_path):
+    from src.method_execution import Ledger
+    from src.methods.todycomm.contracts import request
+    from src.methods.todycomm.continuation import _failures
+    from src.methods.todycomm.parallel_execution import ConcurrentLedger
+    _,template,_=episode(tmp_path/'template')
+    root=tmp_path/'recovered';backend,encoder,policy=assets()
+    with writer(root):
+        caller=Caller(root,'fixture-code-execution',config(),max_calls=9,simulated=True)
+        slot=task().key+'/round/1/agent/0'
+        with pytest.raises(RuntimeError):caller.ledger.call(slot,request(template.prompts[0]),UnknownUsage())
+        failure=_failures(caller.ledger.inspect())[0]
+        before=(root/'calls.jsonl').read_bytes()
+        book=ConcurrentLedger(root,'fixture-code-execution',config(),max_calls=9,workers=3,
+            scheduling=dict(requests_per_minute=500,reserved_tokens_per_minute=1000000,minimum_start_gap_seconds=0),
+            epoch_identity='reviewed-code-recovery',acknowledged_failures=[failure],replacements=[failure])
+        caller.ledger=book
+        result=run_episode(task(),backend,policy,encoder,caller,settings=Settings(agents=2,rounds=2),code_adaptation=code.identity())
+        assert code_scoring.committed_episode(root,task().key,ledger=book)[0]==result
+        state=book.inspect()
+        assert state['physical_calls']==result['logical_calls']+1
+        assert state['unknown_usage_attempts']==1 and state['blocking_unknown_usage_attempts']==0
+        assert state['reserved_exposure_nano_usd']==failure['retained_reservation_nano_usd']
+        assert (root/'calls.jsonl').read_bytes().startswith(before)
+        assert state['known_cost_nano_usd']==Ledger(root,'fixture-code-execution',config()).inspect()['known_cost_nano_usd']

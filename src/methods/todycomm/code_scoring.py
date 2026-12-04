@@ -1,5 +1,6 @@
 """Keyless isolated scoring after code selection commits. Never imports a backend."""
 import json
+from contextlib import nullcontext
 from pathlib import Path
 import uuid
 
@@ -13,16 +14,19 @@ from .schemas import fingerprint, Task
 DEFAULT_PREPARED = ROOT / 'data/prepared/humaneval_v2'
 
 
-def evaluator_task(prepared, task_id, public):
+def evaluator_task(prepared, task_id, public, *, splits=('train','validation','test')):
     """Resolve offline test data only here, after a final candidate has committed."""
     prepared = Path(prepared)
     manifest = humaneval_data.check_preparation(prepared)
     if manifest['source_lock_sha256'] != digest(ROOT/'configs/humaneval_sources_v2.yaml'):
         raise ValueError('HumanEval scoring requires the active v2 source/membership lock.')
+    if tuple(splits) not in {('train','validation','test'), ('test',)}:
+        raise ValueError('HumanEval scoring split selection is not an allowed boundary.')
     found = []
     # Historical 32-task scoring may include the eight now in v2 train. The
     # original question identity and unchanged public scaffold are still checked.
-    for split in ('train','validation','test'):
+    # Final-test scoring passes splits=('test',) so train and validation tasks cannot match.
+    for split in splits:
         path = prepared/f'humaneval_{split}_evaluator.jsonl'
         found.extend(json.loads(line) for line in path.read_text().splitlines() if line.strip())
     found = [t for t in found if t['task_id']==task_id]
@@ -35,7 +39,63 @@ def evaluator_task(prepared, task_id, public):
                       source_lock_sha256=manifest['source_lock_sha256'])
 
 
-def committed_episode(root, key):
+def _committed_calls(root, key, execution, result, ledger):
+    """Use the writer's verified ledger while other episode calls are in flight.
+
+    The default disk reader remains strict. A continued/concurrent runtime must
+    supply its ledger, whose constructor and inspect validate retained charges.
+    Only that writer's tracked foreign calls may still be running; new failures,
+    untracked dispatches and any unfinished call for this candidate still stop
+    scoring. The lock is held only for evidence inspection, never code execution.
+    """
+    from ...method_execution import Ledger
+    from .continuation import ContinuationLedger, dispositions
+    from .parallel_execution import ConcurrentLedger
+    ledger = ledger if ledger is not None else Ledger(root, execution['identity'], execution['config'])
+    if (not isinstance(ledger, Ledger) or ledger.root.resolve() != root.resolve()
+            or ledger.identity != execution['identity'] or ledger.config != execution['config']):
+        raise ValueError('Code scoring ledger differs from the committed execution.')
+    concurrent = isinstance(ledger, ConcurrentLedger)
+    with ledger.condition if concurrent else nullcontext():
+        evidence = ledger.inspect()
+        failures = (ledger.acknowledged if concurrent else
+                    dispositions(ledger.epoch) if isinstance(ledger, ContinuationLedger) else
+                    tuple(getattr(ledger, 'acknowledged_failures', ()) or ()))
+        allowed = {f['attempt']: f for f in failures}
+        pending = set(ledger.inflight) if concurrent else set()
+        slots = result['call_ids']
+        expected = {slot for slot in evidence['responses'] if slot.startswith(key+'/round/')}
+        unsafe = bool(len(slots) != len(set(slots)) or set(slots) != expected
+                  or result['logical_calls'] != len(slots)
+                  or evidence['bound_violations'] or evidence['model_errors']
+                  or evidence['unknown_usage_attempts'] != len(allowed)+len(pending)
+                  or evidence['blocking_unknown_usage_attempts'] != len(pending)
+                  or (concurrent and (ledger.halted.is_set() or len(pending)>ledger.workers)))
+        held = 0
+        for attempt, row in evidence['attempts'].items():
+            if row['status'] == 'response':
+                continue
+            if attempt in allowed:
+                failure = allowed[attempt]
+                unsafe |= (row['status'] != 'failed' or row['outcome'].get('usage') is not None
+                           or row['outcome']['sha256'] != failure['failed_event_sha256']
+                           or row['start']['slot'] != failure['slot']
+                           or row['start']['request_sha256'] != failure['request_sha256']
+                           or row['start']['reservation'] != failure['retained_reservation_nano_usd'])
+            elif attempt in pending:
+                unsafe |= (row['status'] != 'dispatched' or row['start']['slot'].startswith(key+'/round/')
+                           or ledger.slot_inflight.get(row['start']['slot']) != attempt)
+            else:
+                unsafe = True
+            held += row['start']['reservation']
+        unsafe |= (not pending <= set(evidence['attempts'])
+                   or evidence['reserved_exposure_nano_usd'] != held
+                   or evidence['known_cost_nano_usd']+held > execution['config']['budget_nano_usd'])
+        if unsafe:
+            raise ValueError('Code candidate lacks safe committed provider-call evidence.')
+
+
+def committed_episode(root, key, *, ledger=None):
     root = Path(root)
     execution = json.loads((root/'execution.json').read_text())
     if execution.get('schema_version') != 2:
@@ -53,15 +113,7 @@ def committed_episode(root, key):
             result['binding']['execution_identity'] != execution['identity'] or
             result['simulated'] is not execution['simulated'] or result['stop_reason'] != 'fixed_horizon'):
         raise ValueError('Committed code candidate identity differs from its execution.')
-    from ...method_execution import Ledger
-    ledger = Ledger(root,execution['identity'],execution['config'])
-    evidence = ledger.inspect()
-    slots = result['call_ids']
-    expected = {slot for slot in evidence['responses'] if slot.startswith(key+'/round/')}
-    if (len(slots)!=len(set(slots)) or set(slots)!=expected or result['logical_calls']!=len(slots) or
-            evidence['unknown_usage_attempts'] or evidence['bound_violations'] or evidence['model_errors'] or
-            any(a['status']!='response' for a in evidence['attempts'].values())):
-        raise ValueError('Code candidate lacks safe committed provider-call evidence.')
+    _committed_calls(root,key,execution,result,ledger)
     selected = None
     if result['binding']['training']:
         actions = result['decisions'][-1]['actions']
@@ -75,15 +127,16 @@ def committed_episode(root, key):
     return result, task
 
 
-def score_episode(root, key, task_id, evaluator_config, *, prepared=DEFAULT_PREPARED, evaluator=None):
+def score_episode(root, key, task_id, evaluator_config, *, prepared=DEFAULT_PREPARED, evaluator=None, ledger=None,
+                   splits=('train','validation','test')):
     """Score exactly one committed continuation. Infrastructure errors remain unknown.
 
     evaluator injection is for trusted keyless tests; production uses the existing
     immutable-image, network-disabled Docker evaluator. There is no host fallback.
     """
     root = Path(root)
-    result, public = committed_episode(root,key)
-    isolated, source = evaluator_task(prepared,task_id,public)
+    result, public = committed_episode(root,key,ledger=ledger)
+    isolated, source = evaluator_task(prepared,task_id,public,splits=splits)
     cfg = settings(evaluator_config)
     binding = dict(schema_version=1, key=key, task_id=task_id, result_sha256=fingerprint(result),
                    adaptation=code.identity(), simulated=result['simulated'],

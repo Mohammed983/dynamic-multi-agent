@@ -235,6 +235,8 @@ def audit_training(root, *, current=True):
     if resumed:
         result['execution_continuation']=dict(plan_id=resumed[0]['plan_id'],
             retained_unknown_usage=continuation.dispositions(resumed[0]),scheduling=resumed[0]['scheduling'])
+        if 'execution_concurrency' in resumed[0]:
+            result['execution_continuation']['execution_concurrency']=resumed[0]['execution_concurrency']
     return result
 
 
@@ -404,7 +406,7 @@ def run(plan_path,receipt_path,root):
         settings=Settings(**value['profile']['settings'])
         try:
             if value['kind']=='training':
-                scorer=lambda path,key,ref,cfg:score_episode(path,key,ref,cfg,evaluator=evaluator)
+                scorer=lambda path,key,ref,cfg:score_episode(path,key,ref,cfg,evaluator=evaluator,ledger=caller.ledger)
                 for job in value['jobs']:
                     train(root/'training'/job['head'],value['pools_path'],encoder=encoder,backend=backend,caller=caller,
                           settings=settings,evaluator_config=value['evaluator'],code_scorer=scorer,**job)
@@ -419,7 +421,7 @@ def run(plan_path,receipt_path,root):
                 result=run_episode(public,backend,policies[head],encoder,caller,settings=settings,**kwargs)
                 publish(root/'results'/(fingerprint(public.key)+'.json'),result)
                 if public.answer_format=='code':
-                    scored=score_episode(root,public.key,value['references'][public.key],value['evaluator'],evaluator=evaluator)
+                    scored=score_episode(root,public.key,value['references'][public.key],value['evaluator'],evaluator=evaluator,ledger=caller.ledger)
                     if scored['correct'] is None: raise RuntimeError('Code scoring pending; generation preserved.')
             return report_smoke(root)
         except PlannedInterruption:

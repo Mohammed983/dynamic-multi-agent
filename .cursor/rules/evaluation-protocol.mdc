@@ -4,9 +4,14 @@ alwaysApply: true
 ---
 
 Read `AGENTS.md` and `docs/EXPERIMENT_PROTOCOL.md` when explaining the codebase
-or working on experiments. MMLU final evaluation uses the exact 153 test IDs in
-`configs/mmlu_test_153.yaml` (pinned ST-EVO selector, seed 888). Active HumanEval
-uses 60 train / 24 validation / 80 test in `configs/humaneval_sources_v2.yaml`.
-Historical 282-question development cohorts and 82/32/50 HumanEval artifacts
-retain their original membership and hashes. Do not conflate them with final
-testing or substitute a new sample with the same size.
+or working on experiments. The README section "Benchmark splits" is the clone-facing
+map. Final test is the 2,286-question cohort in `configs/final_test_cohort.yaml`.
+MMLU final evaluation uses the exact 153 test IDs in `configs/mmlu_test_153.yaml`
+(pinned ST-EVO selector, seed 888). Active HumanEval uses 60 train / 24 validation /
+80 test in `configs/humaneval_sources_v2.yaml`. `configs/humaneval.yaml` and
+`configs/mmlu.yaml` set `split: validation` only as a local-run default.
+`configs/humaneval_sources.yaml` is the historical 82/32/50 record.
+`configs/todycomm/training_membership_v2.yaml` is TodyComm's 32/8 fitting sample,
+not the benchmark test split. Historical 282-question development cohorts retain
+their original membership and hashes. Do not conflate them with final testing or
+substitute a new sample with the same size.
