@@ -635,6 +635,45 @@ or settings require fresh plans; never update old hashes merely to pass checks.
 Credentials are private, and account access or an earlier smoke authorization is
 not authorization for a new paid workload.
 
+## Seven baseline held-out runners (December 5, 2026)
+
+Vanilla, Chain-of-Thought, Self-Consistency, fully connected, empty, ring, and
+static sparse now share one held-out runner, `src/baselines_final.py`, locked by
+`configs/baselines/final_test.yaml`. They use the frozen 2,286-question cohort.
+The first two items of each benchmark are the smoke and count toward that
+cohort. Self-Consistency does not call the 80 HumanEval tasks; those stay
+explicitly unsupported. The random-sparse name in the December 1 comparison
+list is this runner's fixed `static_sparse` edges `0→1, 1→2, 2→3`. It does not
+sample a graph. Saved calls replay after a crash. A provider failure with
+unknown usage stops that method and is not retried. Preparing a plan or writing
+this runner does not authorize spend.
+
+## Poster subset: 20 questions per benchmark (December 5, 2026)
+
+The Monday poster uses **120 held-out test questions**: the first 20 items of
+each benchmark in the frozen final-test order. The lock is
+[configs/poster_subset_120.yaml](../configs/poster_subset_120.yaml), checked by
+`src/poster_subset.py`. GSM8K, AQUA-RAT, Multi-Arith, SVAMP, MMLU, and HumanEval
+each contribute 20. The first two of each benchmark are the existing 12 smoke
+items, so those already-run calls stay inside this subset and must not be
+regenerated.
+
+These 120 questions remain members of the frozen 2,286. The subset does not
+replace that final test, does not change any question's train, development, or
+test role, and must not be used to tune prompts, weights, memory, routing, or
+the controller. Report it as poster evidence. DySCo and Self-Consistency still
+leave their HumanEval tasks unsupported inside this subset. A different sample
+of 20 per benchmark is not this poster split.
+
+The seven baselines can run it with `--stage poster` on
+`experiments/baselines_final.py` or `experiments/heldout_comparison.py`. That
+stage writes a `poster_approval.json` receipt and still requires
+`--funding-confirmed`. DyTopo, DySCo, TodyComm, ST-EVO, G-Designer, and
+AgentPrune keep their existing full-cohort plans. A poster run of those six
+must use these same 120 keys. Their runners do not yet have a poster stage, so
+do not point them at the remaining 2,274 and describe the result as this subset.
+Creating this lock does not authorize spend.
+
 ## Finding and verifying artifacts
 
 - `configs/mmlu_test_153.yaml`: durable ordered MMLU test IDs and source binding.

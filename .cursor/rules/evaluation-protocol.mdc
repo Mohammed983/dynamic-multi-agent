@@ -14,4 +14,7 @@ MMLU final evaluation uses the exact 153 test IDs in `configs/mmlu_test_153.yaml
 `configs/todycomm/training_membership_v2.yaml` is TodyComm's 32/8 fitting sample,
 not the benchmark test split. Historical 282-question development cohorts retain
 their original membership and hashes. Do not conflate them with final testing or
-substitute a new sample with the same size.
+substitute a new sample with the same size. The Monday poster subset is the
+first 20 frozen-order questions per benchmark in `configs/poster_subset_120.yaml`
+(120 total, including the 12 smoke items). It does not replace the 2,286-question
+final test.

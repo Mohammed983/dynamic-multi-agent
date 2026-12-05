@@ -20,6 +20,10 @@ plans may describe superseded decisions.
   membership.
 - The historical 282-question validation cohort (250 supported by DySCo) is
   development evidence, separate from the final held-out evaluation.
+- The Monday poster subset is the first 20 frozen-order questions of each
+  benchmark in `configs/poster_subset_120.yaml` (120 total, including the 12
+  smoke items). It stays inside the 2,286 and does not replace that final test.
+  Do not substitute another 20-per-benchmark sample or tune from its scores.
 - Keep all records from the same question in one training/development/test role.
   Never use test results to tune the controller. Keep references and hidden
   tests out of runtime agents, routing features, judges, and synthesis prompts.
