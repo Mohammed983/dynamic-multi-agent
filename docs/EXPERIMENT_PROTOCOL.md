@@ -269,6 +269,174 @@ current trainer's binary target is whether an added edge improves correctness
 in paired continuations. Neutral and harmful utility currently share class zero.
 No genuine trained-controller benefit has been demonstrated.
 
+**Label provider (decided December 3, 2026).** Paired edge-utility labels for the
+MLP are collected with `gpt-4o-mini-2024-07-18` (temperature 1.0, 1024-token
+cap) via `configs/paired_collection_openai.yaml`; see
+[paired_collection.md](paired_collection.md). The earlier Gemini paired bundles
+(34 train pairs and 4 validation pairs, all utility 0) are retained as historical
+plumbing evidence only and are not training data. Collection items are chosen by
+seeded permutation of the train split, never by screening on correctness.
+
+**Prefix-disagreement gate (decided December 4, 2026).** Blind collection produced
+1 positive label in about 1,100 pairs (near-unanimous four-agent votes), too few to
+train. Further collection screens seeded one-question shards (SVAMP and MMLU
+train/validation; MultiArith excluded as ~1% disagreement) with the empty-topology
+prefix, and collects edge pairs (`candidates=4`, `replicates=1`) only when the four
+parsed answers contain two or more distinct non-null values. The gate uses no
+references or correctness. Consequently gated labels describe disagreement items
+only and are not a uniform sample of questions; the 21 earlier blind shards are kept
+and are included in training. Driver and logs: `results/openai_paired/gate_driver.py`
+and `results/openai_paired/gate/results.jsonl` (local, gitignored). Spend caps were
+$2.75 train / $0.80 validation (about $3.6 total); seven shards errored and were not
+regenerated or used. A second MMLU-only round (SVAMP pools exhausted; December 4,
+cap $3.20 train / $0.80 validation, actual about $4.01) added 174 train and 44
+validation collected shards. Combined data: 432 bundles, 3,426 train samples (147
+positive) and 954 validation samples (57 positive). Checkpoint
+`mlp_openai_gated_v2.pt` (300 epochs, best epoch 112): validation BCE 0.217 vs 0.226
+for the best constant and 0.229 for a constant at the training positive rate;
+validation AUC 0.68. Its predictions never reach 0.5 (max 0.16), so runtime
+comparison must set a threshold or `top_k` on validation data only.
+
+**Offline validation-only policy comparison (December 4, 2026; no inference).**
+`results/openai_paired/policy_compare_offline.py` scores the 954 validation
+candidate-edge labels (213 questions, +57 / -53) with each policy's runtime
+features and cross-fits add/skip thresholds across question halves. Result: no
+rule gives a net benefit over never adding an edge (MLP top-1 utility -0.021, 95% CI
+[-0.054, +0.012]; heuristic -0.002; random +0.007). The MLP detects edges that change
+the vote (AUC 0.71) but not their direction (AUC 0.45 for helpful vs harmful among
+changed edges; heuristic 0.57); helpful and harmful edges are equally common
+(52% helpful). The positive-vs-nonpositive target therefore does not yet yield a
+useful controller. No end-to-end accuracy comparison has been run: `run_baseline`
+has no OpenAI backend and changing `src/` would invalidate the current evidence
+hashes, so a live comparison needs a separate approved plan and budget.
+
+**Direction-signal probe (December 4, 2026; offline, no `src/` change).** Before
+changing the training target, logistic and depth-2 gradient-boosted probes were fit
+on train examples to predict helpful vs harmful among edges that changed the vote
+(284 train / 110 validation changed edges). With the 12 runtime features the
+validation direction AUC was 0.47; adding vote-structure features read from the
+saved prefix snapshots (source/target vote share, plurality membership, answer
+count) gave 0.575 (logistic) and 0.545 (GBM), with no single feature beyond 0.54.
+Edge-effect detection stays at about 0.71. A question-grouped 5x5-fold CV over all
+4,380 labels (867 questions) with response-length, hedging and vote-structure
+features gave direction AUC 0.554 (permutation p about 0.10) and top-1 utility
+equal to random (+0.003), so no fresh-shard confirmation was bought. A three-way or
+signed target alone is therefore not expected to fix the controller, and `src/training.py` was left
+unchanged to preserve evidence verification. Direction likely depends on whether
+the source answer is correct, which runtime features cannot observe from one round
+of answers.
+
+**Live paired topology comparison (pre-registered December 4, 2026; MMLU validation
+only).** Runner: `results/openai_paired/policy_driver.py` (no `src/` change). Items:
+fresh, never-claimed MMLU validation questions in seeded order (seeds from 700000),
+each captured once as a four-agent round-1 prefix (`gpt-4o-mini-2024-07-18`,
+temperature 1.0, 1024 cap). Round 2 is then continued from the identical prefix
+under each policy's edge set: `empty`, `ring`, `fully_connected`, `static_sparse`
+(edges 0->1, 1->2, 2->3), `heuristic` (default threshold), `heuristic_top2`,
+`mlp_top1` and `mlp_top2` (`mlp_openai_gated_v2.pt`; top-k with no threshold because
+the MLP never scores above 0.5). Two replicate continuations per distinct edge set;
+identical edge sets share runs. Continuations are run for every question whose
+prefix has two or more distinct non-null answers (reference-free gate) and for a
+deterministic 10% hash sample of unanimous prefixes. Primary comparison: accuracy
+difference of `mlp_top2` against `heuristic_top2`, `empty` and `ring` on gated items,
+with question-level paired bootstrap 95% intervals; the population estimate weights
+gated and sampled-unanimous accuracy by their prefix rates. No threshold or policy
+changes after seeing outcomes; spend cap $3.5; test data untouched.
+
+**Free MLP sweep (December 4, 2026; no API calls; `results/openai_paired/mlp_sweep.py`,
+output `checkpoints/mlp_sweep.json`).** Grid: hidden dims (8), (16), (32,16), (64,32)
+x epochs 100 and 300 x seeds 0-2, on all 432 verified bundles. The config was chosen
+by grouped 5-fold CV inside the training split only (lowest mean held-out BCE):
+`(64,32)`, 300 epochs, with median inner-CV best epoch 86. Its final model was trained
+for a fixed 86 epochs on all training rows (no validation-based epoch choice). Results
+on the real validation split, evaluated once: BCE 0.2248 (seed sd 0.0004), AUC 0.661,
+against 0.2294 for a constant at the training positive rate. Every configuration
+lands between 0.221 and 0.245 BCE, so the architecture choice matters little; the
+small models at 100 epochs underfit badly (BCE 0.45 for (8,)). Correction: the earlier
+`mlp_openai_gated_v2` figures (validation BCE 0.217, AUC 0.68) selected the epoch on
+validation and are optimistic; the honest validation BCE is about 0.225, a gain of
+about 0.005 over a constant. This is a calibration result only. It does not change the
+policy-level finding that the MLP's top-ranked edges are no better than `empty`.
+
+**Agreement-target MLP (December 4, 2026; free, existing verified branch records;
+`results/openai_paired/agree_dataset.py`, `agree_mlp.py`, report
+`checkpoints/agree_mlp_report.json`).** Target: the receiving agent's round-2 answer
+under the edge is correct (reference used for training labels only, never at runtime).
+The reference mapping was checked: recomputed vote correctness matched all 4,380
+recorded outcomes. Label base rate 0.62. Same architecture and selection rule as the
+sweep; chosen (64,32), fixed 279 epochs. Validation: BCE 0.574 vs 0.671 for a constant,
+AUC 0.74 for predicting agreement. Policy (realized verified vote utility of the
+top-1 picked edge): +0.002 (95% CI -0.021 to +0.026), versus -0.024 for the old vote-utility
+MLP and -0.009 for the heuristic. Diagnosis: 79% of the agreement model's picks are edges
+where the receiver already agrees with the source, and only 8% of picks change the vote
+at all. The target rewards edges that leave outcomes unchanged, so this scorer avoids
+harm but offers no benefit. A level target does not isolate the edge's effect; a
+delta target (agreement with the edge minus agreement without it) would.
+
+**Delta-target MLP (December 4, 2026; free; `results/openai_paired/delta_dataset.py`,
+`delta_mlp.py`, report `checkpoints/delta_mlp_report.json`).** Target per edge: receiver
+correct WITH the edge minus WITHOUT it (+1 helpful, 0 no change, -1 harmful), positive
+class = +1. Base rates over 4,380 examples: +1 8.3%, -1 6.8%, 0 85.0%. Each side is a
+single sample, so the delta includes sampling noise. Validation (85 positives among 954):
+BCE 0.276 vs 0.301 for a constant; AUC 0.72 for predicting a helpful receiver. Policy
+(verified vote utility of the top-1 pick): -0.009 (95% CI -0.035 to +0.016), same as the
+heuristic and no better than `empty`. Interpretation: a helpful individual answer
+rarely changes a four-agent majority vote (only 8% of edges change the vote at all), so
+agent-level correctness gains are largely absorbed. A single-edge label cannot capture
+a vote change; a target built on the vote change is the one matching the outcome, and
+that is the target the original MLP already used, with the same null result.
+
+*Scope note (December 4, 2026).* Empty, ring, fully-connected and static-sparse
+topology evaluation belongs to the partner's experiments; those arms here exist only
+as comparators for the MLP. Outcome (877 fresh validation questions screened, 131
+gated, 66 sampled unanimous, about $3.0 spent): on gated items `mlp_top2` minus
+`empty` -0.027 (95% CI -0.115 to +0.057), `mlp_top2` minus `heuristic_top2` -0.027
+(-0.111 to +0.061), `mlp_top1` minus `empty` +0.011 (-0.057 to +0.076). No
+demonstrated MLP benefit; no other topology differed from `empty` either. Raw
+records: `results/openai_paired/policy/results.jsonl` (local, gitignored).
+
+**Live delta-MLP run with receiver correctness (pre-registered December 4, 2026;
+MMLU validation only).** Runner: `results/openai_paired/live_delta_driver.py` (no
+`src/` change). Model: the delta-target MLP trained on the training split only
+(`freeze_delta_ckpt.py`; hidden (64,32), fixed 282 epochs from train-only CV, mean of
+seeds 0-2 checkpoints `checkpoints/mlp_delta_seed{0,1,2}.pt`, hashes in
+`checkpoints/mlp_delta_hashes.json`). Items: the 132 gated (reference-free
+prefix-disagreement) MMLU validation questions from the earlier live run, reusing their
+saved round-1 snapshots (the fresh MMLU validation pool is exhausted: most new seeds
+returned already-claimed questions; no test or training questions are substituted).
+Reuse caveat: those items already served the vote-MLP comparison, but the delta MLP
+was never fit on them. Round 2 is continued from the identical snapshot for five edge
+sets: `empty`, `delta_top1`, `delta_top2` (top-k of the seed-averaged score over all
+12 directed edges, ties by edge order, no threshold), `random_top1` and `random_top2`
+(per-question seeded permutation of the 12 edges; top1 is its first edge). Three
+replicate continuations per distinct edge set. Unlike the earlier run, each
+continuation stores every agent's round-2 answer and its correctness. Primary
+endpoint: receiver gain, the mean over the added edges' receivers of
+(receiver correct under the set) minus (same receiver correct under `empty`), paired
+by question, with question-level bootstrap 95% intervals; the primary contrast is
+`delta_top1` minus `random_top1`. Secondary: the same for the top-2 sets, and
+majority-vote accuracy of every set against `empty`. No change to the model,
+selection rule or metrics after seeing outcomes. Hard cap $3.00 (expected about
+$2.2); test data and any model fitting on these items are excluded.
+
+*Outcome (December 4, 2026; all 132 items compared, $1.67 spent, no errors).* Receiver
+gain: `delta_top1` +0.114 (95% CI +0.035 to +0.192), `delta_top2` +0.125 (+0.028 to
++0.220), `random_top1` +0.058 (-0.003 to +0.116), `random_top2` +0.047 (+0.003 to
++0.095). Primary contrast `delta_top1` minus `random_top1` +0.056 (-0.035 to +0.146);
+top-2 contrast +0.078 (-0.020 to +0.176): positive but not distinguishable from zero.
+The delta MLP points at receivers that were wrong in round 1 (75% of top-1 picks vs 58%
+for random and 59% for all agents), where the room to improve is larger; their
+correctness rose from 0.308 to 0.422. Mean four-agent accuracy rose by +0.027 (+0.006
+to +0.048) for `delta_top1`, versus +0.022 (+0.003 to +0.039) for `random_top1`.
+Majority-vote accuracy was unchanged: `empty` 0.510, `delta_top1` 0.505, `delta_top2`
+0.505, `random_top1` 0.523, `random_top2` 0.508; `delta_top1` minus `empty` -0.005
+(-0.040 to +0.028), minus `random_top1` -0.018 (-0.053 to +0.015). Reading: an edge does
+improve the receiver's own correctness, and the delta MLP targets the right kind of
+receiver, but the evidence that it beats random edge choice is not conclusive at 132
+questions, and the gain is absorbed by the four-agent majority vote. Raw records:
+`results/openai_paired/policy_delta/results.jsonl`; analysis `live_delta_analyze.py`.
+
+
 Train on training questions, choose checkpoints/settings using development data,
 then freeze the system before final testing. All snapshots, edge labels and
 rollout replicates from one question inherit its data role. Do not tune features,

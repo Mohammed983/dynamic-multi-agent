@@ -1,0 +1,31 @@
+# Paired edge-utility collection with the frozen GPT-4o-mini snapshot.
+# A key alone does not authorize spend: every live run needs an explicit
+# --max-calls cap. benchmark/split/limit/selection_seed are overridden per design.
+backend: openai
+model: gpt-4o-mini-2024-07-18
+agents: 4
+rounds: 1
+topology: empty
+seed: 42
+max_output_tokens: 1024
+temperature: 1.0
+timeout: 60
+max_retries: 0
+allow_self_loops: false
+sparse_edges: [[0, 1], [1, 2], [2, 3]]
+heuristic_threshold: 0.35
+heuristic_disagreement_weight: 0.6
+heuristic_consensus_weight: 0.2
+heuristic_novelty_weight: 0.2
+mlp_threshold: 0.5
+top_k: null
+mlp_checkpoint: null
+benchmark: svamp
+split: train
+limit: 2
+validation_fraction: 0.2
+dataset_revision: main
+output: results/paired_openai/prefix.jsonl
+
+prepared_data: data/prepared/arithmetic_v1
+selection_seed: 42

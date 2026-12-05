@@ -55,8 +55,16 @@ def build_plan(prepared_data: Path, config: dict, *, limit: int | None = None,
         config['evaluator_source_sha256'] = evaluator_source_hash()
     if config.get('difficulty_selection'):
         raise ValueError('Frozen benchmark preparation does not support difficulty filtering.')
-    if config.get('backend') != 'gemini' or not isinstance(config.get('model'), str) or not config['model'].strip():
-        raise ValueError('Plan an explicit Gemini model; mock is an apple-only fixture.')
+    if config.get('backend') not in {'gemini', 'openai'} or not isinstance(config.get('model'), str) or not config['model'].strip():
+        raise ValueError('Plan an explicit Gemini or OpenAI model; mock is an apple-only fixture.')
+    if config['backend'] == 'openai':
+        from .openai_client import MODEL as OPENAI_MODEL
+        if config['model'] != OPENAI_MODEL:
+            raise ValueError('OpenAI plans require the exact frozen GPT-4o-mini snapshot.')
+        if type(config.get('temperature')) not in (int, float):
+            raise ValueError('OpenAI plans require an explicit temperature.')
+        if any(key.startswith('gemini_') for key in config):
+            raise ValueError('OpenAI plans must not carry Gemini free-tier or thinking settings.')
     for key in ('agents', 'rounds', 'max_output_tokens'):
         if type(config.get(key)) is not int or config[key] < 1:
             raise ValueError(f'{key} must be a positive integer.')
@@ -88,7 +96,10 @@ def build_plan(prepared_data: Path, config: dict, *, limit: int | None = None,
     public = [{'item_id': i.item_id, 'question': i.question, 'split': i.split, 'provenance': i.provenance} for i in items]
     per_topology = len(items) * (config['agents'] * config['rounds'] + (1 if name == 'humaneval' else 0))
     versions = {}
-    for package in ('numpy', 'PyYAML', 'networkx', 'google-genai', 'torch', 'datasets', 'certifi'):
+    packages = ('numpy', 'PyYAML', 'networkx', 'google-genai', 'torch', 'datasets', 'certifi')
+    if config['backend'] == 'openai':
+        packages += ('openai',)
+    for package in packages:
         try:
             versions[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:

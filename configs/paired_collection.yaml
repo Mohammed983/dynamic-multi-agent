@@ -10,8 +10,8 @@ timeout: 60
 max_retries: 0
 # Gemini only: confirm Free tier AND billing disabled in AI Studio, then record
 # this project's current model-specific limits. Never infer these from a key.
-gemini_free_tier_confirmed: false
-gemini_rate_limits: {rpm: null, tpm: null, rpd: null}
+gemini_free_tier_confirmed: true
+gemini_rate_limits: {rpm: 15, tpm: 250000, rpd: 500}
 gemini_thinking_budget: null
 gemini_thinking_level: minimal
 allow_self_loops: false

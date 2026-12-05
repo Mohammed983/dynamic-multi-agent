@@ -6,6 +6,19 @@ from .llm_client import Completion
 MODEL = 'gpt-4o-mini-2024-07-18'
 
 
+def reasoning_descriptor(model, max_output_tokens, temperature):
+    """Offline generation contract shared by paired plans and the live backend."""
+    if model != MODEL:
+        raise ValueError('OpenAI paired collection requires the exact frozen GPT-4o-mini snapshot.')
+    if type(max_output_tokens) is not int or max_output_tokens < 1:
+        raise ValueError('OpenAI max_output_tokens must be a positive integer.')
+    if type(temperature) not in (int, float) or not 0 <= temperature <= 2:
+        raise ValueError('OpenAI paired plans require an explicit temperature between 0 and 2.')
+    return dict(provider='openai', model=model, simulated=False,
+                generation=dict(max_completion_tokens=max_output_tokens, n=1,
+                                temperature=float(temperature), store=False))
+
+
 class OpenAIError(RuntimeError):
     """Safe error category: raw SDK exceptions may contain request information."""
 
@@ -30,14 +43,18 @@ def _usage(value):
 class OpenAILLM:
     simulated = False
 
-    def __init__(self, *, api_key, model=MODEL, max_output_tokens=2048, temperature=1.0, timeout=60):
+    def __init__(self, *, api_key, model=MODEL, max_output_tokens=2048, temperature=1.0, timeout=60,
+                 max_calls=None):
         if model != MODEL:
             raise ValueError('This POC requires the exact frozen GPT-4o-mini snapshot.')
         if not isinstance(api_key, str) or not api_key.strip():
             raise ValueError('OPENAI_API_KEY is missing; no request made.')
+        if max_calls is not None and (type(max_calls) is not int or max_calls < 1):
+            raise ValueError('max_calls must be a positive integer when supplied.')
         from openai import OpenAI
         self.model, self._key = model, api_key.strip()
         self.max_output_tokens, self.temperature = max_output_tokens, temperature
+        self.timeout, self.max_calls, self._calls = timeout, max_calls, 0
         # Explicit endpoint ignores ambient OPENAI_BASE_URL and prevents paid routing elsewhere.
         self.client = OpenAI(api_key=self._key, base_url='https://api.openai.com/v1',
                              max_retries=0, timeout=timeout)
@@ -45,6 +62,17 @@ class OpenAILLM:
 
     def close(self):
         self.client.close()
+
+    def snapshot_descriptor(self):
+        """Opt-in descriptor for snapshot continuation; never includes the key."""
+        from importlib.metadata import version
+        return {'reasoning': reasoning_descriptor(self.model, self.max_output_tokens, self.temperature),
+                'operational': {'timeout': self.timeout},
+                'provenance': {'sdk': version('openai'), 'base_url': 'https://api.openai.com/v1'}}
+
+    @property
+    def generation_calls_issued(self):
+        return self._calls
 
     def generate(self, prompt):
         return self.generate_messages([{'role': 'user', 'content': prompt}])
@@ -60,6 +88,9 @@ class OpenAILLM:
         messages = [dict(m) for m in messages]
         if any(self._key in m['content'] for m in messages):
             raise OpenAIError('credential_in_prompt')
+        if self.max_calls is not None and self._calls >= self.max_calls:
+            raise OpenAIError('local_call_limit')
+        self._calls += 1
         start = perf_counter()
         try:
             result = self.client.chat.completions.create(
