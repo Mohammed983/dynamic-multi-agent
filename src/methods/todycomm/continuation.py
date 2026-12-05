@@ -390,6 +390,8 @@ def register(root,plan_path,authorization,value):
 
 def run(plan_path, authorization):
     value = check(plan_path)
+    if 'execution_concurrency' in value:
+        raise ValueError('Use the parallel scheduling runner for this execution profile.')
     receipt = json.loads(Path(authorization).read_text())
     validate_receipt(value, receipt)
     check_stop(value)
@@ -429,7 +431,7 @@ def run(plan_path, authorization):
                     self.last_response = raw.last_response
         backend = Backend()
         try:
-            scorer = lambda path,key,ref,cfg: score_episode(path,key,ref,cfg,evaluator=evaluator)
+            scorer = lambda path,key,ref,cfg: score_episode(path,key,ref,cfg,evaluator=evaluator,ledger=caller.ledger)
             for job in origin['jobs']:
                 train(root/'training'/job['head'], origin['pools_path'], encoder=encoder, backend=backend,
                       caller=caller, settings=Settings(**origin['profile']['settings']),

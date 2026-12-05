@@ -1,0 +1,16 @@
+schema_version: 1
+profile: todycomm_final_test_2286_v1
+cohort_config: configs/final_test_cohort.yaml
+trained_run: results/todycomm/all_six_goal_20261201_f2a88d86/training_run
+smoke_policy: first_two_per_benchmark_count_toward_2286
+humaneval_scoring_split: test
+smoke_budget_nano_usd: 5000000000
+max_smoke_calls: 288
+calls_per_episode_cap: 24
+remaining_questions: 2274
+remaining_authorized: false
+pricing:
+  input_nano_usd_per_token: 150
+  cached_input_nano_usd_per_token: 75
+  output_nano_usd_per_token: 600
+  source: https://developers.openai.com/api/docs/models/gpt-4o-mini

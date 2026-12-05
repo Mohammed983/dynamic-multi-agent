@@ -1,0 +1,151 @@
+# Poster subset of the frozen 2,286-question final test.
+# First 20 items of each benchmark in frozen final-test order.
+# Includes the 12 smoke items. Does not replace the final test.
+schema_version: 1
+scope: poster_subset_120_v1
+decided: 2026-12-05
+purpose: poster_presentation
+parent_cohort: configs/final_test_cohort.yaml
+parent_scope: final_test_2286_v1
+parent_cohort_id: 9935967ce9db90b676e941b09d4e404d0b33bc355bde57e5215b4995625fd352
+selection: first_20_per_benchmark_in_frozen_final_test_order
+per_benchmark: 20
+total: 120
+includes_smoke_prefix: true
+replaces_final_test: false
+scores_used_for_tuning: false
+counts:
+  gsm8k: 20
+  aqua_rat: 20
+  multi_arith: 20
+  svamp: 20
+  mmlu: 20
+  humaneval: 20
+keys_sha256: ded6f447a0fb133a620f272f49b1d0bab3849c07a4d6bebdb90797a82181c5da
+keys:
+  gsm8k:
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:0
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:1
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:2
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:3
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:4
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:5
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:6
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:7
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:8
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:9
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:10
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:11
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:12
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:13
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:14
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:15
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:16
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:17
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:18
+    - gsm8k/gsm8k:740312add88f781978c0658806c59bc2815b9866:test:19
+  aqua_rat:
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:0
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:1
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:2
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:3
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:4
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:5
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:6
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:7
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:8
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:9
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:10
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:11
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:12
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:13
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:14
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:15
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:16
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:17
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:18
+    - aqua_rat/aqua_rat:33301c6a050c96af81f63cad5562cb5363e88971:test:19
+  multi_arith:
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:0
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:1
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:2
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:3
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:4
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:5
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:6
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:7
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:8
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:9
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:10
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:11
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:12
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:13
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:14
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:15
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:16
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:17
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:18
+    - multi_arith/multi_arith:144d44c3fb87c0b9097ac9593c789e716a282e3e:test:19
+  svamp:
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-363
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-442
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-675
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-947
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-97
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-195
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-417
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-710
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-249
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-485
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-591
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-585
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-136
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-754
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-220
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-768
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-686
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-286
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-244
+    - svamp/svamp:5e0bf1e5e7c0e9c4bc39180d224f41f3f801b7ef:test:chal-527
+  mmlu:
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:6964
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:6555
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:3363
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:13145
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:5026
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:3020
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:13129
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:8945
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:13570
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:2551
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:1281
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:10015
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:11347
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:11253
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:13445
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:10497
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:10828
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:2781
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:12590
+    - mmlu/mmlu:c30699e8356da336a370243923dbaf21066bb9fe:test:4634
+  humaneval:
+    - humaneval/HumanEval/106
+    - humaneval/HumanEval/80
+    - humaneval/HumanEval/69
+    - humaneval/HumanEval/137
+    - humaneval/HumanEval/1
+    - humaneval/HumanEval/121
+    - humaneval/HumanEval/105
+    - humaneval/HumanEval/128
+    - humaneval/HumanEval/67
+    - humaneval/HumanEval/11
+    - humaneval/HumanEval/159
+    - humaneval/HumanEval/84
+    - humaneval/HumanEval/83
+    - humaneval/HumanEval/43
+    - humaneval/HumanEval/160
+    - humaneval/HumanEval/61
+    - humaneval/HumanEval/57
+    - humaneval/HumanEval/132
+    - humaneval/HumanEval/23
+    - humaneval/HumanEval/138

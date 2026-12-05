@@ -114,9 +114,57 @@ def main(argv=None):
     p=commands.add_parser('run-continuation')
     p.add_argument('--plan',type=Path,required=True)
     p.add_argument('--authorization',type=Path,required=True)
+    for name in ('prepare-parallel-training','check-parallel-training','authorize-parallel-training','run-parallel-training'):
+        p=commands.add_parser(name,help='Fresh three-worker training schedule over unchanged paid evidence.')
+        if name=='prepare-parallel-training':
+            p.add_argument('--run-root',type=Path,required=True)
+            p.add_argument('--origin-source-root',type=Path,required=True)
+            p.add_argument('--origin-authorization',type=Path,required=True)
+            p.add_argument('--replace-attempt',action='append',default=[])
+            p.add_argument('--output',type=Path,required=True)
+        else:
+            p.add_argument('--plan',type=Path,required=True)
+        if name=='authorize-parallel-training':
+            p.add_argument('--expires-at',required=True)
+            p.add_argument('--confirm-funding',action='store_true')
+            p.add_argument('--reviewed-attempt',action='append',default=[])
+            p.add_argument('--output',type=Path,required=True)
+        if name=='run-parallel-training':p.add_argument('--authorization',type=Path,required=True)
+    p=commands.add_parser('prepare-final-test',help='Keyless final-test plan for the frozen 2,286 questions. Does not authorize the remaining 2,274.')
+    p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--training-root',type=Path)
+    p.add_argument('--checked-at',required=True)
+    p=commands.add_parser('check-final-test')
+    p.add_argument('--plan',type=Path,required=True)
+    p=commands.add_parser('authorize-final-smoke',help='Authorize only the 12 final-test smoke questions under the $5 cap.')
+    p.add_argument('--plan',type=Path,required=True)
+    p.add_argument('--run-root',type=Path,required=True)
+    p.add_argument('--expires-at',required=True)
+    p.add_argument('--confirm-funding',action='store_true')
+    p.add_argument('--output',type=Path,required=True)
+    p=commands.add_parser('run-final-smoke')
+    p.add_argument('--plan',type=Path,required=True)
+    p.add_argument('--authorization',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True)
+    for name in ('report-final-smoke','verify-final-smoke-resume','review-final-smoke'):
+        p=commands.add_parser(name)
+        p.add_argument('--plan',type=Path)
+        p.add_argument('--run-root',type=Path,required=True)
+        if name=='review-final-smoke': p.add_argument('--reviewed-by',required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command in {'prepare-continuation','check-continuation','authorize-continuation','run-continuation'}:
+        if args.command in {'prepare-parallel-training','check-parallel-training','authorize-parallel-training','run-parallel-training'}:
+            from src.methods.todycomm import parallel_epoch,continuation
+            if args.command=='prepare-parallel-training':
+                result=continuation.summary(parallel_epoch.prepare(args.output,args.run_root,
+                    origin_source_root=args.origin_source_root,origin_authorization=args.origin_authorization,
+                    replace_attempts=args.replace_attempt))
+            elif args.command=='check-parallel-training':result=continuation.summary(parallel_epoch.check(args.plan))
+            elif args.command=='authorize-parallel-training':
+                result=parallel_epoch.authorize(args.plan,args.output,expires_at=args.expires_at,
+                    funding_confirmed=args.confirm_funding,reviewed_attempts=args.reviewed_attempt)
+            else:result=parallel_epoch.run(args.plan,args.authorization)
+        elif args.command in {'prepare-continuation','check-continuation','authorize-continuation','run-continuation'}:
             from src.methods.todycomm import continuation
             if args.command=='prepare-continuation':
                 value=continuation.prepare(args.output,args.run_root,origin_source_root=args.origin_source_root,
@@ -128,6 +176,22 @@ def main(argv=None):
                     confirm_funding=args.confirm_funding,
                     confirm_ambiguous_replacement=args.confirm_exact_failed_request_replacement)
             else: result=continuation.run(args.plan,args.authorization)
+        elif args.command in {'prepare-final-test','check-final-test','authorize-final-smoke','run-final-smoke',
+                              'report-final-smoke','verify-final-smoke-resume','review-final-smoke'}:
+            from src.methods.todycomm import final
+            if args.command=='prepare-final-test':
+                result=final.prepare(args.output,training_root=args.training_root,checked_at=args.checked_at)
+                result={k:result[k] for k in ('plan_id','smoke_keys','remaining_questions','remaining_authorized','smoke_budget_nano_usd')}
+            elif args.command=='check-final-test':
+                value,*_ = final.check(args.plan)
+                result={k:value[k] for k in ('plan_id','remaining_questions','remaining_authorized')}
+            elif args.command=='authorize-final-smoke':
+                result=final.authorize_smoke(args.plan,args.output,args.run_root,expires_at=args.expires_at,
+                                             funding_confirmed=args.confirm_funding)
+            elif args.command=='run-final-smoke': result=final.run(args.plan,args.authorization,args.output,stage='smoke')
+            elif args.command=='report-final-smoke': result=final.report(args.run_root)
+            elif args.command=='verify-final-smoke-resume': result=final.verify_resume(args.plan,args.run_root)
+            else: result=final.review(args.run_root,reviewed_by=args.reviewed_by)
         elif args.command=='freeze-all-six':
             from src.methods.todycomm.pools_v2 import prepare
             value=prepare(args.output,train_per_benchmark=args.train_per_benchmark,

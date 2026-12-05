@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "kind": "independent_episode_workers_v1",
+  "workers": 3,
+  "ordered_batch_barrier": true,
+  "sequential_within_question_dag": true,
+  "isolated_worker_sdk_state": true,
+  "serialized_encoder": true,
+  "serialized_code_scoring": true,
+  "total_instance_rpm": 500,
+  "total_instance_reserved_tpm": 200000
+}

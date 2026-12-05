@@ -1,0 +1,39 @@
+schema_version: 1
+profile: baselines_final_test_v1
+cohort_config: configs/final_test_cohort.yaml
+methods:
+  - vanilla
+  - cot
+  - self_consistency
+  - fully_connected
+  - empty
+  - ring
+  - static_sparse
+static_sparse_edges:
+  - [0, 1]
+  - [1, 2]
+  - [2, 3]
+agents: 4
+rounds: 2
+self_consistency_samples: 5
+self_consistency_humaneval: unsupported
+model: gpt-4o-mini-2024-07-18
+temperature: 1.0
+max_output_tokens: 2048
+timeout: 60
+context_token_limit: 128000
+minimum_request_interval_seconds: 0.12
+smoke_policy: first_two_per_benchmark_count_toward_2286
+budget_nano_usd:
+  vanilla: 10000000000
+  cot: 10000000000
+  self_consistency: 25000000000
+  fully_connected: 40000000000
+  empty: 40000000000
+  ring: 40000000000
+  static_sparse: 40000000000
+pricing:
+  input_nano_usd_per_token: 150
+  cached_input_nano_usd_per_token: 75
+  output_nano_usd_per_token: 600
+  source: https://developers.openai.com/api/docs/models/gpt-4o-mini

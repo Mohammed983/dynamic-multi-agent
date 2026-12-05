@@ -2,20 +2,46 @@
 
 A research framework for studying **which LLM agents should communicate, and when**. Agents solve the same problem independently, exchange responses over a directed graph, and revise their answers across synchronized reasoning rounds. The proposed learned controller scores candidate communication edges so that the system can retain useful exchanges and reduce redundant context.
 
-This CSE 585 project includes a working communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. **Five frameworks are prepared for final evaluation; TodyComm remains outstanding.** The original project's edge-utility MLP still lacks genuine training/validation evidence; framework-specific trained checkpoints and readiness are described below. No final-test accuracy improvement has yet been demonstrated.
+This CSE 585 project includes a working communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. **All six research frameworks are ready for final evaluation, including TodyComm.** The original project's edge-utility MLP still lacks genuine training/validation evidence; framework-specific trained checkpoints and readiness are described below. No final-test accuracy improvement has yet been demonstrated.
 
 **Current dataset and evaluation decisions:** read
-[the experiment protocol](docs/EXPERIMENT_PROTOCOL.md). Final MMLU evaluation
-uses the specific ST-EVO seed-888 **153-question test subset**; active HumanEval
-uses **60 train / 24 validation / 80 test**. These final-test targets are separate
-from the historical 282-question development cohort. Coding agents should start
-with [AGENTS.md](AGENTS.md), which points to the same reference.
+[the experiment protocol](docs/EXPERIMENT_PROTOCOL.md). Coding agents should
+start with [AGENTS.md](AGENTS.md), which points to the same reference.
+
+## Benchmark splits
+
+Question text is downloaded into `data/` and is not part of a git clone. The
+committed files below are the membership. Use them as written; do not draw a
+new sample of the same size.
+
+**Final test is 2,286 questions**, indexed by
+[`configs/final_test_cohort.yaml`](configs/final_test_cohort.yaml):
+
+| Benchmark | What “test” means in this repository |
+|---|---|
+| GSM8K | All **1,319** questions in the pinned published test split |
+| AQUA-RAT | All **254** questions in the pinned published test split |
+| Multi-Arith | All **180** records in the pinned ChilleD `test.json`, hashed in [`configs/arithmetic_sources.yaml`](configs/arithmetic_sources.yaml) |
+| SVAMP | All **300** records in the pinned ChilleD `test.json`, hashed in the same file |
+| MMLU | The **153** ordered IDs in [`configs/mmlu_test_153.yaml`](configs/mmlu_test_153.yaml) (ST-EVO seed 888). The published test pool has 14,042 questions |
+| HumanEval | The **80** task IDs under `split_membership.test` in [`configs/humaneval_sources_v2.yaml`](configs/humaneval_sources_v2.yaml) |
+
+That HumanEval file is also the active train/validation split: **60 train / 24
+validation / 80 test**, with every task ID listed. The historical 282-question
+cohort is earlier development evidence and is separate from this final test.
+
+Three other files look like split definitions and serve a different role:
+
+- [`configs/humaneval.yaml`](configs/humaneval.yaml) and [`configs/mmlu.yaml`](configs/mmlu.yaml) set `split: validation`. That chooses the partition for a local baseline run. It does not list final-test questions.
+- [`configs/humaneval_sources.yaml`](configs/humaneval_sources.yaml) is the historical **82 / 32 / 50** HumanEval split. Current work uses `configs/humaneval_sources_v2.yaml`.
+- [`configs/todycomm/training_membership_v2.yaml`](configs/todycomm/training_membership_v2.yaml) is TodyComm’s fitting sample: **32 train and 8 internal-development questions per benchmark**, taken from source training data. It is not the benchmark test split.
 
 ## Final-run readiness — December 2, 2026
 
-**Five of the six research frameworks are prepared for final evaluation:
-AgentPrune, DyTopo, DySCo, G-Designer and ST-EVO. TodyComm is the remaining
-framework with unfinished final-run preparation.**
+**All six research frameworks are ready for final evaluation: AgentPrune,
+DyTopo, DySCo, G-Designer, ST-EVO, and TodyComm.** TodyComm's readiness is the
+December 4 reviewed final-test smoke. The December 2 packet below remains the
+record for the other five.
 
 The frozen comparison cohort contains **2,286 test questions**: GSM8K 1,319,
 AQUA-RAT 254, Multi-Arith 180, SVAMP 300, the exact MMLU test-153, and HumanEval
@@ -36,7 +62,10 @@ development cohort.
   98 tests passed. Its fixed **12-question final smoke completed: 11 correct,
   zero invalid, including 2/2 HumanEval**, using 156 calls. Keyless resume added
   no calls. Those saved answers count toward the final cohort; 2,274 remain.
-- **TodyComm:** development validation and final-run preparation remain unfinished.
+- **TodyComm:** four trained heads, the frozen 2,286-question plan, and a reviewed
+  **12-question final smoke (12 correct, including 2/2 HumanEval)**. The smoke
+  used 288 committed responses plus one retained connection-timeout attempt.
+  Those twelve answers count toward the final cohort; 2,274 remain unstarted.
 
 **Prepared does not mean authorized to spend or already evaluated.** Launches
 still require their separate funding/headroom checks; full-scale throughput is
