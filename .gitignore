@@ -28,6 +28,8 @@ data/*
 # Approval receipts, API journals, states, archives and future runs stay ignored.
 /results/*
 !/results/.gitkeep
+!/results/POSTER_SUBSET_120.md
+!/results/poster_subset_120_scores.json
 !/results/aqua_v2_midterm.json
 !/results/aqua_v2_midterm.md
 !/results/gemini_10_question_pilot.jsonl

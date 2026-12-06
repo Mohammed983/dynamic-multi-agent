@@ -36,6 +36,12 @@ Three other files look like split definitions and serve a different role:
 - [`configs/humaneval_sources.yaml`](configs/humaneval_sources.yaml) is the historical **82 / 32 / 50** HumanEval split. Current work uses `configs/humaneval_sources_v2.yaml`.
 - [`configs/todycomm/training_membership_v2.yaml`](configs/todycomm/training_membership_v2.yaml) is TodyComm’s fitting sample: **32 train and 8 internal-development questions per benchmark**, taken from source training data. It is not the benchmark test split.
 
+## Poster subset scores
+
+The Monday poster uses the first 20 questions of each benchmark in frozen final-test order: **120 questions**, locked in [`configs/poster_subset_120.yaml`](configs/poster_subset_120.yaml). Those 120 sit inside the 2,286-question final test. They do not replace it, and these scores were not used to tune anything.
+
+The score sheet is [`results/POSTER_SUBSET_120.md`](results/POSTER_SUBSET_120.md). The same numbers are in [`results/poster_subset_120_scores.json`](results/poster_subset_120_scores.json). Search the repository for `POSTER_SUBSET_120`.
+
 ## Final-run readiness — December 2, 2026
 
 **All six research frameworks are ready for final evaluation: AgentPrune,

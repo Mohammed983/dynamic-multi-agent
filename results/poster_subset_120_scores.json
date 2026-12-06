@@ -1,0 +1,35 @@
+{
+  "what_this_is": "Monday poster subset scores. First 20 frozen-order questions of each of six benchmarks: 120 questions inside the 2,286-question final test. This file is not the final-test result, and these scores were not used for tuning.",
+  "not_the_final_test": true,
+  "replaces_final_test": false,
+  "scores_used_for_tuning": false,
+  "lock": "configs/poster_subset_120.yaml",
+  "parent_cohort": "configs/final_test_cohort.yaml",
+  "parent_cohort_id": "9935967ce9db90b676e941b09d4e404d0b33bc355bde57e5215b4995625fd352",
+  "keys_sha256": "ded6f447a0fb133a620f272f49b1d0bab3849c07a4d6bebdb90797a82181c5da",
+  "selection": "first_20_per_benchmark_in_frozen_final_test_order",
+  "per_benchmark": 20,
+  "total_questions": 120,
+  "recorded": "2026-12-05 evening US Eastern",
+  "model": "gpt-4o-mini-2024-07-18",
+  "static_sparse_edges": ["0->1", "1->2", "2->3"],
+  "benchmarks": ["gsm8k", "aqua_rat", "multi_arith", "svamp", "mmlu", "humaneval"],
+  "methods": [
+    {"method": "vanilla", "correct": 105, "scored": 120, "by_benchmark": {"gsm8k": [18, 20], "aqua_rat": [18, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [15, 20], "humaneval": [17, 20]}, "local_run": "results/heldout_comparison/vanilla"},
+    {"method": "cot", "correct": 107, "scored": 120, "by_benchmark": {"gsm8k": [18, 20], "aqua_rat": [19, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [16, 20], "humaneval": [17, 20]}, "local_run": "results/heldout_comparison/cot"},
+    {"method": "self_consistency", "correct": 87, "scored": 100, "note": "HumanEval is not run for self-consistency.", "by_benchmark": {"gsm8k": [18, 20], "aqua_rat": [17, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [15, 20], "humaneval": null}, "local_run": "results/heldout_comparison/self_consistency"},
+    {"method": "empty", "correct": 109, "scored": 120, "by_benchmark": {"gsm8k": [18, 20], "aqua_rat": [19, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [17, 20], "humaneval": [18, 20]}, "local_run": "results/heldout_comparison/empty"},
+    {"method": "ring", "correct": 109, "scored": 120, "by_benchmark": {"gsm8k": [18, 20], "aqua_rat": [19, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [17, 20], "humaneval": [18, 20]}, "local_run": "results/heldout_comparison/ring"},
+    {"method": "static_sparse", "correct": 107, "scored": 120, "note": "Fixed edges 0->1, 1->2, 2->3.", "by_benchmark": {"gsm8k": [19, 20], "aqua_rat": [18, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [16, 20], "humaneval": [17, 20]}, "local_run": "results/heldout_comparison/static_sparse"},
+    {"method": "fully_connected", "correct": 107, "scored": 120, "by_benchmark": {"gsm8k": [19, 20], "aqua_rat": [19, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [17, 20], "humaneval": [15, 20]}, "local_run": "results/heldout_comparison/fully_connected"},
+    {"method": "dysco", "correct": 82, "scored": 100, "note": "All 20 HumanEval questions are unsupported_method and received no calls.", "by_benchmark": {"gsm8k": [17, 20], "aqua_rat": [15, 20], "multi_arith": [20, 20], "svamp": [15, 20], "mmlu": [15, 20], "humaneval": null}, "local_run": "results/poster_papers/dysco"},
+    {"method": "dytopo", "correct": 92, "scored": 120, "by_benchmark": {"gsm8k": [15, 20], "aqua_rat": [15, 20], "multi_arith": [19, 20], "svamp": [17, 20], "mmlu": [14, 20], "humaneval": [12, 20]}, "local_run": "results/poster_papers/dytopo"},
+    {"method": "g_designer", "correct": 101, "scored": 120, "by_benchmark": {"gsm8k": [18, 20], "aqua_rat": [18, 20], "multi_arith": [20, 20], "svamp": [16, 20], "mmlu": [15, 20], "humaneval": [14, 20]}, "local_run": "results/poster_papers/g_designer/run"},
+    {"method": "agentprune", "correct": 105, "scored": 120, "by_benchmark": {"gsm8k": [19, 20], "aqua_rat": [18, 20], "multi_arith": [20, 20], "svamp": [17, 20], "mmlu": [15, 20], "humaneval": [16, 20]}, "local_run": "results/poster_papers/agentprune"}
+  ],
+  "not_scored_yet": {
+    "todycomm": {"saved_results": 77, "scored": 0, "planned": 120, "status": "still running when this file was written", "local_run": "results/poster_papers/todycomm_v2"},
+    "st_evo": {"status": "not started", "reason": "Frozen $30 budget is below the about $31.39 worst-case bound for 120 questions."},
+    "mlp": {"status": "not part of this poster comparison"}
+  }
+}
