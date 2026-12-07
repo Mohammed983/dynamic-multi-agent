@@ -1,0 +1,28 @@
+schema_version: 1
+profile: mlp_heldout_poster_v1
+cohort_config: configs/final_test_cohort.yaml
+method: mlp
+agents: 4
+rounds: 2
+# Frozen from validation: scores never exceed 0.5, so threshold=0 with top_k.
+# top_k=1 was the closer of the two validation policies to empty (mlp_top1 − empty
+# +0.011 vs mlp_top2 − empty −0.030). Not tuned on the poster or remaining test.
+mlp_threshold: 0.0
+top_k: 1
+mlp_checkpoint: results/openai_paired/checkpoints/mlp_openai_gated_v2.pt
+weights_sha256: 642a4024c82a7aa2841ba324524ad5c6d881720001ed0a8e92bf51f688f8c2d2
+feature_semantics: answer_agreement_v1
+humaneval: unsupported
+model: gpt-4o-mini-2024-07-18
+temperature: 1.0
+max_output_tokens: 2048
+timeout: 60
+context_token_limit: 128000
+minimum_request_interval_seconds: 0.12
+smoke_policy: first_two_per_benchmark_count_toward_2286
+budget_nano_usd: 40000000000
+pricing:
+  input_nano_usd_per_token: 150
+  cached_input_nano_usd_per_token: 75
+  output_nano_usd_per_token: 600
+  source: https://developers.openai.com/api/docs/models/gpt-4o-mini

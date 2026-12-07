@@ -49,7 +49,7 @@ BOTTOM LINE
   accuracy benefit.
 
 COST
-  About $13.80 in OpenAI usage across all phases (details in Section 3.7).
+  About $13.90 in OpenAI usage across all phases (details in Section 3.7).
 
 
 ==========================================================================================
@@ -189,7 +189,8 @@ THE 12 FEATURES (names from src/features.py)
       Gated round 2                         $4.01
       Live policy comparison (Sec. 6.6)     $3.07
       Live delta-MLP run (Sec. 6.10)        $1.67
-      Total                                ~$13.77
+      Poster held-out MLP (Sec. 6.11)      $0.13
+      Total                                ~$13.90
   (Unpriced failed calls add a few cents. No paid call was ever made without a call cap.)
 
 
@@ -537,6 +538,31 @@ anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved rec
       receivers somewhat.
     - The receiver gain does not reach the final answer: majority-vote accuracy is
       unchanged for every edge set (0.505-0.523 versus 0.510 for empty).
+
+------------------------------------------------------------------------------------------
+6.11  POSTER HELD-OUT TEST (120 locked final-test keys; paid, $0.129)
+------------------------------------------------------------------------------------------
+  After the December 5 merge that locked the Monday poster subset and the seven
+  baseline held-out runners, the vote-utility MLP was run on that same testing
+  split. Runner: src/mlp_final.py / experiments/mlp_final.py (configs/mlp_heldout.yaml).
+  Checkpoint: mlp_openai_gated_v2.pt, top_k=1, threshold=0.0 (frozen from validation).
+  Items: the 120 keys in configs/poster_subset_120.yaml (first 20 of each benchmark
+  in frozen final-test order). HumanEval unsupported (answer_agreement features).
+  The historical 282-question development cohort was missing on this machine, so the
+  full 2,286 remaining stage was not run; the poster split does not need it.
+
+      Benchmark      Correct / scored
+      GSM8K               19 / 20
+      AQUA-RAT            19 / 20
+      Multi-Arith         20 / 20
+      SVAMP               17 / 20
+      MMLU                15 / 20
+      HumanEval       unsupported (20)
+      Overall             90 / 100   accuracy 0.90
+
+  800 provider calls; known cost $0.129. Round-2 always selected exactly one edge.
+  Poster evidence only; not used for tuning; does not replace the 2,286 final test.
+  Artifacts: results/heldout_comparison/mlp/{plan,run,poster_approval.json}.
 
 ==========================================================================================
 7. OVERALL FINDINGS
