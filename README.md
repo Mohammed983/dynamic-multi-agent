@@ -14,17 +14,27 @@ Question text is downloaded into `data/` and is not part of a git clone. The
 committed files below are the membership. Use them as written; do not draw a
 new sample of the same size.
 
-**Final test is 2,286 questions**, indexed by
-[`configs/final_test_cohort.yaml`](configs/final_test_cohort.yaml):
+**Current final test is 580 questions**, locked in
+[`configs/final_test_sample_580.yaml`](configs/final_test_sample_580.yaml):
+100 each from GSM8K, AQUA-RAT, Multi-Arith, SVAMP, and the MMLU test-153, plus
+all **80** HumanEval v2 test tasks. The 100-question draws exclude Monday poster
+keys. HumanEval uses its entire test split, so its 20 poster tasks are included.
+Each 100-question draw is one NumPy `default_rng(20261208)` permutation, taking
+the first 100 keys after the poster keys are removed from the parent test order.
 
-| Benchmark | What “test” means in this repository |
-|---|---|
-| GSM8K | All **1,319** questions in the pinned published test split |
-| AQUA-RAT | All **254** questions in the pinned published test split |
-| Multi-Arith | All **180** records in the pinned ChilleD `test.json`, hashed in [`configs/arithmetic_sources.yaml`](configs/arithmetic_sources.yaml) |
-| SVAMP | All **300** records in the pinned ChilleD `test.json`, hashed in the same file |
-| MMLU | The **153** ordered IDs in [`configs/mmlu_test_153.yaml`](configs/mmlu_test_153.yaml) (ST-EVO seed 888). The published test pool has 14,042 questions |
-| HumanEval | The **80** task IDs under `split_membership.test` in [`configs/humaneval_sources_v2.yaml`](configs/humaneval_sources_v2.yaml) |
+The parent pool is the **2,286-question** file
+[`configs/final_test_cohort.yaml`](configs/final_test_cohort.yaml). It is the
+source of this sample and the target of earlier final-test plans.
+It is not the current test.
+
+| Benchmark | Parent test pool | Current test |
+|---|---|---|
+| GSM8K | All **1,319** questions in the pinned published test split | **100** |
+| AQUA-RAT | All **254** questions in the pinned published test split | **100** |
+| Multi-Arith | All **180** records in the pinned ChilleD `test.json`, hashed in [`configs/arithmetic_sources.yaml`](configs/arithmetic_sources.yaml) | **100** |
+| SVAMP | All **300** records in the pinned ChilleD `test.json`, hashed in the same file | **100** |
+| MMLU | The **153** ordered IDs in [`configs/mmlu_test_153.yaml`](configs/mmlu_test_153.yaml) (ST-EVO seed 888). The published test pool has 14,042 questions | **100** of those 153 |
+| HumanEval | The **80** task IDs under `split_membership.test` in [`configs/humaneval_sources_v2.yaml`](configs/humaneval_sources_v2.yaml) | all **80** |
 
 That HumanEval file is also the active train/validation split: **60 train / 24
 validation / 80 test**, with every task ID listed. The historical 282-question
@@ -38,7 +48,7 @@ Three other files look like split definitions and serve a different role:
 
 ## Poster subset scores
 
-The Monday poster uses the first 20 questions of each benchmark in frozen final-test order: **120 questions**, locked in [`configs/poster_subset_120.yaml`](configs/poster_subset_120.yaml). Those 120 sit inside the 2,286-question final test. They do not replace it, and these scores were not used to tune anything.
+The Monday poster uses the first 20 questions of each benchmark in the parent 2,286-question order: **120 questions**, locked in [`configs/poster_subset_120.yaml`](configs/poster_subset_120.yaml). Those 120 sit inside that parent pool. The 100 poster questions from the five sampled benchmarks are not part of the current test. The 20 HumanEval poster tasks are, because the current test includes the whole HumanEval test split. These scores were not used to tune anything.
 
 The score sheet is [`results/POSTER_SUBSET_120.md`](results/POSTER_SUBSET_120.md). The same numbers are in [`results/poster_subset_120_scores.json`](results/poster_subset_120_scores.json). Search the repository for `POSTER_SUBSET_120`.
 

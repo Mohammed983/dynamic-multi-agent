@@ -1,6 +1,6 @@
 # Current experiment protocol and dataset decisions
 
-Updated December 4, 2026. This is the starting reference for contributors and
+Updated December 8, 2026. This is the starting reference for contributors and
 coding agents explaining this project or preparing experiments. Read this
 alongside the [README](../README.md); the root [AGENTS.md](../AGENTS.md) and
 Cursor's always-applied evaluation rule point here. Historical implementation
@@ -11,7 +11,8 @@ plans remain records of earlier work, not authority for superseded split sizes.
 Question text lives under `data/` and is gitignored. Membership is the committed
 locks. The short map is the README section **Benchmark splits**.
 
-- Final test, **2,286** questions: [`configs/final_test_cohort.yaml`](../configs/final_test_cohort.yaml). GSM8K 1,319, AQUA-RAT 254, Multi-Arith 180, and SVAMP 300 are the entire pinned published test files. MMLU is the 153 IDs in [`configs/mmlu_test_153.yaml`](../configs/mmlu_test_153.yaml). HumanEval test is the 80 IDs in [`configs/humaneval_sources_v2.yaml`](../configs/humaneval_sources_v2.yaml).
+- Current final test, **580** questions: [`configs/final_test_sample_580.yaml`](../configs/final_test_sample_580.yaml), checked by `src/final_test_sample.py`. One hundred questions each from GSM8K, AQUA-RAT, Multi-Arith, SVAMP, and the frozen MMLU test-153, plus all 80 HumanEval v2 test tasks. Poster keys are excluded from the five 100-question draws. The draw is NumPy `default_rng(20261208)`, one generator per benchmark, first 100 of the permutation.
+- Parent test pool, **2,286** questions: [`configs/final_test_cohort.yaml`](../configs/final_test_cohort.yaml). GSM8K 1,319, AQUA-RAT 254, Multi-Arith 180, and SVAMP 300 are the entire pinned published test files. MMLU is the 153 IDs in [`configs/mmlu_test_153.yaml`](../configs/mmlu_test_153.yaml). HumanEval test is the 80 IDs in [`configs/humaneval_sources_v2.yaml`](../configs/humaneval_sources_v2.yaml). This file is the pool the current test was drawn from. It is not the current test, and its hashes stay as they are.
 - Active HumanEval train/validation/test is **60 / 24 / 80** in that same v2 file. [`configs/humaneval_sources.yaml`](../configs/humaneval_sources.yaml) is the historical 82 / 32 / 50 record.
 - [`configs/humaneval.yaml`](../configs/humaneval.yaml) and [`configs/mmlu.yaml`](../configs/mmlu.yaml) set `split: validation` as the default partition for a local baseline command. Those files do not list the final-test cohort.
 - [`configs/todycomm/training_membership_v2.yaml`](../configs/todycomm/training_membership_v2.yaml) freezes TodyComm’s **32 fitting / 8 internal-development** questions per benchmark. That sample is inside source training data and is not the benchmark test split.
@@ -21,6 +22,10 @@ These pointers restate the locks below. They do not change membership, hashes,
 or which questions any completed run used.
 
 ## Current framework readiness
+
+The notes in this section describe adapters prepared for the 2,286-question
+parent pool. The current evaluation membership is the 580-question sample in
+the next section. Those earlier plans are preserved and were not retargeted.
 
 **All six research frameworks are ready for final evaluation: AgentPrune,
 DyTopo, DySCo, G-Designer, ST-EVO, and TodyComm.** Here “ready” means the final
@@ -43,7 +48,31 @@ local. The detailed sections below retain the per-framework evidence and history
 
 ## Final evaluation questions
 
-The current final-evaluation targets are:
+The current final test is **580 questions**, locked on December 8, 2026 in
+[`configs/final_test_sample_580.yaml`](../configs/final_test_sample_580.yaml):
+
+- GSM8K, AQUA-RAT, Multi-Arith, SVAMP, and MMLU: **100** questions each.
+- The eligible list for each of those five is that benchmark's order inside the
+  2,286-question parent pool, with the Monday poster keys removed. A fresh
+  NumPy `default_rng(20261208)` permutation is taken per benchmark, and the
+  first 100 indices are the test. NumPy 2.4.6 produced the recorded IDs.
+- MMLU's 100 are a subset of the frozen 153 test IDs. They are not a new draw
+  from the 14,042-question published test split.
+- HumanEval: all **80** task IDs in `split_membership.test` of
+  [`configs/humaneval_sources_v2.yaml`](../configs/humaneval_sources_v2.yaml),
+  in that file's order. Its train/validation split stays 60 / 24.
+- Poster keys from the five sampled benchmarks are absent. The 20 HumanEval
+  poster tasks are present because they belong to the 80-question test split.
+
+All comparison methods must use these same question identities within each
+benchmark. Unsupported tasks stay explicitly unsupported. Report each benchmark
+separately rather than pooling unlike task types into one score. Existing
+prepared plans that name the 2,286-question cohort remain historical records.
+A run on these 580 questions needs a fresh plan. This lock does not authorize
+spend.
+
+The parent pools, retained unchanged in
+[`configs/final_test_cohort.yaml`](../configs/final_test_cohort.yaml), are:
 
 - GSM8K: **1,319** questions from the pinned published test split.
 - AQUA-RAT: **254** questions from the pinned published test split.
@@ -52,11 +81,10 @@ The current final-evaluation targets are:
 - MMLU: **153 specific test questions**, selected as described below.
 - HumanEval: **80 held-out tasks** from the custom v2 split described below.
 
-With the other four test pools unchanged, this is **2,286 questions per method
-that supports all six benchmarks**. All comparison methods must use the same
-question identities within each benchmark. Unsupported tasks stay explicitly
-unsupported; never silently replace them or count them as evaluated. Report
-each benchmark separately rather than pooling unlike task types into one score.
+Those six pools are **2,286 questions**. They are the source of the current
+580-question test, and they are the target of historical final-test plans.
+They are not the current test. Do not rewrite their hashes, and do not describe
+a 2,286-question run as this 580-question test.
 
 These are evaluation targets and frozen data decisions. They do not establish
 that final inference plans for every method exist or that final experiments have
@@ -826,10 +854,14 @@ each contribute 20. The first two of each benchmark are the existing 12 smoke
 items, so those already-run calls stay inside this subset and must not be
 regenerated.
 
-These 120 questions remain members of the frozen 2,286. The subset does not
-replace that final test, does not change any question's train, development, or
-test role, and must not be used to tune prompts, weights, memory, routing, or
-the controller. Report it as poster evidence. DySCo and Self-Consistency still
+These 120 questions remain members of the frozen 2,286 parent pool. The 100
+poster questions from GSM8K, AQUA-RAT, Multi-Arith, SVAMP, and MMLU are not
+part of the current 580-question test. The 20 HumanEval poster tasks are part
+of it, because that test includes the whole HumanEval test split. The poster
+subset does not define the current test. It does not change any question's
+train, development, or test role, and
+must not be used to tune prompts, weights, memory, routing, or the controller.
+Report it as poster evidence. DySCo and Self-Consistency still
 leave their HumanEval tasks unsupported inside this subset. A different sample
 of 20 per benchmark is not this poster split.
 
