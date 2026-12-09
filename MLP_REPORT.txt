@@ -8,8 +8,9 @@ HOW TO READ THIS FILE
   data was collected, what data it was trained on, and how it was trained. Section 6
   describes every experiment (what was asked, how it was run, what came out). Section 7
   gives the overall conclusions. Sections 8-11 cover caveats, what was NOT done, where
-  files live, and a glossary. All numbers in this report were recomputed from the saved
-  files on December 4, 2026.
+  files live, and a glossary. Validation numbers (Sections 3-6.10) were recomputed from
+  saved files on December 4, 2026; held-out poster and final 580-question test results
+  (Sections 6.11-6.12) were added on December 6-9, 2026.
 
 
 ==========================================================================================
@@ -25,7 +26,11 @@ WHAT WAS DONE
   - Collected real "paired" edge-utility labels using OpenAI gpt-4o-mini (the earlier
     Gemini attempt was abandoned). About 4,400 labeled edge examples from 867 questions.
   - Trained the MLP on those labels (several versions) and ran a series of offline and live
-    tests on validation questions. The test split was never touched.
+    tests on validation questions. The test split was never used for tuning.
+  - Evaluated the frozen vote-utility MLP (mlp_openai_gated_v2.pt) on the locked 120-item
+    poster subset (Sec. 6.11) and on the locked 580-question final test split with k=1 and
+    k=2 over 3 communication rounds (4 rounds total), tracking full token, dollar, latency,
+    MLP-inference, and communication costs (Sec. 6.12).
 
 BOTTOM LINE
   1. The MLP trains and learns a real but weak signal. It can tell which edges are likely
@@ -43,13 +48,22 @@ BOTTOM LINE
      four-agent majority vote.
   5. Architecture and seed barely matter. The honest validation score for the best
      configuration is only slightly better than a constant guess (BCE 0.225 vs 0.229).
+  6. On the locked 580-question final test (500 supported across GSM8K, AQUA-RAT,
+     Multi-Arith, SVAMP, and MMLU; 80 HumanEval unsupported) with 3 communication rounds
+     after Round 1: k=1 achieved 90.6% (453/500) and k=2 achieved 89.8% (449/500);
+     k2 - k1 = -0.8 pp (95% CI [-2.0, +0.4], not statistically significant). k=2 used
+     +849 tokens/question (+10.3%) and doubled routed message text (~4,677 vs ~2,313
+     chars/question) for no accuracy gain. MLP controller overhead itself is negligible
+     (~9.4-10.2 ms/question, ~0.02% of the ~46-47s sequential LLM wall latency).
 
-  In plain terms: the MLP pipeline works end to end, but with this model (gpt-4o-mini),
-  these benchmarks, and these features, a learned edge selector shows no demonstrated
-  accuracy benefit.
+  In plain terms: the MLP pipeline works end to end and adds virtually zero compute
+  overhead at runtime, but with this model (gpt-4o-mini), these benchmarks, and these
+  features, a learned edge selector shows no demonstrated accuracy benefit.
 
 COST
-  About $13.90 in OpenAI usage across all phases (details in Section 3.7).
+  About $13.90 in OpenAI usage across training, validation, and poster phases, plus $5.14
+  across the two 580-question final test runs ($2.58 initial v1 + $2.56 instrumented v2),
+  for ~$19.04 total (details in Section 3.7).
 
 
 ==========================================================================================
@@ -183,14 +197,17 @@ THE 12 FEATURES (names from src/features.py)
   generation/feature contracts, and no question group appears in both train and
   validation.
 
-3.7 COST SUMMARY (gpt-4o-mini at $0.15 per 1M input and $0.60 per 1M output tokens)
+3.7 COST SUMMARY (gpt-4o-mini at $0.15/1M uncached input, $0.075/1M cached input, $0.60/1M output)
       Blind collection                      $1.45
       Gated round 1                         $3.57
       Gated round 2                         $4.01
       Live policy comparison (Sec. 6.6)     $3.07
       Live delta-MLP run (Sec. 6.10)        $1.67
-      Poster held-out MLP (Sec. 6.11)      $0.13
-      Total                                ~$13.90
+      Poster held-out MLP (Sec. 6.11)       $0.13
+      Subtotal (training/dev/poster)       ~$13.90
+      Final 580-q MLP v1 run (Sec. 6.12)    $2.58
+      Final 580-q MLP v2 run (Sec. 6.12)    $2.56
+      Total                                ~$19.04
   (Unpriced failed calls add a few cents. No paid call was ever made without a call cap.)
 
 
@@ -259,8 +276,10 @@ THE 12 FEATURES (names from src/features.py)
 ==========================================================================================
 6. EXPERIMENTS: WHAT WAS TESTED, HOW, AND WHAT CAME OUT
 ==========================================================================================
-All experiments use validation questions only. The test split was never used for
-anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved records).
+Experiments 6.1 to 6.10 use validation questions only; the test split was never used for
+tuning. Sections 6.11 and 6.12 report held-out test evaluations using the frozen
+validation checkpoint. Experiments 6.1 to 6.5, 6.7, 6.8, and 6.9 cost nothing (they reuse
+saved records).
 
 ------------------------------------------------------------------------------------------
 6.1  IS THERE ENOUGH DATA TO TRAIN?  (viability check)
@@ -561,8 +580,82 @@ anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved rec
       Overall             90 / 100   accuracy 0.90
 
   800 provider calls; known cost $0.129. Round-2 always selected exactly one edge.
-  Poster evidence only; not used for tuning; does not replace the 2,286 final test.
+  Poster evidence only; not used for tuning; does not replace the final 580-question test.
   Artifacts: results/heldout_comparison/mlp/{plan,run,poster_approval.json}.
+
+------------------------------------------------------------------------------------------
+6.12  FINAL 580-QUESTION HELD-OUT TEST: k=1 AND k=2, 3 COMMUNICATION ROUNDS  (paid, $2.56)
+------------------------------------------------------------------------------------------
+  Evaluated the frozen vote-utility MLP (mlp_openai_gated_v2.pt, threshold=0.0,
+  weights_sha256 642a4024...) on the locked 580-question final test split
+  (configs/final_test_sample_580.yaml, keys_sha256 02df02e0...): 100 each from GSM8K,
+  AQUA-RAT, Multi-Arith, SVAMP, and the frozen MMLU test-153 (poster keys excluded), plus
+  all 80 HumanEval v2 test tasks. HumanEval is explicitly unsupported for the
+  answer_agreement_v1 checkpoint (500 supported, 80 unsupported).
+
+  Protocol (experiments/mlp_final_580.py, model gpt-4o-mini-2024-07-18, temperature 1.0,
+  4 agents):
+    - Round 1: independent (empty graph), captured once as a shared snapshot (4 calls).
+    - Rounds 2-4 (3 communication/reasoning rounds, 4 rounds total): continued from that
+      identical Round-1 snapshot under both mlp_top1 (top_k=1) and mlp_top2 (top_k=2),
+      12 calls each (16 calls per standalone policy; 28 calls per shared-R1 shard).
+    - Scores were never used for tuning.
+
+  Primary instrumented run (results/mlp_final_580_v2/, plan 8ff47c4a..., Dec 8-9, 2026):
+    All 500 supported questions compared (1 transient OpenAI 5xx provider_error on a SVAMP
+    item was re-dispatched and completed cleanly). Actual shared-R1 billed spend: $2.5646.
+
+      Benchmark     n     k=1 acc     k=1 tok/q   k=1 USD   k=1 wall | k=2 acc     k=2 tok/q   k=2 USD   k=2 wall
+      GSM8K        100    90% (90)     8,924      $0.3060    46.8s   | 88% (88)     9,857      $0.3239    47.9s
+      AQUA-RAT     100    88% (88)    13,597      $0.4750    72.3s   | 89% (89)    14,864      $0.4927    72.7s
+      Multi-Arith  100   100% (100)    5,378      $0.1767    33.9s   | 100% (100)   5,995      $0.1904    35.0s
+      SVAMP        100    93% (93)     5,418      $0.1778    34.5s   | 92% (92)     6,004      $0.1898    35.1s
+      MMLU         100    82% (82)     7,793      $0.2435    42.7s   | 80% (80)     8,636      $0.2625    44.6s
+      HumanEval     80    unsupported                                | unsupported
+      Combined     500    90.6% (453)  8,222      $1.3791    46.1s   | 89.8% (449)  9,071      $1.4593    47.1s
+
+  Accuracy & paired difference (question-level bootstrap 95% CIs, 4,000 resamples):
+      mlp_top1 (k=1):  0.9060 [0.880, 0.932]  (453 / 500)
+      mlp_top2 (k=2):  0.8980 [0.872, 0.924]  (449 / 500)
+      k2 - k1:        -0.0080 [-0.020, +0.004]  (not distinguishable from zero)
+
+  Detailed standalone runtime costs & latency (500 supported questions, 8,000 API calls each):
+      Metric                                       k=1 (mlp_top1)         k=2 (mlp_top2)
+      Total tokens (input + output)                4,111,031 (8,222/q)    4,535,571 (9,071/q)
+        Input tokens (cached / uncached)           2,416,802 (0 / 2.42M)  2,797,076 (44.7k / 2.75M)
+        Output tokens                              1,694,229 (3,388/q)    1,738,495 (3,477/q)
+      Standalone USD cost (total / per q)          $1.3791 / $0.00276     $1.4593 / $0.00292
+      USD per correct answer                       $0.00304               $0.00325
+      Sequential wall latency (mean / med / p95)   46.07s / 38.72s / 94.6s  47.07s / 40.21s / 91.9s
+      Sum of LLM API latencies (mean)              46.01s                 47.01s
+      Parallel-per-round LLM critical path (mean)  14.34s                 14.63s
+      Non-LLM framework overhead (mean / p95)      60.12 ms / 115.0 ms    59.34 ms / 124.5 ms
+      MLP select() inference (mean / med / p95)    10.15 ms / 6.71 ms / 32.7 ms   9.42 ms / 5.87 ms / 29.8 ms
+      Active edges (total / per question)          1,500 / 3.0            3,000 / 6.0
+      Routed message payload (total / per q)       1.16M chars / 2,313    2.34M chars / 4,677
+
+  Shared Round-1 baseline (empty graph, 2,000 API calls):
+      602,382 total tokens (1,205/q: 390 input + 815 output), $0.2738 ($0.00055/q),
+      mean sequential wall 11.22s (parallel critical path 3.51s).
+
+  Offline / upfront MLP approach costs:
+      Architecture [12, 32, 16, 1], 961 parameters, checkpoint size 652,517 bytes;
+      ~$13.90 upfront OpenAI paired data-collection cost (Sec. 3.7); CPU training negligible.
+
+  Preserved earlier v1 run (results/mlp_final_580/, plan 87dffa98..., Dec 8, 2026):
+      Same 500 supported questions, 0 errors, spend $2.5769, without per-phase latency or
+      MLP-select instrumentation: k=1 453/500 (90.6%, CI [0.880, 0.930]), k=2 450/500
+      (90.0%, CI [0.872, 0.926]), k2 - k1 = -0.006 [-0.022, +0.010]. Per benchmark:
+      GSM8K 92/91, AQUA-RAT 86/87, Multi-Arith 100/100, SVAMP 94/93, MMLU 81/79.
+
+  Findings:
+    - Replicates cleanly across both independent runs (~90.6% for k=1, ~89.8-90.0% for k=2).
+    - Doubling communication from k=1 to k=2 increases tokens by +849/question (+10.3%),
+      standalone dollar cost by +$0.0803 (+5.8%), routed message text by 2.02x, and mean
+      wall latency by +1.0s, with no accuracy benefit (-0.8 pp, CI includes zero).
+    - Runtime compute overhead of the MLP controller itself is negligible (~9.4-10.2 ms
+      per question across all 3 communication rounds, ~0.02% of total wall time); virtually
+      100% of runtime cost and latency comes from the 16 LLM calls per question.
 
 ==========================================================================================
 7. OVERALL FINDINGS
@@ -586,6 +679,13 @@ anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved rec
   7. Statement the evidence supports: "A learned edge selector shows no demonstrated
      accuracy benefit with gpt-4o-mini on MMLU/SVAMP/MultiArith." It does NOT show that
      learned selection is impossible with other models, harder tasks, or richer inputs.
+  8. Final 580-question held-out test (3 communication rounds, k=1 vs k=2): k=1 (90.6%)
+     and k=2 (89.8%) are statistically indistinguishable (k2 - k1 = -0.8 pp, CI [-2.0, +0.4]).
+     The MLP's own runtime overhead is negligible (~10 ms/question, ~0.02% of wall time),
+     while k=2 adds ~10% token overhead (+849 tokens/question) and doubles routed message
+     characters without improving accuracy. The dominant cost of the MLP approach is the
+     upfront paired data-collection budget (~$13.90) and runtime LLM calls (~$1.38-$1.46
+     per 500-question evaluation).
 
 
 ==========================================================================================
@@ -612,8 +712,11 @@ anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved rec
 ==========================================================================================
 9. WHAT WAS NOT DONE
 ==========================================================================================
-  - No test-split data was used for tuning or evaluation. No final held-out evaluation of
-    the MLP was run (153-question MMLU final cohort is untouched).
+  - No test-split data was ever used for tuning. The locked 580-question final test
+    (including 100 of the 153 MMLU test questions) has now been evaluated for k=1 and k=2
+    at 3 communication rounds (Sec. 6.12), while HumanEval (80 tasks) remains unsupported
+    for the answer_agreement_v1 checkpoint, and the full 2,286-question parent pool was not
+    evaluated under this 4-round k=1 / k=2 protocol.
   - Not reproduced: any official-paper results.
   - Out of scope (partner's work): sparse / dense / ring / dynamic topology experiments.
     They appear here only as comparators in Section 6.6.
@@ -638,6 +741,7 @@ anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved rec
     src/training.py                   trainer (utility > 0 target)
     experiments/train_controller.py   trainer CLI with evidence checks
     experiments/run_paired.py, prepare_paired.py, export_paired.py   collection pipeline
+    experiments/mlp_final_580.py      Section 6.12 final 580-question runner (k=1, k=2, 3 comm rounds)
   Local analysis scripts (results/openai_paired/, gitignored)
     gate_driver.py                    gated collection driver
     export_gate.py                    parallel bundle export
@@ -659,6 +763,9 @@ anything. Experiments 6.1 to 6.5, 6.7 and 6.8 cost nothing (they reuse saved rec
                                               (mlp_openai_v1, mlp_openai_gated_v1,
                                                mlp_openai_gated_v2, mlp_sweep.json,
                                                agree_mlp_report.json, delta_mlp_report.json)
+    results/mlp_final_580/                    v1 final 580-q run (plan, results.jsonl, analysis.json)
+    results/mlp_final_580_v2/                 instrumented v2 final 580-q run with full token/cost/latency
+                                              metrics (plan, results.jsonl, analysis.json, analyze.txt, run.log)
   Re-running the main training (free, needs no API key):
     EPOCHS=300 results/openai_paired/train_gated.sh results/openai_paired/checkpoints/NAME.pt
 
