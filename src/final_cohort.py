@@ -60,8 +60,13 @@ def build(config_path):
         selected.extend((name,poc.BenchmarkItem(r['item_id'],r['question'],refs[r['item_id']],'test',r['provenance'])) for r in public)
     mlock = yaml.safe_load(bind(cfg['mmlu_lock']).read_text())
     mroot = preparation(mlock['prepared_data'],mmlu_data)
+    # The preparation manifest embeds absolute source_lock/cache paths, so its
+    # digest is machine-local. Bind on the path-independent content hashes and
+    # the ordered 153 IDs instead of rewriting the locked preparation_sha256.
     if poc.digest(mroot/'manifest.json') != mlock['preparation_sha256']:
-        raise ValueError('MMLU preparation differs from exact-153 lock.')
+        if (poc.digest(mroot/'mmlu_test_questions.jsonl') != mlock['public_source_sha256']
+                or poc.digest(mroot/'mmlu_test_references.jsonl') != mlock['reference_source_sha256']):
+            raise ValueError('MMLU preparation differs from exact-153 lock.')
     mm = mmlu_data.prepared_items(mroot,'mmlu','test',153,888,checked=True)
     if [i.item_id for i in mm] != mlock['question_ids']:
         raise ValueError('Exact ordered MMLU test-153 membership differs.')

@@ -831,6 +831,28 @@ or settings require fresh plans; never update old hashes merely to pass checks.
 Credentials are private, and account access or an earlier smoke authorization is
 not authorization for a new paid workload.
 
+## MLP held-out runner (December 5, 2026)
+
+The vote-utility MLP checkpoint `results/openai_paired/checkpoints/mlp_openai_gated_v2.pt`
+(weights sha256 `642a4024…f8c2d2`, validated on gated OpenAI paired labels) has a
+held-out runner at `src/mlp_final.py` / `experiments/mlp_final.py`, locked by
+`configs/mlp_heldout.yaml`. It runs the locked Monday poster subset (120 final-test
+keys in `configs/poster_subset_120.yaml`), not a substitute sample. Selection is
+frozen from validation: `top_k=1`, `threshold=0.0` (scores never exceed 0.5).
+HumanEval is unsupported because the checkpoint's `answer_agreement_v1` features
+are incompatible with code controllers. The full 2,286 remaining stage still needs
+the historical `results/gpt4o_mini_poc_v1/plan` cohort on disk; this runner does
+not invent that cohort. Preparing this plan does not authorize spend.
+
+*Poster outcome (December 5, 2026).* Plan
+`results/heldout_comparison/mlp/plan`, run `results/heldout_comparison/mlp/run`.
+All 120 locked poster keys processed: 100 scored, 20 HumanEval unsupported, 90
+correct → accuracy **0.90** on the 100 supported items (GSM8K 19/20, AQUA-RAT
+19/20, Multi-Arith 20/20, SVAMP 17/20, MMLU 15/20). 800 physical provider calls;
+known cost about **$0.129**. Round-2 graphs were single edges as expected under
+`top_k=1`. This is poster evidence only; it does not replace the 2,286-question
+final test and was not used to tune the controller.
+
 ## Seven baseline held-out runners (December 5, 2026)
 
 Vanilla, Chain-of-Thought, Self-Consistency, fully connected, empty, ring, and
