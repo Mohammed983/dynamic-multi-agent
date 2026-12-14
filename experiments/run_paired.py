@@ -44,7 +44,8 @@ def main():
     parser.add_argument('--restart-branch', action='append', default=[])
     parser.add_argument('--max-calls', type=int, help='Required for OpenAI: hard per-process cap on API requests.')
     args = parser.parse_args()
-    collection = load_collection(args.plan)
+    # Scoring re-labels sealed evidence; live source_sha256 may drift after code fixes.
+    collection = load_collection(args.plan, current=args.command != 'score')
     config = dict(collection['prefix_plan']['config'])
     openai = config.get('backend') == 'openai'
     if args.command != 'score' and openai and (args.max_calls is None or args.max_calls < 1):

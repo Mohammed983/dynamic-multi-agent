@@ -9,7 +9,7 @@ def digest(value):
 
 
 def build_design(*, benchmark, split, item_ids, agents=4, candidates=4, replicates=3, seed=42):
-    if benchmark not in {'multi_arith', 'svamp', 'mmlu'} or split not in {'train', 'validation'}:
+    if benchmark not in {'multi_arith', 'svamp', 'mmlu', 'humaneval'} or split not in {'train', 'validation'}:
         raise ValueError('Unsupported collection benchmark/split.')
     if type(seed) is not int or type(agents) is not int or agents != 4 or type(candidates) is not int or not 1 <= candidates <= 12 or type(replicates) is not int or replicates < 1:
         raise ValueError('Invalid v1 collection dimensions.')

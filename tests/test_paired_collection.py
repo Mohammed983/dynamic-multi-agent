@@ -210,7 +210,7 @@ def test_invalid_answers_and_scoring_retry(collection, tmp_path, monkeypatch):
     collect(branches, source, collection, Invalid)
     import src.paired_collection as module
     original = module.expected_score
-    def failed(*args):
+    def failed(*args, **kwargs):
         raise RuntimeError('PRIVATE evaluator detail')
     monkeypatch.setattr(module, 'expected_score', failed)
     with pytest.raises(RuntimeError):

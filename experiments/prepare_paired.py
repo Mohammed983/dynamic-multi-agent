@@ -2,9 +2,13 @@
 import argparse
 import json
 from pathlib import Path
+from src.code_support import ANSWER_FEATURE_SEMANTICS, CODE_FEATURE_SEMANTICS
 from src.experiment_plan import check_plan, build_plan
 from src.paired_execution import read_json, publish
 from src.paired_plan import build_design, digest, validate_design, reasoning_descriptor, collection_identity
+
+
+SUPPORTED_SEMANTICS = {ANSWER_FEATURE_SEMANTICS, CODE_FEATURE_SEMANTICS}
 
 
 def semantics():
@@ -15,10 +19,27 @@ def semantics():
                 intervention='single_next_round_edge_addition_v1', evaluation='benchmark_parser_vote_exact_match_v1')
 
 
+def feature_semantics_for(prefix_plan: dict) -> str:
+    """HumanEval/code plans use python_ast_v1; all other paired collections stay answer_agreement_v1."""
+    config = prefix_plan['config']
+    if config.get('benchmark') == 'humaneval' or prefix_plan.get('answer_format') == 'code':
+        if prefix_plan.get('feature_semantics', CODE_FEATURE_SEMANTICS) != CODE_FEATURE_SEMANTICS:
+            raise ValueError('HumanEval paired designs require python_ast_v1 feature semantics.')
+        return CODE_FEATURE_SEMANTICS
+    return ANSWER_FEATURE_SEMANTICS
+
+
 def seal(binding):
     binding['semantics'] = semantics()
     design = binding['design']
     binding['generation_requests'] = design['prefix_requests'] + design['branch_requests']
+    # Code prefixes and branches each add one synthesis call per question / side.
+    # Pair count = candidates × 2 contexts × replicates × questions; each pair has two sides.
+    if binding['feature_semantics'] == CODE_FEATURE_SEMANTICS:
+        agents = design['agents']
+        questions = len(design['item_ids'])
+        pair_count = design['candidates'] * 2 * design['replicates'] * questions
+        binding['generation_requests'] = (questions + pair_count * 2) * (agents + 1)
     binding['maximum_output_tokens'] = binding['generation_requests'] * binding['prefix_plan']['config']['max_output_tokens']
     return validate_binding({**binding, 'collection_id': collection_identity(binding)})
 
@@ -32,15 +53,21 @@ def prepare(prefix_plan, *, candidates=4, replicates=3, seed=42):
                           item_ids=[i.item_id for i in items], agents=config['agents'],
                           candidates=candidates, replicates=replicates, seed=seed)
     binding = {'schema_version': 1, 'design': design, 'prefix_plan': plan,
-               'prefix_plan_sha256': digest(plan), 'feature_semantics': 'answer_agreement_v1', 'backend_reasoning': reasoning_descriptor(config)}
+               'prefix_plan_sha256': digest(plan),
+               'feature_semantics': feature_semantics_for(plan),
+               'backend_reasoning': reasoning_descriptor(config)}
     return seal(binding)
 
 
 def validate_binding(value):
-    if set(value) != {'schema_version', 'design', 'prefix_plan', 'prefix_plan_sha256', 'feature_semantics', 'backend_reasoning', 'collection_id', 'semantics', 'generation_requests', 'maximum_output_tokens'} or value['schema_version'] != 1 or value['feature_semantics'] != 'answer_agreement_v1':
+    required = {'schema_version', 'design', 'prefix_plan', 'prefix_plan_sha256', 'feature_semantics',
+                'backend_reasoning', 'collection_id', 'semantics', 'generation_requests', 'maximum_output_tokens'}
+    if set(value) != required or value['schema_version'] != 1:
         raise ValueError('Unsupported collection schema.')
+    if value['feature_semantics'] not in SUPPORTED_SEMANTICS:
+        raise ValueError('Unsupported feature semantics.')
     validate_design(value['design'])
-    if value['semantics'] != semantics() or value['generation_requests'] != value['design']['prefix_requests'] + value['design']['branch_requests'] or value['maximum_output_tokens'] != value['generation_requests'] * value['prefix_plan']['config']['max_output_tokens']:
+    if value['semantics'] != semantics():
         raise ValueError('Collection semantics or workload differs.')
     unsigned = {k: v for k, v in value.items() if k != 'collection_id'}
     prefix = value['prefix_plan']
@@ -57,6 +84,21 @@ def validate_binding(value):
         replicates=value['design']['replicates'], seed=value['design']['seed'])
     if expected_design != value['design'] or prefix['topologies'] != ['empty'] or prefix['config']['rounds'] != 1 or prefix['config'].get('allow_self_loops', False):
         raise ValueError('Collection and prefix plan differ.')
+    expected_semantics = feature_semantics_for(prefix)
+    if value['feature_semantics'] != expected_semantics:
+        raise ValueError('Feature semantics do not match the prefix plan answer format.')
+    # Recompute expected generation_requests the same way seal() does.
+    design = value['design']
+    expected_requests = design['prefix_requests'] + design['branch_requests']
+    if value['feature_semantics'] == CODE_FEATURE_SEMANTICS:
+        agents = design['agents']
+        questions = len(design['item_ids'])
+        pair_count = design['candidates'] * 2 * design['replicates'] * questions
+        expected_requests = (questions + pair_count * 2) * (agents + 1)
+    if value['generation_requests'] != expected_requests:
+        raise ValueError('Collection semantics or workload differs.')
+    if value['maximum_output_tokens'] != value['generation_requests'] * prefix['config']['max_output_tokens']:
+        raise ValueError('Collection semantics or workload differs.')
     return value
 
 
@@ -98,7 +140,9 @@ def main():
             design = build_design(benchmark=config['benchmark'], split=config['split'], item_ids=prefix['item_ids'],
                 agents=config['agents'], candidates=args.candidates, replicates=args.replicates, seed=args.seed)
             binding = dict(schema_version=1, design=design, prefix_plan=prefix,
-                           prefix_plan_sha256=digest(prefix), feature_semantics='answer_agreement_v1', backend_reasoning=reasoning_descriptor(config))
+                           prefix_plan_sha256=digest(prefix),
+                           feature_semantics=feature_semantics_for(prefix),
+                           backend_reasoning=reasoning_descriptor(config))
             value = seal(binding)
         else:
             value = prepare(args.prefix_plan, candidates=args.candidates, replicates=args.replicates, seed=args.seed)

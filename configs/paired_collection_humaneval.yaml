@@ -1,0 +1,39 @@
+# Paired edge-utility collection for HumanEval (python_ast_v1).
+# Prefix must be empty topology, one round. Each question/branch also includes a
+# synthesis call. A key alone does not authorize spend: every live run needs an
+# explicit --max-calls cap. split/limit/selection_seed are overridden per design.
+backend: openai
+model: gpt-4o-mini-2024-07-18
+agents: 4
+rounds: 1
+topology: empty
+seed: 42
+max_output_tokens: 2048
+temperature: 1.0
+timeout: 60
+max_retries: 0
+allow_self_loops: false
+sparse_edges: [[0, 1], [1, 2], [2, 3]]
+heuristic_threshold: 0.35
+heuristic_disagreement_weight: 0.6
+heuristic_consensus_weight: 0.2
+heuristic_novelty_weight: 0.2
+mlp_threshold: 0.5
+top_k: null
+mlp_checkpoint: null
+benchmark: humaneval
+split: train
+limit: 2
+output: results/paired_humaneval/prefix.jsonl
+prepared_data: data/prepared/humaneval_v2
+selection_seed: 42
+evaluator:
+  context: colima-humaneval
+  image: sha256:4ed1fe2e46354bb00000f41337aca9f5c717875c5242382edadca4c4cfd094c0
+  timeout: 3.0
+  outer_timeout: 30.0
+  memory_mb: 512
+  cpus: 1
+  pids_limit: 64
+  tmp_mb: 64
+  output_limit: 65536

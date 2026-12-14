@@ -2,9 +2,13 @@
 
 The Monday poster split is the first 20 frozen final-test questions per benchmark
 (120 total; configs/poster_subset_120.yaml). Round 1 has no edges; round 2 uses the
-MLP with the frozen top_k=1 and threshold=0.0 selection rule. HumanEval is
-unsupported: the checkpoint's answer_agreement_v1 features are incompatible with
-code controllers.
+MLP with the frozen top_k=1 and threshold=0.0 selection rule.
+
+The answer_agreement_v1 checkpoint cannot drive HumanEval. When a validated
+python_ast_v1 code checkpoint is configured (configs/mlp_heldout_dual.yaml), this
+runner routes code tasks to that controller, adds a synthesis call slot, and
+scores via the isolated HumanEval evaluator. Without a code checkpoint, HumanEval
+stays explicitly unsupported.
 
 This runner does not require the historical 282-question development cohort on
 disk. It assembles the 120 locked keys from the same prepared sources the final
@@ -20,55 +24,85 @@ from pathlib import Path
 import yaml
 
 from . import arithmetic_data, baselines_final as base, mmlu_data, poster_subset, single_agent_poc as poc
-from .controllers.mlp import MLPController
+from .code_support import ANSWER_FEATURE_SEMANTICS, CODE_FEATURE_SEMANTICS
 from .method_execution import Ledger, writer
+from .mlp_controllers import MLPControllerSet, call_slots
 from .paired_execution import read_json, read_rows
 from .topology import make_topology
 
 
 ROOT = poc.ROOT
 LOCK = ROOT / 'configs/mlp_heldout.yaml'
+DUAL_LOCK = ROOT / 'configs/mlp_heldout_dual.yaml'
 METHOD = 'mlp'
 
+_SHARED = dict(
+    schema_version=1,
+    cohort_config='configs/final_test_cohort.yaml', method='mlp',
+    agents=4, rounds=2, mlp_threshold=0.0, top_k=1,
+    mlp_checkpoint='results/openai_paired/checkpoints/mlp_openai_gated_v2.pt',
+    weights_sha256='642a4024c82a7aa2841ba324524ad5c6d881720001ed0a8e92bf51f688f8c2d2',
+    feature_semantics=ANSWER_FEATURE_SEMANTICS,
+    model='gpt-4o-mini-2024-07-18', temperature=1.0, max_output_tokens=2048,
+    timeout=60, context_token_limit=128000, minimum_request_interval_seconds=0.12,
+    smoke_policy='first_two_per_benchmark_count_toward_2286',
+    budget_nano_usd=40_000_000_000,
+    pricing=dict(input_nano_usd_per_token=150, cached_input_nano_usd_per_token=75,
+                 output_nano_usd_per_token=600,
+                 source='https://developers.openai.com/api/docs/models/gpt-4o-mini'))
 
-def configuration():
-    value = yaml.safe_load(LOCK.read_text(encoding='utf-8'))
-    expected = dict(
-        schema_version=1, profile='mlp_heldout_poster_v1',
-        cohort_config='configs/final_test_cohort.yaml', method='mlp',
-        agents=4, rounds=2, mlp_threshold=0.0, top_k=1,
-        mlp_checkpoint='results/openai_paired/checkpoints/mlp_openai_gated_v2.pt',
-        weights_sha256='642a4024c82a7aa2841ba324524ad5c6d881720001ed0a8e92bf51f688f8c2d2',
-        feature_semantics='answer_agreement_v1', humaneval='unsupported',
-        model='gpt-4o-mini-2024-07-18', temperature=1.0, max_output_tokens=2048,
-        timeout=60, context_token_limit=128000, minimum_request_interval_seconds=0.12,
-        smoke_policy='first_two_per_benchmark_count_toward_2286',
-        budget_nano_usd=40_000_000_000,
-        pricing=dict(input_nano_usd_per_token=150, cached_input_nano_usd_per_token=75,
-                     output_nano_usd_per_token=600,
-                     source='https://developers.openai.com/api/docs/models/gpt-4o-mini'))
-    if value != expected:
-        raise ValueError('MLP held-out lock differs from the reviewed settings.')
-    path = ROOT / value['mlp_checkpoint']
-    if not path.is_file():
-        raise ValueError(f'MLP checkpoint missing at {path}.')
-    controller = MLPController.load(path, threshold=value['mlp_threshold'], top_k=value['top_k'])
-    digest = controller.snapshot_descriptor()['weights_sha256']
-    if digest != value['weights_sha256']:
-        raise ValueError('MLP checkpoint weights do not match the locked hash.')
-    if not controller.provenance.get('validated'):
-        raise ValueError('MLP checkpoint is not marked validated.')
-    if controller.provenance.get('feature_semantics') != value['feature_semantics']:
-        raise ValueError('MLP checkpoint feature semantics mismatch.')
+
+def _answer_only_lock():
+    return dict(_SHARED, profile='mlp_heldout_poster_v1', humaneval='unsupported')
+
+
+def _dual_lock(code_checkpoint, code_weights):
+    supported = bool(code_checkpoint)
+    return dict(_SHARED, profile='mlp_heldout_poster_dual_v1',
+                humaneval='supported' if supported else 'unsupported_until_code_checkpoint',
+                code_mlp_checkpoint=code_checkpoint, code_weights_sha256=code_weights)
+
+
+def configuration(lock_path: Path | None = None):
+    path = Path(lock_path) if lock_path is not None else LOCK
+    value = yaml.safe_load(path.read_text(encoding='utf-8'))
+    profile = value.get('profile')
+    if profile == 'mlp_heldout_poster_v1':
+        expected = _answer_only_lock()
+        if value != expected:
+            raise ValueError('MLP held-out lock differs from the reviewed settings.')
+        # Runtime routing uses null code fields even though the frozen file omits them.
+        value = dict(expected, code_mlp_checkpoint=None, code_weights_sha256=None)
+    elif profile == 'mlp_heldout_poster_dual_v1':
+        expected = _dual_lock(value.get('code_mlp_checkpoint'), value.get('code_weights_sha256'))
+        if value != expected:
+            raise ValueError('MLP dual held-out lock differs from the reviewed settings.')
+        if value['code_mlp_checkpoint'] and not value['code_weights_sha256']:
+            raise ValueError('Dual MLP lock requires code_weights_sha256 when a code checkpoint is set.')
+    else:
+        raise ValueError(f'Unknown MLP held-out profile: {profile}')
+    controllers = controller_set(value)
+    if controllers.answer.provenance.get('feature_semantics') != ANSWER_FEATURE_SEMANTICS:
+        raise ValueError('Answer MLP feature semantics mismatch.')
+    if controllers.supports_code and controllers.code.provenance.get('feature_semantics') != CODE_FEATURE_SEMANTICS:
+        raise ValueError('Code MLP feature semantics mismatch.')
     make_topology('dynamic', value['agents'], (), False)
-    return expected
+    return value
 
 
-def slots(item, settings):
-    if item['benchmark'] == 'humaneval':
-        return ()
-    return tuple(f"{item['key']}/round/{rnd}/agent/{agent}"
-                 for rnd in range(1, settings['rounds'] + 1) for agent in range(settings['agents']))
+def controller_set(settings) -> MLPControllerSet:
+    return MLPControllerSet.from_paths(
+        settings['mlp_checkpoint'],
+        code_path=settings.get('code_mlp_checkpoint'),
+        threshold=settings['mlp_threshold'], top_k=settings['top_k'],
+        answer_weights_sha256=settings['weights_sha256'],
+        code_weights_sha256=settings.get('code_weights_sha256'))
+
+
+def slots(item, settings, controllers: MLPControllerSet | None = None):
+    controllers = controllers or controller_set(settings)
+    return call_slots(item, agents=settings['agents'], rounds=settings['rounds'],
+                      controller_set=controllers)
 
 
 def _assemble_poster():
@@ -160,8 +194,7 @@ def prepare(output, *, checked_at):
         with (output / 'cohort' / name).open('x', encoding='utf-8') as handle:
             for row in rows:
                 handle.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
-    controller = MLPController.load(ROOT / settings['mlp_checkpoint'],
-                                    threshold=settings['mlp_threshold'], top_k=settings['top_k'])
+    controllers = controller_set(settings)
     smoke = [key for name in poc.NAMES for key in [k for k in poster_subset.membership() if k.startswith(name + '/')][:2]]
     manifest = dict(schema_version=1, profile=settings['profile'], study='poster_subset_120_v1',
                     settings=settings, selected_count=120,
@@ -169,7 +202,9 @@ def prepare(output, *, checked_at):
                     parent_cohort_id=poster_subset.COHORT_ID,
                     keys_sha256=poster_subset.KEYS_SHA256,
                     humaneval_prepared=humaneval_prepared,
-                    checkpoint_weights_sha256=controller.snapshot_descriptor()['weights_sha256'],
+                    checkpoint_weights_sha256=controllers.answer_weights_sha256,
+                    code_checkpoint_weights_sha256=controllers.code_weights_sha256,
+                    controllers=controllers.descriptor(),
                     pricing_checked_at=stamp.isoformat(), provider_calls_made=0,
                     scores_used_for_tuning=False, replaces_final_test=False)
     manifest['plan_id'] = poc.object_hash(manifest)
@@ -237,9 +272,10 @@ def _ledger_config(manifest):
                 budget_nano_usd=settings['budget_nano_usd'], pricing=settings['pricing'])
 
 
-def execute_item(item, settings, ledger, live, controller):
-    names = slots(item, settings)
-    if not names:
+def execute_item(item, settings, ledger, live, controllers: MLPControllerSet):
+    names = slots(item, settings, controllers)
+    controller = controllers.for_item(item)
+    if not names or controller is None:
         return dict(schema_version=1, key=item['key'], benchmark=item['benchmark'], method=METHOD,
                     status='unsupported', reason='mlp_answer_agreement_humaneval', prediction=None, slots=[])
     state = ledger.inspect()
@@ -256,9 +292,11 @@ def execute_item(item, settings, ledger, live, controller):
     if backend.pending:
         raise RuntimeError('MLP runner did not consume its call slots.')
     edges = [record['edges'] for record in result['trace']]
+    samples = settings['agents'] * settings['rounds'] + (1 if item['answer_format'] == 'code' else 0)
     return dict(schema_version=1, key=item['key'], benchmark=item['benchmark'], method=METHOD,
-                prediction=result['prediction'], status='recorded', samples=settings['agents'] * settings['rounds'],
-                slots=list(names), round_edges=edges)
+                prediction=result['prediction'], status='recorded', samples=samples,
+                slots=list(names), round_edges=edges,
+                feature_semantics=controller.provenance.get('feature_semantics'))
 
 
 def run(plan, root, authorization, *, stage='poster', resume=False, live_factory=None, evaluator=None):
@@ -305,8 +343,7 @@ def _run_body(plan, root, manifest, selected, pending, by_key, live_factory, eva
 
 def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding, live_box):
     settings = manifest['settings']
-    controller = MLPController.load(ROOT / settings['mlp_checkpoint'],
-                                    threshold=settings['mlp_threshold'], top_k=settings['top_k'])
+    controllers = controller_set(settings)
     live = None
     with writer(root):
         if not (root / 'execution.json').is_file():
@@ -315,7 +352,7 @@ def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, e
         if pending:
             state = ledger.inspect()
             needs_live = any(name not in state['responses']
-                             for item in pending for name in slots(item, settings))
+                             for item in pending for name in slots(item, settings, controllers))
             if needs_live:
                 if live_factory is not None:
                     live = live_factory()
@@ -329,7 +366,7 @@ def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, e
                 live_box['live'] = live
             for item in pending:
                 base._write(base._outcome_path(root, item['key']),
-                            execute_item(item, settings, ledger, live, controller))
+                            execute_item(item, settings, ledger, live, controllers))
         references = {row['key']: row['reference'] for row in poc.read_rows(plan / 'cohort/references.jsonl')}
         for key in selected:
             if not base._score_path(root, key).is_file():

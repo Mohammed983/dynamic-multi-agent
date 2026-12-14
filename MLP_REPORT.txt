@@ -10,7 +10,9 @@ HOW TO READ THIS FILE
   gives the overall conclusions. Sections 8-11 cover caveats, what was NOT done, where
   files live, and a glossary. Validation numbers (Sections 3-6.10) were recomputed from
   saved files on December 4, 2026; held-out poster and final 580-question test results
-  (Sections 6.11-6.12) were added on December 6-9, 2026.
+  (Sections 6.11-6.12) were added on December 6-9, 2026; HumanEval python_ast_v1
+  paired training (Section 6.13) and the 80-task dual held-out run (Section 6.14)
+  were added on December 13-14, 2026.
 
 
 ==========================================================================================
@@ -31,6 +33,10 @@ WHAT WAS DONE
     poster subset (Sec. 6.11) and on the locked 580-question final test split with k=1 and
     k=2 over 3 communication rounds (4 rounds total), tracking full token, dollar, latency,
     MLP-inference, and communication costs (Sec. 6.12).
+  - Collected HumanEval paired edge-utility labels under python_ast_v1 (60 train / 24
+    validation tasks), trained and locked mlp_humaneval_python_ast_v1.pt (Sec. 6.13),
+    then scored all 80 HumanEval v2 final-test tasks under the dual controller with
+    k=1 and k=2 over 3 communication rounds (Sec. 6.14).
 
 BOTTOM LINE
   1. The MLP trains and learns a real but weak signal. It can tell which edges are likely
@@ -55,15 +61,23 @@ BOTTOM LINE
      +849 tokens/question (+10.3%) and doubled routed message text (~4,677 vs ~2,313
      chars/question) for no accuracy gain. MLP controller overhead itself is negligible
      (~9.4-10.2 ms/question, ~0.02% of the ~46-47s sequential LLM wall latency).
+  7. HumanEval python_ast_v1 labels are scarce without a gate (10/480 train positives,
+     6/192 validation). Offline validation BCE (0.144) does not beat a best constant
+     (0.139); AUC 0.43; scores never reach 0.5 (use top_k / threshold 0.0).
+  8. On the locked 80 HumanEval final-test tasks with the dual controller (Sec. 6.14):
+     k=1 86.25% (69/80), k=2 87.5% (70/80); k2 - k1 = +1.25 pp (95% CI [-2.5, +5.0],
+     not significant). Shared billed spend $0.216. MLP select overhead ~7-8 ms/question.
 
-  In plain terms: the MLP pipeline works end to end and adds virtually zero compute
-  overhead at runtime, but with this model (gpt-4o-mini), these benchmarks, and these
-  features, a learned edge selector shows no demonstrated accuracy benefit.
+  In plain terms: the MLP pipeline works end to end (including HumanEval via a separate
+  python_ast_v1 checkpoint) and adds virtually zero compute overhead at runtime, but
+  with this model, these features, and these benchmarks, k=1 vs k=2 still shows no
+  demonstrated accuracy benefit on either answer or code held-out sets.
 
 COST
   About $13.90 in OpenAI usage across training, validation, and poster phases, plus $5.14
-  across the two 580-question final test runs ($2.58 initial v1 + $2.56 instrumented v2),
-  for ~$19.04 total (details in Section 3.7).
+  across the two answer-only 580-question final test runs ($2.58 v1 + $2.56 v2), plus
+  ~$0.69 for HumanEval paired collection (Sec. 6.13) and $0.22 for the 80-task HumanEval
+  dual held-out run (Sec. 6.14), for ~$19.95 total (details in Section 3.7).
 
 
 ==========================================================================================
@@ -207,7 +221,9 @@ THE 12 FEATURES (names from src/features.py)
       Subtotal (training/dev/poster)       ~$13.90
       Final 580-q MLP v1 run (Sec. 6.12)    $2.58
       Final 580-q MLP v2 run (Sec. 6.12)    $2.56
-      Total                                ~$19.04
+      HumanEval paired labels (Sec. 6.13)  ~$0.69
+      HumanEval dual held-out 80 (6.14)    $0.22
+      Total                                ~$19.95
   (Unpriced failed calls add a few cents. No paid call was ever made without a call cap.)
 
 
@@ -657,6 +673,113 @@ saved records).
       per question across all 3 communication rounds, ~0.02% of total wall time); virtually
       100% of runtime cost and latency comes from the 16 LLM calls per question.
 
+------------------------------------------------------------------------------------------
+6.13  HUMANEVAL python_ast_v1 PAIRED TRAINING AND CHECKPOINT LOCK  (paid, ~$0.69)
+------------------------------------------------------------------------------------------
+  Goal: produce a validated EdgeMLP checkpoint whose feature_semantics are
+  python_ast_v1 so the dual controller can score HumanEval without mixing answer
+  features. Answer-only Sec. 6.12 runs remain the 500-supported historical record.
+
+  Settings (configs/paired_collection_humaneval.yaml / results/paired_humaneval/*_config.yaml):
+    - Model gpt-4o-mini-2024-07-18, temperature 1.0, max_output_tokens 2048, 4 agents.
+    - Prefix: empty topology, one round, plus a synthesis call slot per question/branch.
+    - Design: candidates=4, replicates=1, selection_seed 20261212.
+    - Cohort: all 60 HumanEval v2 train tasks and all 24 validation tasks
+      (data/prepared/humaneval_v2); no disagreement gate (unlike Sec. 3 gated answer labels).
+    - Evaluator image sha256:4ed1fe2e…cfd094c0 on Docker context colima-humaneval.
+    - Designs frozen at source_sha256 391b9938…4963ebc (train 5,100 / val 2,040 planned calls).
+
+  Collection outcome (results/paired_humaneval/):
+      Split     Pairs   +1    -1     0     API attempts   Tokens (in/out)     USD (list)
+      train       480   10     8   462           5,103   1,733,757 / 355,175  $0.473
+      validation  192    6     9   177           2,044     755,415 / 164,185  $0.212
+      smoke (2q)    4    1     0     3              50      ~17k / ~3k        ~$0.005
+      Combined    676   17    17   642           ~7.2k   ~3.01M total         ~$0.69
+    Train neutrals were mostly both-correct; validation neutrals: both_correct 156,
+    both_incorrect 21. One connection_or_timeout failure on each of train and validation
+    was resumed with an explicit --restart-branch; unknown_usage_attempts=1 per split.
+    Smoke evidence is retained but not mixed into the training bundles.
+
+  Training (free; experiments/train_controller.py):
+    - Bundles: train_bundle (480) + val_bundle (192), evidence-verified.
+    - Architecture [12, 32, 16, 1], Adam lr 0.001, 300 epochs, seed 42.
+    - Target: utility > 0 (same positive_paired_utility as the answer MLP).
+    - Checkpoint: results/paired_humaneval/checkpoints/mlp_humaneval_python_ast_v1.pt
+      weights_sha256 2b4adc8ad22e9381f0d29630ceeffafe97beb716f14e3cc75bab88be31d574fb
+      (model-weight digest via snapshot_descriptor; file sha256 ec095e94…c1f17f)
+      best_epoch 300, validation_bce 0.1436, evidence_verified true.
+
+  Offline validation (development evidence; not a held-out accuracy claim):
+      Metric                              Value
+      Validation BCE (model)              0.1436
+      Best constant BCE                   0.1391 (at p=0.031)
+      Constant at train positive rate     0.1414
+      Validation AUC                      0.43
+      Predicted score range (val)         0.010 – 0.036 (never ≥ 0.5)
+    Same runtime implication as the answer MLP: use top_k / threshold=0.0; a 0.5 cutoff
+    would never switch an edge.
+
+  Lock:
+    - configs/mlp_code.yaml → mlp_checkpoint + weights_sha256 set to the file above.
+    - configs/mlp_heldout_dual.yaml → code_mlp_checkpoint + code_weights_sha256 set;
+      humaneval: supported_with_code_checkpoint.
+    - docs/EXPERIMENT_PROTOCOL.md updated to record the lock.
+    Held-out dual scoring of the 80 final-test tasks is Sec. 6.14.
+
+  Findings:
+    - End-to-end HumanEval paired collection, Docker scoring, export, and train work.
+    - Positive labels are rare without a code disagreement gate (2.1% train, 3.1% val).
+    - Offline metrics do not beat a constant; do not claim useful code-edge selection from
+      BCE/AUC alone (see Sec. 6.14 for held-out accuracy).
+    - Checkpoint locked into configs/mlp_code.yaml and configs/mlp_heldout_dual.yaml.
+
+------------------------------------------------------------------------------------------
+6.14  HUMANEVAL FINAL-TEST 80: DUAL CONTROLLER, k=1 AND k=2  (paid, $0.216)
+------------------------------------------------------------------------------------------
+  Ran the locked dual MLP (answer mlp_openai_gated_v2.pt + code
+  mlp_humaneval_python_ast_v1.pt, threshold=0.0, top_k in {1,2}) on all 80 HumanEval v2
+  final-test tasks from configs/final_test_sample_580.yaml. Answer benchmarks were not
+  re-billed; --benchmark humaneval filtered the queue. Protocol matches Sec. 6.12
+  (shared Round 1 empty graph, then 3 communication rounds under k=1 and k=2).
+
+  Artifacts: results/mlp_final_580_humaneval/ (plan_id ea88e797..., results.jsonl,
+  analysis.json, analyze.txt, run.log). Code weights_sha256
+  2b4adc8ad22e9381f0d29630ceeffafe97beb716f14e3cc75bab88be31d574fb. Evaluator image
+  sha256:4ed1fe2e…cfd094c0 (colima-humaneval). 6 workers; spend cap $5; 0 errors;
+  80/80 compared. Actual shared billed spend $0.2162 (~10 min wall).
+
+  Accuracy (question-level bootstrap 95% CIs, 4,000 resamples):
+      mlp_top1 (k=1):  0.8625 [0.788, 0.938]  (69 / 80)
+      mlp_top2 (k=2):  0.8750 [0.800, 0.938]  (70 / 80)
+      k2 - k1:        +0.0125 [-0.025, +0.050]  (not distinguishable from zero)
+
+  Contingency (same Round-1 snapshot): both correct 68, both wrong 9,
+  k=1 only HumanEval/160, k=2 only HumanEval/137 and HumanEval/77.
+
+  Standalone runtime (80 questions; each policy 18 calls/q = R1 synthesis+agents + 3
+  communication rounds):
+      Metric                                       k=1 (mlp_top1)         k=2 (mlp_top2)
+      Accuracy                                     69/80 (86.25%)         70/80 (87.5%)
+      Total tokens (mean / total)                  6,408 / 512,667        6,730 / 538,388
+      Standalone USD (total / per q)               $0.1208 / $0.00151     $0.1258 / $0.00157
+      USD per correct answer                       $0.00175               $0.00180
+      Sequential wall latency (mean)               24.83 s                24.95 s
+      Parallel-per-round LLM critical path (mean)  7.04 s                 7.02 s
+      MLP select() inference (mean)                6.71 ms                8.13 ms
+      Active edges (total / per question)          240 / 3.0              480 / 6.0
+      Routed message chars (mean / q)              717                    1,487
+
+  Shared Round 1 only (400 calls): ~1,570 tokens/q, ~$0.0305 total, mean wall 6.77 s.
+
+  Findings:
+    - HumanEval is now supported end to end under the dual controller with the locked
+      python_ast_v1 checkpoint; Docker pass/fail scoring completed for every task.
+    - k=2 is not significantly better than k=1 (+1.25 pp, CI includes zero), matching
+      the answer-only Sec. 6.12 pattern.
+    - Absolute HumanEval accuracy (~86-88%) is below the ~90% answer-benchmark band in
+      Sec. 6.12; this is a different task family, not a paired empty-graph baseline.
+    - Controller overhead remains negligible (~7-8 ms/q vs ~25 s LLM wall).
+
 ==========================================================================================
 7. OVERALL FINDINGS
 ==========================================================================================
@@ -686,6 +809,10 @@ saved records).
      characters without improving accuracy. The dominant cost of the MLP approach is the
      upfront paired data-collection budget (~$13.90) and runtime LLM calls (~$1.38-$1.46
      per 500-question evaluation).
+  9. HumanEval python_ast_v1 paired training (Sec. 6.13) locks a dual-controller code
+     checkpoint; offline validation does not beat a constant (BCE 0.144 vs 0.139;
+     AUC 0.43). On the 80 locked HumanEval final-test tasks (Sec. 6.14), k=1 is 86.25%
+     and k=2 is 87.5% (difference not significant; spend $0.22).
 
 
 ==========================================================================================
@@ -712,10 +839,11 @@ saved records).
 ==========================================================================================
 9. WHAT WAS NOT DONE
 ==========================================================================================
-  - No test-split data was ever used for tuning. The locked 580-question final test
-    (including 100 of the 153 MMLU test questions) has now been evaluated for k=1 and k=2
-    at 3 communication rounds (Sec. 6.12), while HumanEval (80 tasks) remains unsupported
-    for the answer_agreement_v1 checkpoint, and the full 2,286-question parent pool was not
+  - No test-split data was ever used for tuning. The locked 580-question final test has
+    answer benchmarks scored under answer_agreement_v1 (Sec. 6.12; 500 supported) and
+    HumanEval scored under the dual controller with python_ast_v1 (Sec. 6.14; 80/80).
+    A single dual-controller pass over all 580 keys in one process was not required
+    once the 80 code tasks were complete. The full 2,286-question parent pool was not
     evaluated under this 4-round k=1 / k=2 protocol.
   - Not reproduced: any official-paper results.
   - Out of scope (partner's work): sparse / dense / ring / dynamic topology experiments.
@@ -735,9 +863,12 @@ saved records).
   Decisions and documentation
     docs/EXPERIMENT_PROTOCOL.md       research decisions and result notes (updated today)
     docs/paired_collection.md         collection method and OpenAI provider section
-    configs/paired_collection_openai.yaml   frozen collection settings
+    configs/paired_collection_openai.yaml   frozen answer collection settings
+    configs/paired_collection_humaneval.yaml HumanEval / python_ast_v1 collection settings
+    configs/mlp_code.yaml / mlp_heldout_dual.yaml   locked code + dual checkpoints (Sec. 6.13)
   Code (committed area)
     src/controllers/mlp.py            the MLP
+    src/mlp_controllers.py            dual answer/code controller routing
     src/training.py                   trainer (utility > 0 target)
     experiments/train_controller.py   trainer CLI with evidence checks
     experiments/run_paired.py, prepare_paired.py, export_paired.py   collection pipeline
@@ -766,8 +897,20 @@ saved records).
     results/mlp_final_580/                    v1 final 580-q run (plan, results.jsonl, analysis.json)
     results/mlp_final_580_v2/                 instrumented v2 final 580-q run with full token/cost/latency
                                               metrics (plan, results.jsonl, analysis.json, analyze.txt, run.log)
+    results/paired_humaneval/                 HumanEval python_ast_v1 collection (Sec. 6.13):
+                                              train/val designs, sources, branches, bundles, logs,
+                                              checkpoints/mlp_humaneval_python_ast_v1.pt (+ .json)
+    results/mlp_final_580_humaneval/          Sec. 6.14 dual held-out 80 HumanEval run
+                                              (plan, results.jsonl, analysis.json, analyze.txt, run.log)
   Re-running the main training (free, needs no API key):
     EPOCHS=300 results/openai_paired/train_gated.sh results/openai_paired/checkpoints/NAME.pt
+  Re-running the HumanEval code MLP (free after bundles exist):
+    python -m experiments.train_controller results/paired_humaneval/train_bundle \
+      results/paired_humaneval/val_bundle \
+      --evidence-root results/paired_humaneval/train_branches \
+      --evidence-root results/paired_humaneval/val_branches \
+      --epochs 300 --seed 42 --hidden-dims 32 16 \
+      --output results/paired_humaneval/checkpoints/mlp_humaneval_python_ast_v1.pt
 
 
 ==========================================================================================

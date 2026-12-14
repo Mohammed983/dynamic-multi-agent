@@ -1,0 +1,26 @@
+# Settings for a python_ast_v1 HumanEval MLP controller.
+# Train with paired HumanEval labels (feature_semantics=python_ast_v1) via
+# experiments/prepare_paired.py + experiments/train_controller.py, then set
+# checkpoint/weights_sha256 and point configs/mlp_heldout_dual.yaml at that file.
+# This file alone does not authorize spend or claim a trained checkpoint.
+schema_version: 1
+profile: mlp_code_python_ast_v1
+feature_semantics: python_ast_v1
+benchmark: humaneval
+agents: 4
+rounds: 2
+mlp_threshold: 0.0
+top_k: 1
+# Locked December 13, 2026 from HumanEval train/validation paired labels.
+mlp_checkpoint: results/paired_humaneval/checkpoints/mlp_humaneval_python_ast_v1.pt
+weights_sha256: 2b4adc8ad22e9381f0d29630ceeffafe97beb716f14e3cc75bab88be31d574fb
+model: gpt-4o-mini-2024-07-18
+temperature: 1.0
+max_output_tokens: 2048
+timeout: 60
+prepared_data: data/prepared/humaneval_v2
+split: validation
+notes: >
+  Code features keep the same 12 positions as answer_agreement_v1 but interpret
+  pair agreement / consensus via AST structural keys (python_ast_v1). Do not mix
+  answer_agreement and python_ast examples in one training run.
