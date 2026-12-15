@@ -1,5 +1,17 @@
 # Current experiment protocol and dataset decisions
 
+## Published token-accounting packet (December 15, 2026)
+
+The [paper token metrics packet](../results/paper_token_metrics_20261215/README.md)
+publishes usage-only per-question records, input/output totals, per-question
+averages and LaTeX alternatives for all twelve methods in paper Table 4.
+It combines the separately labeled SC code run with its legacy answer run,
+preserves unknown-attempt exposure, and separates final-test token/cost metrics
+from validation timing. The packet can be verified and its tables rebuilt from
+a fresh clone with standard Python only. Collection-machine export reads saved
+journals and a read-only recovery database; it performs no inference or scoring.
+No scientific settings, cohort membership, original results or hashes change.
+
 ## Reporting-scope clarification recovered December 15, 2026
 
 The independent [research-intent handoff](../RESEARCH_INTENT_HANDOFF.md) and

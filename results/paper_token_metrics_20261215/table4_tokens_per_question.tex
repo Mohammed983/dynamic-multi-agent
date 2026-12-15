@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Mean validation generation time and separate final-test known usage per question. Input tokens include cached input. Averages use all 580 final-test questions; unknown failed-attempt tokens remain unestimated. SC combines its answer and opt-in AST code runs.}
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Seconds & Input tokens/q & Output tokens/q & Total tokens/q & USD/q \\
+\midrule
+Vanilla & 2.607 & 105.1 & 157.5 & 262.6 & 0.000110 \\
+Chain-of-thought & 4.533 & 116.7 & 294.9 & 411.6 & 0.000194 \\
+Self-consistency & 22.938 & 583.3 & 1,467.0 & 2,050.2 & 0.000968 \\
+Empty$^{\dagger}$ & 22.687 & 1,714.8 & 1,489.0 & 3,203.8 & 0.001151 \\
+Ring & 23.339 & 2,550.9 & 1,574.8 & 4,125.6 & 0.001327 \\
+Fixed chain$^{\dagger}$ & 20.602 & 2,328.2 & 1,540.8 & 3,868.9 & 0.001274 \\
+Fully connected$^{\dagger}$ & 26.003 & 4,078.6 & 1,585.5 & 5,664.1 & 0.001563 \\
+AgentPrune$^{\dagger}$ & 35.707 & 9,429.3 & 2,447.6 & 11,876.9 & 0.002883 \\
+DyTopo & 29.526 & 7,045.8 & 1,553.5 & 8,599.3 & 0.001989 \\
+G-Designer & 42.855 & 14,907.8 & 3,059.4 & 17,967.3 & 0.003936 \\
+ST-EVO$^{\dagger}$ & 58.621 & 13,223.8 & 4,640.0 & 17,863.8 & 0.004768 \\
+TodyComm$^{\dagger}$ & 75.109 & 13,696.5 & 5,231.9 & 18,928.4 & 0.005194 \\
+\bottomrule
+\end{tabular}
+\par\footnotesize $\dagger$ Known usage only; historical unknown attempts retained separately.
+\end{table*}

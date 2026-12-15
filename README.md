@@ -1,5 +1,10 @@
 # Dynamic Multi-Agent Communication for LLM Reasoning
 
+For paper Table 4, the committed [token metrics packet](results/paper_token_metrics_20261215/README.md)
+includes all twelve methods' input/output token totals, per-question averages,
+supporting usage records, and ready-to-paste LaTeX. No inference rerun or private
+logs are needed to use or rebuild those tables.
+
 A research framework for studying **which LLM agents should communicate, and when**. Agents solve the same problem independently, exchange responses over a directed graph, and revise their answers across synchronized reasoning rounds. The proposed learned controller scores candidate communication edges so that the system can retain useful exchanges and reduce redundant context.
 
 This CSE 585 project includes a communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. Saved final comparison outcomes and the requested twelve-method single-worker timing study are complete; DySCo was subsequently excluded from the paper's evaluation scope. The teammate's MLP report describes real training and separate answer/code final-test studies, whose raw artifacts are not included in this clone. These results do not by themselves establish a learned-routing benefit over a matched baseline. Older readiness sections below retain their historical scope.

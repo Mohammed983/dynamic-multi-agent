@@ -48,6 +48,15 @@ data/*
 !/results/independent_diagnostic_aqua_v2_summary.json
 !/results/real_pilot_plan.json
 !/results/real_pilot_references.jsonl
+# Paper-ready token metrics and reviewed usage-only evidence, usable in a fresh clone.
+!/results/paper_token_metrics_20261215/
+/results/paper_token_metrics_20261215/*
+!/results/paper_token_metrics_20261215/README.md
+!/results/paper_token_metrics_20261215/per_question_usage.jsonl
+!/results/paper_token_metrics_20261215/provenance.json
+!/results/paper_token_metrics_20261215/summary.json
+!/results/paper_token_metrics_20261215/table4_tokens.tex
+!/results/paper_token_metrics_20261215/table4_tokens_per_question.tex
 *.pt
 # Python environments
 env/
