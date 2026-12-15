@@ -1,5 +1,10 @@
 # Research paper handoff: dynamic multi-agent communication
 
+> Later integration: remote commits `badfda8` and `aefe778` add MLP final-test
+> reporting and HumanEval support beyond this document's inspection snapshot.
+> See [MLP_REPORT.txt](MLP_REPORT.txt) and the merged experiment protocol before
+> relying on the historical statements below about missing MLP results/support.
+
 > December 15 context update: read [RESEARCH_INTENT_HANDOFF.md](RESEARCH_INTENT_HANDOFF.md)
 > first for recovered motivations, corrections and reporting scope, and
 > [docs/CHAT_REVIEW_COVERAGE.md](docs/CHAT_REVIEW_COVERAGE.md) for the independent

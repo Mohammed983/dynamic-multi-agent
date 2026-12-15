@@ -1,5 +1,13 @@
 # Research intentions and decision history
 
+> Integration note, December 15: the subsequent push fetched and merged remote
+> commits `badfda8` and `aefe778`, which supply newer MLP reports, 580-question
+> runners and HumanEval controller support. Statements below about missing MLP
+> support/results describe the recovery's earlier local evidence snapshot.
+> Consult [MLP_REPORT.txt](MLP_REPORT.txt) and the merged
+> [protocol](docs/EXPERIMENT_PROTOCOL.md) for that subsequent evidence; this
+> intent recovery did not independently audit those newly fetched experiments.
+
 Recovered December 15, 2026 for the teammate writing the eight-page report from a separate clone. **Read this before PAPER_HANDOFF.md.** This document transfers reasoning from conversations; PAPER_HANDOFF.md supplies the much larger implementation/evidence map. Neither a chat assertion nor an assistant recommendation is experimental proof.
 
 ## What the report is trying to explain
