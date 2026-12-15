@@ -43,6 +43,9 @@ def test_self_contained_contract_applies_to_peers_and_final_without_private_inpu
         final_contract.build_request(item|{'test':'PRIVATE'},0,0,[],[])
     code='    import math\n    def helper(x):\n        return math.floor(x)\n    return helper(a+b)\n'
     assert parse_continuation(item['question'],code).syntax_status=='valid'
+    over='\n'.join('    '+line if line.strip() else line for line in code.splitlines())
+    aligned=parse_continuation(item['question'], over)
+    assert aligned.syntax_status=='valid' and aligned.continuation==code.rstrip('\n')
 
 
 def test_final_evaluator_uses_test_partition_only(monkeypatch):

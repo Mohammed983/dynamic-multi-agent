@@ -1,0 +1,143 @@
+{
+  "thread": {
+    "id": "6b108ece-9118-83ea-9878-404ea6926cbf",
+    "kind": "chatgpt",
+    "projectId": "g-p-6b038aa2abcc8191a561379deaabae03",
+    "status": "idle",
+    "updatedAt": 1796248181.343,
+    "title": "Research Workload Comparison",
+    "summary": null
+  },
+  "turnPages": 1,
+  "itemPages": 0,
+  "olderCursor": null,
+  "turns": [
+    {
+      "id": "d58ff07e-7e28-4a4f-a3ed-0c06cf02d829",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796248172.884,
+      "completedAt": 1796248176.072308,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "d58ff07e-7e28-4a4f-a3ed-0c06cf02d829",
+          "content": [
+            {
+              "type": "text",
+              "text": "so if they're each recreating the models in their own work. Is the result that we have a different score for each model in each of the additional papers? or how does that work?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "6defb313-b573-5e1c-9c3a-478f36ee2030",
+          "text": "Yes. **The same method can have a different score in every paper that reruns it.** The score belongs to the **method under that paper\u2019s experimental setup**.\n\nFor example, G-Designer\u2019s original paper ran its multi-agent methods with GPT-4 at temperature **1.0**. ST-EVO reran G-Designer as a baseline using **gpt-oss-120b at 0.1**. They\u2019re evaluating the same communication method with different underlying LLMs and decoding settings, so even on the same benchmark the scores can differ. :chatgpt-content-reference{index=\"0\"}\n\nFor your project, if you rerun G-Designer with **GPT-4o-mini** on your held-out questions, you\u2019ll get another G-Designer score. That\u2019s the score to compare directly with your adaptive method when both use the same backbone, questions, and scoring. The published scores tell you how G-Designer performed in those authors\u2019 setups."
+        }
+      ]
+    },
+    {
+      "id": "4cdf7f32-30b1-4322-a076-a7676ea6e96c",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796247911.561,
+      "completedAt": 1796247935.642659,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "4cdf7f32-30b1-4322-a076-a7676ea6e96c",
+          "content": [
+            {
+              "type": "text",
+              "text": "across these 6 papers. What temperature was used for the LLMs"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "1a722507-fe2a-5107-b8b9-9eac40bae699",
+          "text": "The six papers used LLM decoding temperatures ranging from **0 to 1**. G-Designer varied the temperature by baseline type.\n\n| Paper | LLM decoding temperature |\n|---|---|\n| **TodyComm** | **Default** for GPT-4.1-nano unless otherwise specified. The paper gives no numeric value. :chatgpt-content-reference{index=\"0\"} |\n| **DyTopo** | **0.3** for agent generation. :chatgpt-content-reference{index=\"1\"} |\n| **DySCo** | **Unverified.** The experimental setup identifies GPT-3.5-turbo, but I couldn\u2019t verify a temperature. :chatgpt-content-reference{index=\"2\"} |\n| **G-Designer** | **1.0** for multi-agent methods and **0.0** for single-execution and single-agent baselines. :chatgpt-content-reference{index=\"3\"} |\n| **AgentPrune** | **1.0** during generation. :chatgpt-content-reference{index=\"4\"} |\n| **ST-EVO** | **0.1** for its own method and the baselines rerun in its setup. :chatgpt-content-reference{index=\"5\"} |"
+        }
+      ]
+    },
+    {
+      "id": "d1b8a3a7-4f58-41fe-97cf-6e3bc90c44fb",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796247402.168,
+      "completedAt": 1796247487.287054,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "d1b8a3a7-4f58-41fe-97cf-6e3bc90c44fb",
+          "content": [
+            {
+              "type": "text",
+              "text": "TodyComm DyTopo DySco, G-Designer, AgentPrune, STEVO"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "d5214d8b-bc49-5dde-953a-fd6c12567f71",
+          "text": "**The six papers generally evaluate prior methods on the newer paper\u2019s workload.** That workload can be a sampled subset or a full benchmark split. TodyComm gives the clearest example of taking two methods on your list, G-Designer and AgentPrune, and running them under a different evaluation protocol.\n\n| Paper | What it did with prior methods |\n|---|---|\n| **TodyComm** | **Reran G-Designer and AgentPrune** on its own five-benchmark adversarial evaluation. It explicitly changed AgentPrune\u2019s pruning interval. It reports 153 MMLU questions and 1,320 GSM8K questions, close to G-Designer\u2019s reported 153 and 1,319, but the benchmark suite differs and matching counts do not establish matching question IDs. :chatgpt-content-reference{index=\"0\"} |\n| **DyTopo** | **Used subsets for some benchmarks.** Its comparison uses 100 APPS Competition problems and 70 stratified Omni-MATH problems, alongside HumanEval and MATH-500. It evaluated baselines including AgentScope in its own setup across four model backbones. :chatgpt-content-reference{index=\"1\"} |\n| **DySCo** | **Used 300 sampled test questions per dataset** for GSM8K, LogiQA, and StrategyQA. Its comparison includes Dense MAD, self-consistency, and fixed sparse topologies under the paper\u2019s own protocol. :chatgpt-content-reference{index=\"2\"} |\n| **G-Designer** | **Evaluated prior methods on its own six-benchmark suite.** It used a common five-agent GPT-4 setup for the main multi-agent comparison. The reported workload includes 1,319 GSM8K questions, 164 HumanEval problems, and a 153-question MMLU subset. So it used full splits for some benchmarks and a subset for MMLU. :chatgpt-content-reference{index=\"3\"} |\n| **AgentPrune** | **Reran or adapted prior methods for its own experiments.** It used DyLAN\u2019s official implementation and adapted GPTSwarm\u2019s agent profiles for the main comparison. I could verify those reruns, but couldn\u2019t verify the exact test-question counts for every main-table benchmark or whether they matched the original baseline papers\u2019 splits. :chatgpt-content-reference{index=\"4\"} |\n| **ST-EVO** | **Reran baselines under a shared setup.** Appendix D specifies the same backbone, prompt template, and temperature, while following original method-specific hyperparameters where available. Its own suite reports 1,319 GSM8K questions, 164 HumanEval problems, and 153 MMLU questions, alongside benchmarks beyond G-Designer\u2019s original suite. :chatgpt-content-reference{index=\"5\"} |\n\nFor your project, **DySCo and DyTopo are the clearest precedents for running head-to-head comparisons on sampled questions**. TodyComm is the clearest precedent for rerunning a named prior method under your own protocol. You can run a G-Designer or AgentPrune baseline on the same fixed held-out questions as your method and report it as a baseline evaluated under your setup."
+        }
+      ]
+    },
+    {
+      "id": "9b731d3c-e2ef-4223-b027-c9f40735da5f",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796247363.389,
+      "completedAt": 1796247375.835304,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "9b731d3c-e2ef-4223-b027-c9f40735da5f",
+          "content": [
+            {
+              "type": "text",
+              "text": "ok. So for the 6 relevant papers here. Can you tell me what their answer to this question was. But before doing that list the 6 papers so that I can confirm the list"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "3b3f4665-89f6-5878-a62b-257e9a70a914",
+          "text": "Your [paper inventory](https://chatgpt.com/library?file_id=libfile_ac5e8d3abb188191a6b6004ba7cdea26&account_id=personal) covers nine papers. I\u2019m assuming you mean these six, which have the most overlap with your project\u2019s benchmarks:\n\n1. **EIB-Learner** \u2014 Shen et al.\n2. **AgentPrune** \u2014 Zhang and Wang\n3. **Adaptive Graph Pruning (AGP)** \u2014 Wu et al.\n4. **AgentDropout** \u2014 Wang et al.\n5. **ST-EVO** \u2014 Wu et al.\n6. **Guided Topology Diffusion (GTD)** \u2014 Jiang et al.\n\nThe other three in the inventory are **TodyComm**, **DyTopo**, and **DySCo**. Is this the six you had in mind?"
+        }
+      ]
+    },
+    {
+      "id": "9d91468c-a6b4-488b-a1ba-381930a74734",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796247325.521,
+      "completedAt": 1796247327.986313,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "9d91468c-a6b4-488b-a1ba-381930a74734",
+          "content": [
+            {
+              "type": "text",
+              "text": "restate what i asked. I am not completely sure whether you undrestand the question"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "e77d905a-200b-56dc-b2b7-a40aeab13b1c",
+          "text": "You\u2019re asking: When a newer paper reruns an older paper\u2019s method as a baseline, does it typically rerun that method on the **entire workload the older paper used**, or does it usually run it on **a smaller subset** for the new comparison?\n\nFor example, if the original paper ran its method on 1,000 questions, would the follow-up usually rerun that method on all 1,000, or might it run both methods on just 200?"
+        }
+      ]
+    }
+  ],
+  "retrieval_scope": "Actual user/assistant messages only; tool/reasoning internals omitted. All returned turn and additional-item cursors followed.",
+  "itemPaginationExhausted": true
+}

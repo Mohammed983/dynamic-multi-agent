@@ -224,9 +224,7 @@ def test_missing_or_emptied_journal_is_not_recreated_on_resume(fast_plan,manifes
     assert not journal.exists() if corruption=='missing' else journal.read_bytes()==b''
 
 
-def test_new_profile_has_cost_evidence_but_no_measured_runtime(fast_plan):
+def test_new_protocol_rejects_historical_profile_cost_evidence(fast_plan):
     from src.methods.dysco.final_reporting import forecast
-    value=forecast(fast_plan)
-    assert value['estimated_token_cost_usd']==pytest.approx(10.0567809)
-    assert value['expected_elapsed_hours_at_observed_throughput'] is None
-    assert value['runtime_measurement_required'] and value['historical_reference_scheduling']['workers']==4
+    with pytest.raises(ValueError, match='Development forecast evidence differs'):
+        forecast(fast_plan)

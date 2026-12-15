@@ -1,6 +1,32 @@
 # Current experiment protocol and dataset decisions
 
-Updated December 8, 2026. This is the starting reference for contributors and
+## Reporting-scope clarification recovered December 15, 2026
+
+The independent [research-intent handoff](../RESEARCH_INTENT_HANDOFF.md) and
+[coverage log](CHAT_REVIEW_COVERAGE.md) recover later user decisions missing from
+the older technical handoff. Their machine-readable provenance is
+`docs/chat_review/reporting_decisions.json`; these are reporting decisions and
+status records, not new executable experiment settings or spending authorization.
+
+- After offline diagnosis, the user explicitly dropped DySCo from the paper's
+  evaluation/results comparison while retaining it as related work. This was
+  decided after seeing results; preserve all original DySCo artifacts and disclose
+  the exclusion rather than describing a complete original six-method comparison.
+- The requested twelve-method single-worker timing scope is complete in
+  `results/single_worker_timing_recovery_20261214_v2/skip_dysco_handoff/requested_scope_report.json`.
+  DySCo and MLP are excluded. Historical four-worker timing retains its own label.
+- The separate opt-in HumanEval SC run at
+  `results/sc_he_test80_20261214_114930/run/` has 80 score records, 69 passing,
+  and 400 response events. Legacy unsupported baseline records remain unchanged.
+  Any combined SC presentation must identify the separate AST contract/run.
+- In this recovery the owner clarified that 100 questions per non-code benchmark
+  balanced useful evaluation coverage with cost; no formal power calculation was
+  supplied. The final shared-versus-specialized MLP choice was left to the teammate.
+
+All dataset locks, original plans, source capsules, journals, scores and hashes
+remain unchanged. Dated sections below retain their original status boundaries.
+
+Updated December 14, 2026. This is the starting reference for contributors and
 coding agents explaining this project or preparing experiments. Read this
 alongside the [README](../README.md); the root [AGENTS.md](../AGENTS.md) and
 Cursor's always-applied evaluation rule point here. Historical implementation
@@ -20,6 +46,235 @@ locks. The short map is the README section **Benchmark splits**.
 
 These pointers restate the locks below. They do not change membership, hashes,
 or which questions any completed run used.
+
+## Single-worker latency measurement (December 14, 2026)
+
+The user requested a new standalone latency study with **one question worker**,
+including all seven baselines and six research methods, excluding MLP. The new
+lock is `configs/single_worker_timing_20261214_v1.json`; operating instructions
+are in `docs/single_worker_timing.md`. Use the same frozen validation identities
+as the historical timing study: 20 measured and four warm-up questions per
+benchmark (120 measured / 24 warm-up per method). This is a scheduling/measurement
+change, not a dataset or controller-training change. Historical four-worker
+plans, evidence and hashes remain unchanged and must retain their original labels.
+
+One method runs at a time in a fresh process, directly executing one question at
+a time without a question thread pool. Native method algorithms and fixed graph
+edges remain unchanged. Self-Consistency HumanEval explicitly uses the existing
+opt-in AST contract rather than relabeling unsupported historical baseline records.
+The primary metric is observed per-question generation duration, with API and
+admission times disclosed separately. Startup, client construction and final
+functional scoring are excluded; this timing-only run does not produce new
+functional accuracy evidence. Warm-ups remain separate and invalids stay included.
+
+Durable per-response journals/controllers and per-question traces retain partial
+work. Detached execution with caffeinate protects against terminal closure and
+idle sleep, but not lid sleep or power loss. Detected sleep/discontinuity censors
+the method trial and stops further dispatch. No retries, replacement calls or
+cached/resumed traces may become primary measurements. Preparation is offline;
+paid launch requires the user's explicit funding flag and per-method budget.
+The 580-question final-test membership and all historical data roles are unchanged.
+
+## Single-worker timing after lid closure (December 14, 2026)
+
+The first single-worker run completed six whole 144-question method trials:
+Vanilla, CoT, Self-Consistency, fully connected, empty and ring. A sleep/clock
+discontinuity stopped Static sparse at 22:23 UTC (17:23 ET). Its 382 responses
+and charges remain retained, with zero unresolved dispatches or unknown holds.
+One of its 48 traces is incomplete; that interrupted method trial remains
+censored and cannot be completed by replay into a fresh primary timing result.
+All six research method trials remain unstarted in this study.
+
+The user's resume request is prepared under
+`configs/single_worker_timing_recovery_20261214_v1.json`. Reuse the six complete
+uninterrupted trials; run a new whole 144-question Static sparse trial followed
+by the six previously unstarted research methods, all with one question worker
+and one active method. The separate recovery output binds the original event
+heads, immutable evidence, complete-trial sessions and historical charges.
+Neither the old halt nor its source hashes are changed. No unknown-request
+replacement is allowed. This is an explicitly disclosed new whole-method timing
+allowance, not an automatic retry or relabeled cached continuation. Launch needs
+funding, a per-method cap and `--restart-interrupted-trial`. Preparation makes no
+provider calls. Combined reports disclose both collection epochs and preserve
+the historical interrupted charges. See `docs/single_worker_timing.md`.
+
+## Second single-worker timing recovery (December 14, 2026)
+
+The first recovery completed a fresh Static sparse trial, bringing the complete
+single-worker method count to seven. DyTopo then stopped on a detected sleep/
+clock discontinuity, retaining 174 responses with zero unknown holds. Its partial
+trial remains censored. ST-EVO, AgentPrune, G-Designer, DySCo and TodyComm remain
+unstarted. The user requested a new launch command.
+
+`configs/single_worker_timing_recovery_20261214_v2.json` binds the next recovery:
+reuse the seven complete method trials from their actual evidence roots; collect
+a fresh whole DyTopo trial and the five unstarted method trials, each with one
+question worker. All original scientific source bytes are retained; only new
+recovery orchestration is added in a separate capsule. Both historical interrupted
+trials, event heads and cumulative charges remain pinned. No unknown-request
+replacement is authorized. The funding and fresh-interrupted-trial launch flags
+are still required. Offline preparation does not launch inference. Combined
+reports disclose the collection epochs and carry both censored trials' costs.
+
+## User omission of DySCo from single-worker timing (December 14, 2026)
+
+The user requested skipping DySCo while the second recovery was running. The
+requested timing scope is now twelve methods, excluding MLP and DySCo. Existing
+DySCo final-test accuracy/cost and historical four-worker timing remain unchanged;
+no missing single-worker DySCo latency may be presented as measured.
+
+The active frozen launcher has no live skip switch. A separately source-bound
+method-boundary handoff under
+`results/single_worker_timing_recovery_20261214_v2/skip_dysco_handoff/plan.json`
+waits for a complete G-Designer trial, asks the existing supervisor to drain
+before DySCo starts, and launches the previously authorized, unstarted TodyComm
+worker with its same original immutable source, output, receipt, call cap and
+budget. No extra call or spending allowance is added, and no active question is
+interrupted to implement the omission. Any earlier failure or unexpected DySCo/
+TodyComm start stops the handoff for inspection. The old all-thirteen report
+stays incomplete; a separate requested-scope report explicitly names DySCo as
+excluded and assesses the twelve requested methods. Scientific settings, cohorts,
+old source hashes and all paid evidence remain unchanged.
+
+## Standalone timing and parallel accuracy (December 12, 2026)
+
+Standalone runtime estimation now has a separate validation-only lifecycle under
+`src/runtime_timing/`, prepared and checked through
+`experiments.runtime_timing_offline`. Its public membership lock is
+`configs/standalone_timing_validation_20261212_v1.json`: four warm-up and twenty
+measured questions per benchmark, 144 per method, chosen by seed 20261212 within
+public input-length strata of the historical development cohort. HumanEval uses
+only its 24 active v2 validation tasks. All actual fitting/internal-development
+provenance is audited by key and normalized question group. This adds no new
+training role or final-test membership and authorizes no paid calls.
+
+Timing runs one method at a time in separate processes with four question workers,
+the fixed model/decoding contracts and one 500-RPM / 200,000-reserved-TPM allocation.
+API, admission, durable storage, local work, tools and scoring are recorded
+separately. Full-580 runtime estimates use benchmark-stratified trajectory
+bootstrap and quota replay; actual parallel-batch elapsed remains a different
+reported quantity. Interrupted/cached timing cannot masquerade as a fresh trial.
+
+The shared broker has an additive schema-2 implementation with indexed narrow
+scheduling rows, immutable bulky evidence, read-only inspection, response inboxes
+and actual-dispatch barriers. Schema-1 paid controllers remain read-only. A fresh
+continuation requires verified parent evidence, sustained six-process/four-worker
+offline repair evidence, unchanged scientific sources/checkpoints and new
+source-bound plans and launch receipts. No source hash or paid database is
+rewritten to make a continuation pass.
+
+The December 12 inventory retains ST-EVO and AgentPrune at 580 scored each;
+DyTopo, G-Designer, DySCo and TodyComm have 412, 457, 550 and 140 outcomes remaining.
+Only those four methods may generate in a repaired accuracy continuation. All
+paid responses, invalids, scores, call ceilings, costs and historical holds carry
+forward. Current preparation/testing is offline; live timing and final continuation
+need their separate future funding authorizations. See
+[the implementation plan](standalone_timing_parallel_accuracy_implementation_plan_20261212.md)
+and [the operating guide](runtime_timing.md) for command contracts and evidence.
+
+The user authorized the frozen validation timing study on December 12 with no
+additional budget restriction. The separate v2 funding decision binds its exact
+source plan, 864 validation episodes and 26,544-call maximum, with zero replacement
+allowance. Integer ledger budgets use the full frozen context envelopes rather
+than an invented expected bill. The first v1 launch stopped before receipt or
+inference when a native data path resolved inside the capsule; that evidence is
+preserved. A fresh v2 capsule corrects only the data-path binding and is checked
+through its actual offline entrypoint before launch. Scientific method behavior,
+checkpoints, data roles and the final test are unchanged.
+The authorized v2 timing run has started; its funding decision and source-bound
+launch receipt are linked in `research/standalone_timing_live_launch_20261212.json`.
+The source-bound terminal coordinator in `experiments/timing_then_accuracy.py`
+can attach to that study, save the standalone estimates, then launch the prepared
+remaining accuracy continuation when invoked with funding confirmation. Its own
+plan is `results/timing_then_accuracy_20261212_v1/pipeline.json`; existing runtime
+capsules remain unchanged. See `docs/timing_then_accuracy.md` for the one-command
+handoff, logs and stop rules. Preparation and offline tests do not start it.
+
+## Reviewed method timing recovery (December 13, 2026)
+
+The December 12 timing campaign stopped on one G-Designer HTTP 520 response.
+DyTopo, ST-EVO and AgentPrune each completed and scored all 144 validation
+questions in a single fresh process. G-Designer had three saved responses, one
+unresolved dispatch and four censored warm-up traces, with zero committed
+questions. The original controller, responses, traces, outcomes, scores, source
+capsule, receipt and event hashes remain unchanged.
+
+`configs/standalone_timing_recovery_20261213_v1.json` binds the reviewed recovery.
+Primary timing eligibility is one complete uninterrupted fresh 144-question
+trial **per method**, with explicit source-bound provenance across reviewed
+epochs. Whole completed method trials may be reused; cached or censored question
+trajectories cannot be relabeled as fresh. The three completed methods are
+retained. G-Designer receives a new whole-method timing trial; DySCo and TodyComm
+start their previously unrun trials. Membership, prompts, model, decoding,
+native controllers, checkpoints, tools, scoring and rate settings are fixed.
+Correctness scores do not determine what is reused or restarted.
+
+The aborted G-Designer trial remains diagnostic evidence and is disclosed in the
+report. Its unknown maximum charge of 1,731,600 nano-USD stays held; its three
+known response charges and four physical attempts remain in cumulative costs
+and call counts. The fresh trial has its original 2,160-call allowance, so its
+new reviewed cumulative ceiling is 2,164, including those four retained attempts.
+This is an explicit new measurement allowance, not a reset or an automatic
+request retry. The old ceiling and receipts are untouched. No invalid committed
+item is regenerated, and API retries remain zero.
+
+The recovery source plan and terminal coordinator are prepared separately.
+Launching requires the terminal funding flag. Estimates disclose different
+collection epochs and the censored provider-failure trial; conditional bootstrap
+intervals do not quantify provider-failure probability or cross-session drift.
+Final-test generation remains separate, with the previously preserved outcomes,
+charges, holds and physical-call ceilings. See
+`docs/g_designer_timing_recovery_20261213.md` and `docs/timing_then_accuracy.md`.
+
+## Observed average question runtime (December 13, 2026)
+
+The user clarified that the runtime target is the **observed average time per
+question**, independent of a projected 580-question workload. The current metric
+decision is `configs/observed_question_timing_20261213_v1.json`. Use each complete
+trace's recorded monotonic elapsed duration (`seconds`), reporting arithmetic means by method and
+benchmark over the **120 measured questions** (20 per benchmark). Report the
+24 warm-ups separately; an all-144 mean is a secondary descriptive statistic.
+Retained invalid outcomes remain included. These are observed generation
+latencies with four concurrent question workers, including quota/admission waits
+and in-question tools/local work. Process startup and final functional scoring
+remain separate. Batch elapsed divided by question count measures throughput,
+not mean question latency.
+
+Bootstrap and full-580 quota-replay forecasts are no longer required for this
+runtime metric. The existing forecast coordinator was interrupted after timing
+completed, before remaining final-test generation began. Preserve its historical
+plans, frozen sources, completed timing evidence, receipts, logs and hashes.
+The 580-question accuracy membership lock is unchanged; this clarification does
+not launch or authorize paid inference.
+
+The current terminal launcher for the independently prepared accuracy continuation
+is `experiments/run_remaining_sample_580.sh --funding-confirmed`. It delegates to
+the unchanged frozen capsule in `results/parallel_sample_580_repaired_20261213_v1`,
+resumes the four unfinished methods with four workers each and audits all six at
+580 saved/scored outcomes. Caffeinate covers generation, scoring and the audit;
+no timing forecast runs. Its `--check` mode is offline. Historical coordinators,
+method settings, membership, budgets, call ceilings and evidence are preserved.
+
+## Reviewed DySCo accuracy recovery (December 14, 2026)
+
+The December 13 accuracy continuation stopped at 05:14 ET on December 14 with
+one unanswered DySCo HumanEval verifier request. The frozen client maps its
+exception to connection/timeout; no HTTP status or precise transport cause was
+retained. Five methods finished 580 committed/scored questions each. DySCo
+finished all 500 numeric/option questions and 43 HumanEval questions; 37 remain.
+
+`configs/dysco_accuracy_recovery_20261214_v1.json` binds one exact request/hash/
+lease for a separately prepared recovery. The parent controller and halt remain
+unchanged. The fresh capsule imports all responses and unchanged outcome/score
+bytes, retains the unknown 1,544,100-nano-USD charge and physical attempt, keeps
+the existing $30 and 45,240-call ceilings, and activates only DySCo with four
+workers. Scientific behavior, checkpoints, prompts and the locked 580 membership
+are unchanged. Preparation is offline and does not authorize inference. Launch
+requires both funding and explicit exact-failed-request-replacement flags; any
+new failure stops without automatic retry. The original sustained controller
+proof is retained with unchanged tested controller bytes and sufficient tested
+evidence size. See [the recovery guide](dysco_accuracy_recovery_20261214.md) for
+the new command and verification scope.
 
 ## Current framework readiness
 
@@ -855,6 +1110,75 @@ final test and was not used to tune the controller.
 
 ## Seven baseline held-out runners (December 5, 2026)
 
+December 11 parallel scheduling proposal: the user requested a plan for the six
+paper methods to run concurrently within 60% of recorded account capacity.
+The design is `docs/parallel_sample_580_plan.md`, with its machine-readable
+decision in `configs/parallel_sample_580_plan.json`: aggregate 3,000 RPM /
+1,200,000 reserved TPM, retaining per-method 500 RPM / 200,000 reserved TPM
+ceilings. While static sparse runs separately, reserve its full allocation and
+restrict the six-method shared pool to 2,500 RPM / 1,000,000 reserved TPM.
+The separate implementation is `src/parallel_eval/`, prepared through
+`experiments.parallel_sample_580`, with six processes and sixteen independent
+question workers each. A shared SQLite WAL controller enforces aggregate/method
+RPM, reserved TPM and cumulative budgets, preserves imported responses and held
+charges, and rejects unresolved dispatches without automatic retries. A fresh
+launch receipt binds one replacement attempt per named historical failed slot;
+only those attempts extend the physical-call ceiling, with unchanged dollar caps. ST-EVO
+retains question-local stochastic choices under a computation-only RNG lock.
+The new continuation binds fresh source snapshots and historical evidence; it
+does not rewrite existing runtime locks. `experiments/run_six_parallel.sh` loads
+the project `.env` in Python and wraps the explicit funded launch in
+`caffeinate -is`. Offline fixtures and deployment toys remain distinct from paid
+parallel throughput/accuracy; preparation does not authorize inference.
+
+December 11 four-worker continuation: after the user stopped the sixteen-worker
+batch, the saved controller contained 276 new dispatched calls, all with committed
+responses, and no unresolved local/public-tool operations. The requested next
+profile uses four independent question workers per method (24 across six methods).
+`experiments/run_six_parallel_4_workers.sh` launches the fresh source-bound
+continuation prepared by `experiments.parallel_sample_580_offline continue-4`.
+The old plan, journal/controller and receipts remain historical. A consistent
+paid-parent SQLite snapshot binds its event head and prior funding references;
+all responses, graph/tool artifacts, outcomes, scores, known costs and held charges
+carry forward. Prior physical calls become the new cumulative baseline, with the
+same dollar and physical-call ceilings and no new replacement allowance. Preparing
+this handoff rejects a live writer, unknown/failed dispatch, unresolved local
+operation, scientific/dependency changes or a recent dispatch window. No paid
+inference is launched during preparation. New worker processes receive one
+forwarded interrupt from the supervisor and drain in-flight calls before exit.
+
+December 10 overnight queue: `experiments.overnight_sample_queue` prepares the
+remaining empty/fully-connected work and all six paper-method adaptations for
+the locked 580 questions, without launching inference. It preserves trained
+checkpoint identities and the four-agent G-Designer sample policy. DySCo uses
+the current opt-in HumanEval adaptation. Each method retains its existing budget;
+TodyComm's sample ceiling remains $241.666666666. The queue runs methods
+sequentially and records each method's status and log; a failed or interrupted
+method is not retried automatically. A fresh baseline recovery epoch must bind
+every earlier unknown-charge disposition to its original recovery authorization.
+Unknown charges remain reserved. Fresh ST-EVO `sample` receipts last 24 hours
+to cover an overnight workload; historical receipts and plans are preserved.
+The queue's source snapshots and fresh native plans bind the executable changes.
+Its launch command requires explicit funding and exact-replacement flags.
+`caffeinate -is` wraps the queue for its entire lifetime; it does not impose an
+18-hour runtime or justify extra questions, repeated trials, or budget increases.
+
+December 10 operational recovery: the 580-sample empty run stopped after 356
+scored questions with an HTTP 503; fully connected stopped after 326 with a
+provider error without a retained HTTP status. Both have one failed attempt
+with unknown usage. Plain resume intentionally refuses these journals.
+`experiments.recover_baseline_sample` prepares an additive recovery plan and
+source snapshot without inference. Its explicit
+`--confirm-exact-failed-request-replacement` launch flag authorizes one exact
+failed-slot replacement and continuation, reusing committed responses and
+retaining the original unknown-charge reservation under the original method
+budget. New failures stop; no automatic retries or answer repair are allowed.
+The original plans, receipts, journal prefix, membership and method settings
+remain preserved. Each launch writes a fresh funding receipt and checks the
+recovery source hashes. `experiments/resume_empty_and_fully_connected.sh` runs
+these two prepared recoveries sequentially. Preparation and offline tests do
+not authorize or launch paid inference.
+
 Vanilla, Chain-of-Thought, Self-Consistency, fully connected, empty, ring, and
 static sparse now share one held-out runner, `src/baselines_final.py`, locked by
 `configs/baselines/final_test.yaml`. They use the frozen 2,286-question cohort.
@@ -865,6 +1189,55 @@ list is this runner's fixed `static_sparse` edges `0→1, 1→2, 2→3`. It does
 sample a graph. Saved calls replay after a crash. A provider failure with
 unknown usage stops that method and is not retried. Preparing a plan or writing
 this runner does not authorize spend.
+
+The Monday poster Vanilla journal is one direct call at temperature 0. That
+journal is not rewritten. Future baseline plans, including the 580-question
+test, sample Vanilla at temperature 1, the same temperature as the other
+baselines. The saved 2,286 plan still binds Vanilla at temperature 0, so it
+no longer matches this lock. The fresh baseline plan for the 580 questions is
+`results/baselines_sample_580/plan`, plan id
+`5fef0eaed95702be7aa2cc342ffa0d67c0ac09eaae64933d6e6677fc69d3e87c`. It selects
+the locked 580 keys and makes no provider call. Its only run stage is
+`sample`. Preparing or checking it does not authorize spend. The six paper
+methods have the same kind of plan. Each keeps the 2,286-question parent cohort
+on disk, records the locked 580 keys, and has made no provider call. Checking
+one does not authorize spend, and a later run cannot expand it to the parent
+pool or the 120-question poster subset. Saved 2,286 plans stay historical.
+DyTopo is `results/dytopo_sample_580/plan`, plan id
+`115551aec005048fa1d29e1798265c7790535105921cb07440446b0c18c47692`, nominal call
+cap 24,000, proposed ceiling $10. DySCo is `results/dysco_sample_580/plan`,
+plan id `d63e8f2f0f0175b11701b7a10fac1fa5106a89b72c504278510631b02a9b14b5`, 500
+supported questions and 80 unsupported HumanEval tasks, maximum 39,000 calls,
+proposed ceiling $30. G-Designer is `results/g_designer_sample_580/plan`, plan
+id `fb4938947728e0df2741c10289bc91cb1f06c798520bbe132d20ecbf821f9603`, the
+trained 4-agent, 3-round policy, 8,700 nominal calls, proposed ceiling $15.
+AgentPrune is `results/agentprune_sample_580/plan`, plan id
+`9dc64d5da8c86696261c3814ff3e4ecbd7b418dfff60581668eebf5eaea36f08`, 7,180
+logical generation calls, proposed ceiling $20. ST-EVO is
+`results/st_evo_sample_580/plan`, plan id
+`b14d768336bc6aeb980b43240253470d9f3df529a7e498d9813d50251cc5a706`, 7,540
+nominal calls, proposed ceiling $30, and its only run stage is `sample`.
+TodyComm is `results/todycomm_sample_580/plan`, plan id
+`e111088c0acbc63fc79c5001e60aed057865b29241d91143aa4182eaa0f9788e`. Its smoke
+keys stay empty because the 12-question smoke is not this run set. The only
+run stage is `sample`: 13,920 calls at the locked $5 smoke ceiling scaled by
+580/12, which is 241,666,666,666 nano-USD. Smoke, poster, and the remaining
+2,274 questions are refused. That ceiling is a proposed cap.
+`authorize-final-sample` with explicit funding writes the receipt; preparing
+the plan does not.
+
+The numeric and option prompts keep the final-answer line and do not forbid working, and
+they do not ask the model to reason step by step. That request stays on
+Chain-of-Thought. Self-Consistency still samples the Chain-of-Thought prompt
+at temperature 1.
+On December 6, 2026 a tied vote stopped being left blank. The smallest number
+wins a numeric tie, and the earliest letter wins an option tie. A last line
+that contains the answer marker but extra text uses the last number or allowed
+letter after that marker. Saved call journals are not rewritten; a later
+inspection of an older self-consistency aggregate can disagree with this rule.
+HumanEval Vanilla asks for one fenced function-body continuation. A response
+that is only that fence is scored; prose around it is not. The answer-only poster
+journal was discarded and vanilla was rerun under this contract.
 
 ## Poster subset: 20 questions per benchmark (December 5, 2026)
 
@@ -1484,3 +1857,98 @@ settings. The corrected executable requires a fresh continuation plan and source
 capsule, preserving all earlier plans and paid outputs. Offline replay of the two
 already-paid candidates verifies scoring and cached reuse without new provider
 requests; it does not establish completed HumanEval training or smoke evidence.
+
+
+### DySCo HumanEval adaptation (December 10, 2026)
+
+The opt-in `dysco_humaneval_ast_v1` contract is frozen in
+`configs/dysco_humaneval_v1.yaml`. It adds strict JSON code envelopes, shared
+continuation extraction with fixed-point validation, AST-key agreement, and
+weighted-group selection of the greatest trust/confidence contributor (agent ID
+breaks contribution ties). AST equality is a syntactic proxy, not semantic
+equivalence. Judges remain public-only; final functional scoring uses the pinned
+isolated evaluator after outcome commitment. The new final schema requires the
+locked 580 sample, supports all 580 tasks, and allows at most 45,240 calls.
+Legacy plans and their unsupported HumanEval outcomes remain historical.
+
+The current working-tree revision parser is answer-authoritative: a valid
+keep/revise label does not veto the emitted answer. Earlier notes about strict
+keep/change rejection describe historical frozen runtimes; their invalids stay
+invalid. The new code contract records decision mismatches without repair.
+Numeric/option runtime behavior is preserved by this extension.
+
+A separate first-two-in-frozen-order HumanEval v2 validation smoke is prepared
+through `experiments.dysco_humaneval_smoke`, with a $0.50 ceiling and 156-call
+maximum under the shared 500 RPM / 200,000 reserved TPM allowance. The user
+explicitly requested real validation smoke testing in this chat. This is no
+authorization for final-test inference. Offline fixture scores never execute
+final-task programs or establish model quality. Verification and live evidence
+will be recorded separately; preparation alone does not establish live success.
+
+
+The DySCo validation smoke subsequently completed two frozen attempts on four
+distinct v2 validation questions. The first two emitted a wrong JSON key and
+remain invalid (2 calls, $0.000348600). A fresh explicit-key prompt tested the
+next two validation IDs: HumanEval/86 passed isolated functional tests after a
+complete round; HumanEval/21 emitted an outer Markdown JSON fence during revision
+and remains invalid (49 calls, $0.004525650). Total cost is $0.004874250, with
+zero held unknown usage. No item was repaired or regenerated. All 49 second-run
+responses replayed without new provider calls or program execution and preserved
+the journal hash. These are operational validation results, not evidence of an
+accuracy benefit or reliable JSON conformance. See the implementation plan's
+verification record and `results/dysco_humaneval_validation_smoke_v3/review.json`.
+The active prompt choice is `explicit_json_keys_v2` in the adaptation lock.
+
+## HumanEval Self-Consistency opt-in contract (December 12, 2026)
+
+The additive `self_consistency_humaneval_ast_v1` implementation uses
+`configs/baselines/self_consistency_humaneval_v1.yaml` and
+`experiments.self_consistency_humaneval`. Legacy baseline profiles retain their
+unsupported HumanEval SC outcomes. The new default scope is the exact ordered
+80-task HumanEval projection of the locked 580 test, with five independent CoT
+samples (400 calls). Development scopes use the first two v2 validation IDs
+or all 24. The optional full-580 adapter remains outside this initial code-only
+implementation; it cannot launch through this CLI.
+
+The extractor requires unchanged function-body bytes, rejects shared-parser
+indentation rewriting and top-level escapes, and preserves provider terminal
+metadata. Valid programs group by pinned Python AST; largest group wins, ties
+and representatives use the earliest fixed sample index. All K slots are
+consumed even when earlier samples are invalid; unknown accounting or protocol
+metadata stops dispatch without retries. This explicit fixed-sampling policy
+applies only to this opt-in contract. AST equality is a syntactic proxy, and
+all-distinct selection is reported as such. Functional scoring uses only the
+committed selected program in the isolated evaluator, never to choose a sample.
+
+Preparation and offline verification authorize no spend. Launch requires a
+fresh root-bound receipt, explicit budget and available rate allocation.
+Readiness, live validation and final accuracy are separate evidence milestones.
+See `docs/self_consistency_humaneval_support_plan.md` and the new offline tests.
+
+## DySCo offline formatting correction (December 14, 2026)
+
+The user requested correction after the completed 580-question diagnosis, with
+no model calls and no changes to old results. This is a new configuration for
+future experiments, not a rescore or a continuation of the completed test.
+Numeric/option prompts now emit reasoning before the explicit answer at both
+solve and revision stages (`reasoning_first_reference_free_judge_v4`). The new
+parser version accepts the documented new order and the historical order, while
+retaining strict field, explicit-answer and feedback validation. Reasoning is
+never substituted for an invalid answer.
+
+`configs/dysco_humaneval_v1.yaml` now binds `reasoning_first_json_v3`,
+`single_json_fence_v2` and `shared_continuation_matching_function_v2`. Code solve
+and revision prompts request reasoning before code. Exactly one enclosing JSON
+fence may be removed; duplicate keys, prose and ambiguous JSON stay invalid.
+A single repeated function with the exact public signature can supply its body
+without modifying statement bytes. Changed signatures, decorators and extra
+module statements/imports are rejected rather than relocated. Raw responses and
+normalization flags remain in code records. AST voting and functional scoring
+are unchanged; no hidden tests are used to normalize or select code.
+
+Old prompt/parser/code contracts remain inspectable. Current generation requires
+fresh source-bound plans; historical capsules, hashes, journals, scores and
+invalid outcomes remain unchanged. Offline regression tests cover all six
+benchmarks, deterministic replay, malformed-output rejection and completed
+fixture resume. These checks do not establish accuracy improvement. The held-out
+diagnosis does not authorize iterative optimization or new paid inference.

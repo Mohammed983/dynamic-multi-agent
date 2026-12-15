@@ -1,5 +1,5 @@
 """Offline checks for the seven held-out baselines. No provider and no Docker."""
-from src.baselines_final import METHODS, configuration, execute_item, slots
+from src.baselines_final import METHODS, configuration, execute_item, selection, slots
 from src.final_cohort import build
 from src.poster_subset import membership
 from src.method_execution import Ledger
@@ -22,6 +22,8 @@ class Live:
         text = request.messages[0]['content']
         if '3 + 3' not in text or 'HIDDEN_REFERENCE' in text:
             raise AssertionError('provider prompt lost the question or gained a hidden reference')
+        if 'Do not include an explanation' in text or 'Reason step by step' in text:
+            raise AssertionError('vanilla prompt forbids reasoning or requests chain-of-thought')
         usage = dict(input_tokens=4, output_tokens=2, total_tokens=6, cached_input_tokens=0)
         return MethodCompletion('#### 6', usage, 'gpt-4o-mini-2024-07-18', 'r', 'stop', False, None, 0.0)
 
@@ -31,6 +33,8 @@ def test_lock_uses_fixed_sparse_edges_and_seven_methods():
     assert list(settings['methods']) == list(METHODS)
     assert settings['static_sparse_edges'] == [[0, 1], [1, 2], [2, 3]]
     assert settings['self_consistency_humaneval'] == 'unsupported'
+    assert settings['vanilla_temperature'] == 1.0
+    assert settings['temperature'] == 1.0
     assert slots('self_consistency', CODE, settings) == ()
     assert len(slots('empty', ITEM, settings)) == 8
     assert slots('static_sparse', CODE, settings)[-1].endswith('/synthesis')
@@ -88,6 +92,17 @@ def test_unknown_failure_is_not_retried(tmp_path):
         assert 'Unresolved' in str(exc) or 'explicit recovery' in str(exc)
     else:
         raise AssertionError('failed slot was retried')
+
+
+def test_sample_stage_is_the_only_stage_for_the_580_plan():
+    manifest = dict(study='final_test_sample_580_v1', selected_keys=['gsm8k/a'])
+    assert selection(manifest, [], 'sample') == ['gsm8k/a']
+    try:
+        selection(manifest, [], 'poster')
+    except ValueError as exc:
+        assert 'stage sample' in str(exc)
+    else:
+        raise AssertionError('poster stage was accepted for the 580 plan')
 
 
 def test_poster_subset_is_the_frozen_prefix():

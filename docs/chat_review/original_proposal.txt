@@ -1,0 +1,38 @@
+Dynamic Communication Topologies for Scalable Multi-Agent Systems
+
+
+Problem & Motivation
+
+Multi-agent systems use multiple autonomous agents to collaboratively solve complex tasks. Rather than relying on a single agent to perform all reasoning, agents can divide responsibilities, generate independent solutions, and exchange information to arrive at a final answer. This structure has been shown to improve performance on a variety of reasoning tasks [1]. A communication topology defines which agents can exchange information with one another. While recent work has explored generating task-specific communication topologies [2], many multi-agent frameworks still rely on predefined communication structures. In this project, we will explore dynamic communication topologies that adapt communication connections between reasoning rounds using information from agents' intermediate responses.
+
+Why This Problem is Important
+
+Communication is a fundamental scalability bottleneck for multi-agent systems. With N agents, a fully connected system can require N(N-1) communication links, causing token usage, latency, and inference cost to grow rapidly as more agents are added. The original paper already observes sizable increases in runtime and cost when scaling EIB-Learner from five to nine agents, while its scalability experiments stop at only nine agents [3]. However, simply reducing communication is not enough. The paper shows that sparse graphs can prevent valuable insights from propagating, while dense graphs can spread individual agents' mistakes [3]. A scalable system must therefore determine which communication is actually useful.
+
+Importantly, the usefulness of communication can change as reasoning progresses. Before reasoning begins, the system does not know which agents will agree, disagree, become uncertain, or discover important information. After an initial reasoning round, these properties become observable. For example, repeatedly exchanging messages between agents that have already reached similar conclusions may provide little benefit, while communication between agents with conflicting conclusions could be more valuable. Dynamic topology therefore treats communication as an adaptive resource, allowing the system to prune redundant connections and add potentially useful ones as reasoning progresses.
+
+Proposed Approach
+
+We plan to investigate whether adapting communication connections between reasoning rounds can improve the accuracy of multi-agent systems. Our system will use a topology controller to determine which communication edges should be retained, removed, or added for the next reasoning round based on information available during execution.
+
+We will explore a learned controller, such as an MLP that estimates the usefulness of individual communication edges. Potential signals for the controller include agreement or disagreement between two agents, agreement with the emerging consensus, confidence changes between rounds, response similarity between rounds, response similarity between agents, and whether agents provide new information. These signals provide information about whether communication between two agents is likely to be useful in the next round.
+
+Our initial approach will focus on evaluating communication edges independently. As a potential extension, we will investigate whether the usefulness of an edge depends on interactions with other edges, rather than evaluating each communication edge independently. Similarly, we will initially focus on improving task accuracy rather than explicitly optimizing communication cost. Communication cost will still be measured during evaluation, and if the initial approach is successful, we may extend the controller to consider the tradeoff between accuracy and communication cost.
+
+A key constraint is that the controller will make topology decisions using information available during execution rather than the ground-truth answer. We will first study dynamic topology adaptation as an independent approach and then investigate whether it can be applied on top of existing topology-generation methods.
+
+Evaluation
+
+We will evaluate our approach in the domain of LLM-based multi-agent reasoning using six benchmarks used by related topology-generation approaches [2, 3]. These benchmarks cover a range of reasoning tasks: MMLU for general knowledge, GSM8K for grade-school arithmetic, Multi-Arith for arithmetic word problems, SVAMP for more challenging arithmetic reasoning, AQUA for algebraic and mathematical reasoning, and HumanEval for code generation.
+
+We will compare dense, static sparse, and dynamically changing communication topologies across these tasks. Our primary evaluation metric will be task accuracy, allowing us to determine whether dynamically adapting the topology improves reasoning performance. We will also measure communication/token usage, latency, and the number of active communication edges to understand the efficiency and behavior of each topology. We will evaluate how these metrics change as the number of agents increases to determine whether dynamic topology adaptation provides benefits for larger multi-agent systems. Finally, we will conduct ablation experiments to determine which signals used by the controller are most effective for deciding when communication edges should be added or removed.
+
+References
+
+[1] Y. Du et al., “Improving Factuality and Reasoning in Language Models through Multiagent Debate,” Proceedings of the 41st International Conference on Machine Learning (ICML), 2024.
+
+[2] J. Jiang et al., “Dynamic Generation of Multi LLM Agents Communication Topologies with Graph Diffusion Models,” Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (ACL), 2026.
+
+[3] X. Shen, Y. Liu, Y. Dai, Y. Wang, R. Miao, Y. Tan, S. Pan, and X. Wang, “Understanding the Information Propagation Effects of Communication Topologies in LLM-based Multi-Agent Systems,” in Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP), 2025, pp. 12347–12361. doi: 10.18653/v1/2025.emnlp-main.623
+ 
+

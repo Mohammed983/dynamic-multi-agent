@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "status": "four_worker_paid_continuation_preparation",
+  "date": "2026-12-11",
+  "cohort_lock": "configs/final_test_sample_580.yaml",
+  "rate_evidence": "configs/openai_rate_limits.json",
+  "account_limits_as_recorded": {
+    "rpm": 5000,
+    "tpm": 2000000
+  },
+  "capacity_fraction": 0.6,
+  "aggregate_limits": {
+    "rpm": 3000,
+    "reserved_tpm": 1200000
+  },
+  "per_method_limits": {
+    "rpm": 500,
+    "reserved_tpm": 200000,
+    "minimum_start_gap_seconds": 0.12
+  },
+  "while_static_sparse_active": {
+    "external_reserved_capacity": {
+      "rpm": 500,
+      "reserved_tpm": 200000
+    },
+    "six_method_shared_pool": {
+      "rpm": 2500,
+      "reserved_tpm": 1000000
+    },
+    "allocation": "fair admission under shared pool; retain each method's local ceiling"
+  },
+  "after_static_sparse_drained": {
+    "six_method_shared_pool": {
+      "rpm": 3000,
+      "reserved_tpm": 1200000
+    },
+    "release_condition": "writer stopped and last dispatch at least 60 seconds old, with no unresolved in-flight request"
+  },
+  "methods": [
+    {
+      "method": "dytopo",
+      "committed_questions": 0,
+      "remaining_questions": 580,
+      "target_question_workers": 4,
+      "original_budget_usd": 10
+    },
+    {
+      "method": "st_evo",
+      "committed_questions": 416,
+      "remaining_questions": 164,
+      "target_question_workers": 4,
+      "original_budget_usd": 30
+    },
+    {
+      "method": "agentprune",
+      "committed_questions": 0,
+      "remaining_questions": 580,
+      "target_question_workers": 4,
+      "original_budget_usd": 20
+    },
+    {
+      "method": "g_designer",
+      "committed_questions": 0,
+      "remaining_questions": 580,
+      "target_question_workers": 4,
+      "original_budget_usd": 15
+    },
+    {
+      "method": "dysco",
+      "committed_questions": 0,
+      "remaining_questions": 580,
+      "target_question_workers": 4,
+      "original_budget_usd": 30
+    },
+    {
+      "method": "todycomm",
+      "committed_questions": 387,
+      "remaining_questions": 193,
+      "target_question_workers": 4,
+      "original_budget_nano_usd": 241666666666
+    }
+  ],
+  "recovery": "explicit exact failed-slot dispositions; reuse committed calls; keep unknown charges reserved; no automatic retry",
+  "reservation": "conservative prompt bound plus max output; rolling 60-second dispatch window; retain in-flight beyond window",
+  "fairness": "round-robin eligible methods, then eligible questions; no lending above local method ceilings",
+  "fresh_continuation_plans_required": true,
+  "provider_calls_authorized": false,
+  "forecast_hours": {
+    "working_range": [
+      10,
+      18
+    ],
+    "heavy_rounds_scenario": [
+      24,
+      36
+    ],
+    "confidence": "low_until_parallel_timing_exists"
+  },
+  "implementation": {
+    "module": "src.parallel_eval",
+    "cli": "experiments.parallel_sample_580",
+    "script": "experiments/run_six_parallel_4_workers.sh",
+    "prepared_output": "results/parallel_sample_580_4_workers_20261211_v1",
+    "controller": "sqlite_wal_cross_process",
+    "processes": 6,
+    "workers_per_method": 4
+  },
+  "exact_recovery_call_allowance": "one additional physical attempt per explicitly named historical failure, bound to the fresh launch receipt; no new dollar allowance",
+  "parent_paid_run": "results/parallel_sample_580_20261211_v6",
+  "paid_continuation_policy": "require drained responses and completed local tools; preserve paid responses, outcomes, scores, cumulative costs and call counts; add no replacements or dollar/call allowance"
+}

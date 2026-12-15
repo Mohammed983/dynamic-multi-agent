@@ -1,7 +1,8 @@
 # Running the reasoning-mode comparison
 
 The implementation uses the same 282 frozen validation questions as the earlier
-GPT-4o-mini run. Vanilla produces one direct answer, CoT requests step-by-step
+GPT-4o-mini run. Vanilla asks for the final-answer line and does not forbid
+working or request step-by-step reasoning. CoT requests step-by-step
 reasoning, and Self-Consistency (SC) samples the exact CoT prompt independently
 five times by default. SC excludes the 32 HumanEval tasks.
 
@@ -111,11 +112,15 @@ An incomplete/torn journal fails inspection and needs evidence-preserving manual
 resolution. A stale exclusive writer lock requires verifying that its process has
 stopped before manual removal.
 
-Numerical answers require a terminal `#### <number>` line. Options require
-`Final answer: X`, with A–E for AQUA-RAT and A–D for MMLU. The same extraction and
-normalization apply to all new modes. SC gives each valid answer one vote and
-selects a unique plurality; a tied top count or no valid answers is unresolved
-and **incorrect**. Truncated/refused responses are invalid samples; no replacement
+Numerical answers require the marker on the last line. An exact `#### <number>`
+line is used as written. If that last line contains `####` but is not exact, the
+last number after the marker is used. Options use `Final answer: X`, with A–E
+for AQUA-RAT and A–D for MMLU. If that last line contains the marker but is not
+exact, the last allowed option letter after the marker is used. The same
+extraction and normalization apply to all new modes. SC gives each valid answer
+one vote and selects the plurality. A tied top count takes the smallest number,
+or the earliest letter when the answers are options. No valid answers is
+unresolved and **incorrect**. Truncated/refused responses are invalid samples; no replacement
 samples or early stopping are performed. A transport failure leaves a pending
 slot until recovery, rather than becoming an invalid model vote.
 

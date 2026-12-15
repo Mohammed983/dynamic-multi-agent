@@ -5,6 +5,7 @@ scoring is the only path that loads final references or HumanEval hidden tests.
 """
 from datetime import datetime, timezone
 import importlib.metadata
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -46,7 +47,7 @@ def initialize(plan_root, run_root, *, simulated):
     write(run_root/'journal_head.json', seal(dict(binding=identity(verified(run)),
           simulated=bool(simulated), event_count=0, previous=None)))
     from .final_pacing import initialize as initialize_pacing
-    initialize_pacing(run_root, identity(verified(run)), Config(**plan['settings']))
+    initialize_pacing(run_root, identity(verified(run)), Config.from_dict(plan['settings']))
     return run
 
 
@@ -59,9 +60,12 @@ def _load(root):
             or type(run['simulated']) is not bool or run['plan_id'] != identity(plan)
             or run['limits'] != plan['limits'] or run['pricing'] != plan['pricing']):
         raise ValueError('Final run/plan/limit identity mismatch.')
-    config = Config(**plan['settings'])
+    config = Config.from_dict(plan['settings'])
     # No test references or evaluator tasks are passed to the runtime.
     public = read_rows(plan_root/'cohort/questions.jsonl')
+    if plan.get('membership') == 'final_test_sample_580_v1':
+        by_key = {item['key']: item for item in public}
+        public = [by_key[key] for key in plan['selected_keys']]
     origin = verified(read(plan_root/'origin/study.json'))
     banks = {name: study.learned(plan_root/'origin', name, origin, False) for name in BENCHMARKS}
     book = FinalLedger(root, identity(run), run['limits'], run['pricing'],
@@ -210,7 +214,7 @@ def _compute(run, plan, config, item, bank, book, backend):
         text = book.generate(key, prompt, 'evaluation', backend)
         used.append(key)
         return text
-    graph = Graph(config).load(bank['graph'])
+    graph = Graph(config.for_benchmark(item['benchmark'])).load(bank['graph'])
     value, _ = execute(graph, item, generate, identity=call_prefix, dense=False)
     response = book.calls[call_prefix+'/aggregate']['response']
     return dict(run_id=identity(run), plan_id=identity(plan), key=item['key'], arm='pruned',
@@ -240,10 +244,12 @@ def _validate_results(root, run, plan, config, public, banks, book):
                 raise ValueError('Final result/journal/bank replay mismatch.')
 
 
-def evaluate(root, backend, *, evaluator=None):
+def evaluate(root, backend, *, evaluator=None, scope='full'):
     root = Path(root)
     with writer(root):
         run, plan, config, public, banks, book = _load(root)
+        if plan.get('membership') == 'final_test_sample_580_v1' and scope != 'full':
+            raise ValueError('The 580-question AgentPrune plan runs with scope full. Poster stays on the historical plan.')
         if not run['simulated'] and backend.model != config.model:
             raise ValueError('Final provider model differs from the frozen model.')
         if backend.simulated != run['simulated']:
@@ -251,11 +257,21 @@ def evaluate(root, backend, *, evaluator=None):
         book._ensure_dispatch_safe()
         _validate_results(root, run, plan, config, public, banks, book)
         remaining = [item for item in public if not _result_path(root,item['key']).exists()]
+        scope_path = root/'poster_scope.json'
+        if scope == 'poster' and not scope_path.is_file():
+            from ...poster_subset import membership
+            scope_path.write_text(json.dumps({'keys': membership()}), encoding='utf-8')
+        if scope_path.is_file():
+            from ...poster_subset import membership
+            allowed = set(json.loads(scope_path.read_text())['keys'])
+            if allowed != set(membership()) or not allowed <= {item['key'] for item in public}:
+                raise ValueError('AgentPrune poster scope escaped the locked 120 questions.')
+            remaining = [item for item in remaining if item['key'] in allowed]
         # Full completed replay needs no provider, credentials or running container.
         if remaining and not run['simulated']:
             expected = [f'evaluation/pruned/{i["key"]}/round/{r}/agent/{a}'
                         for i in remaining for r in range(config.rounds(i['benchmark']))
-                        for a in range(config.agents)]
+                        for a in range(config.agents_for(i['benchmark']))]
             expected += [f'evaluation/pruned/{i["key"]}/aggregate' for i in remaining]
             if isinstance(backend, LiveBackend) and any(k not in book.calls for k in expected):
                 backend._check()  # Reject an unfunded launch before journal admission.

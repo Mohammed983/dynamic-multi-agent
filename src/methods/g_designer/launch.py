@@ -99,7 +99,7 @@ def prepare(training_plan, cohort, upstream, embeddings, embedding_revision, out
             model = build_model()
             initial_rng = torch.get_rng_state()
         initialization = dict(seed=initial_seed)
-    calls = iterations*batch_size*(policy.agents*policy.rounds+1)
+    calls = iterations*batch_size*policy.calls_per_question()
     pricing = generation['pricing']
     bound = calls*((128000-2048)*pricing['input_nano_usd_per_token']+2048*pricing['output_nano_usd_per_token'])
     budget = money(budget_usd)

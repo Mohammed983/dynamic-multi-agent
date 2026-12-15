@@ -16,6 +16,8 @@ HUMANEVAL_LOCK = poc.ROOT / 'configs/humaneval_sources_v2.yaml'
 SAMPLED = ('gsm8k', 'aqua_rat', 'multi_arith', 'svamp', 'mmlu')
 BENCHMARKS = SAMPLED + ('humaneval',)
 SEED = 20261208
+STUDY = 'final_test_sample_580_v1'
+COUNTS = dict(gsm8k=100, aqua_rat=100, multi_arith=100, svamp=100, mmlu=100, humaneval=80)
 KEYS_SHA256 = '02df02e0e55a74ec495bc2c592cac349bcfdb0ed3de5cfb889d6bf9736a5c848'
 ELIGIBLE_SHA256 = dict(
     gsm8k='4c609398b265cd752091b7a02661333c433af180075590d74939143895b93007',
@@ -70,6 +72,15 @@ def membership():
     """Ordered 580 keys: five sampled benchmarks, then the 80 HumanEval test tasks."""
     _, flat = _load()
     return flat
+
+
+def select(items):
+    """Parent-cohort rows in the locked 580 order."""
+    chosen = draw([item['key'] for item in items])
+    if chosen != membership():
+        raise ValueError('Parent cohort did not reproduce the locked 580-question test.')
+    by_key = {item['key']: item for item in items}
+    return [by_key[key] for key in chosen]
 
 
 def draw(parent_keys):

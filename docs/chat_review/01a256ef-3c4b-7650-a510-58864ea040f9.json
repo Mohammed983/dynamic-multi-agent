@@ -1,0 +1,253 @@
+{
+  "thread": {
+    "id": "01a256ef-3c4b-7650-a510-58864ea040f9",
+    "kind": "codex",
+    "projectId": "fb5bb139-5151-4812-a6b1-397edce70d08",
+    "hostId": "local",
+    "status": "notLoaded",
+    "cwd": "/Users/vaelone/Desktop/dynamic-multi-agent",
+    "updatedAt": 1796756037,
+    "title": "1. TodyComm\n  1. Task-oriented framework that dynamically learns communication structure during inference and training\n  2. Similar to what we said, this approach focuses on every edge between two potential agents, and tries to determine how useful their communication is\n  3. The graph must stay acyclic, certain edges are not allowed, and there is a maximum degree for each agent\n  4. There are embeddings for each agent, and they use a recurrent model to make sure that they are evaluated in entirety when considering edges\n  5. High-Level Process\n    1. Before each round starts, each agent will have some type of current state based on earlier reasoning\n    2. The controller uses this state to set a graph\n    3. After this graph is used to communicate, we have new state\n    4. Repeat\n  6. A gated Recurrent network is used to create memory as well\n    1. What this is specifically trained on is how valuable/reliable is this agent at this current moment\n    2. They use this to construct the graph\n  7. This is more agent centric - we can make our approach edge centric instead\n2. ST-EVO\n  1. Spatial - which agents should be connected right now\n  2. temporal - how the agents change who they're communicating with over time.\n  3. ST-EVO tries to distinguish itself by doing both - learning a graph before reasoning as well as during with a single algorithm\n  4. They call their rounds dialogue iteration - seems like it's just a round\n  5. The scheduler is a uses three inputs\n    1. The task\n    2. The current iteration - just the round number\n    3. The last topology\n  6. Unlike todycomm, here we are learning the entire graph, not giving credit to individual nodes.\n  7. How the graph is learned\n    1. Put the entire graph into a GCN (Graph Convolutional Network)\n      1. The GCN makes a vector representation for each node using its previous state and its neighbors in combination\n    2. This GCN is used to make a latent representation, basically a learnable numerical representatin",
+    "summary": null,
+    "titleTruncated": true,
+    "titleOriginalChars": 5764
+  },
+  "turnPages": 1,
+  "itemPages": 0,
+  "olderCursor": null,
+  "error": null,
+  "turns": [
+    {
+      "id": "external-import-turn-7",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": 1796616355,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-20",
+          "content": [
+            {
+              "type": "text",
+              "text": "so then dy-topo and Dysco are also on an edge by edge basis. But they just use different predictors?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-21",
+          "text": "Yes. Both decide one directed message at a time, and the difference is what they use as the score.\n\nDyTopo gives every agent a short description of what it needs and what it can offer. An edge is kept when the receiver\u2019s need is semantically close to the sender\u2019s offer, above a fixed similarity cutoff. Nothing in that score is trained, and it does not ask whether the message makes the answer more correct.\n\nDySCo is the closer one. It also ranks every possible incoming message and keeps each agent\u2019s top few. Its score is a fixed weighted sum of trust, confidence, disagreement, role fit, and message cost. Those weights are chosen, not fit to data.\n\nThe MLP is the same kind of decision with a learned score. Its inputs are agreement, group support, and text similarity, and the label is whether that specific message improved correctness.",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-22",
+          "text": "<EXTERNAL SESSION IMPORTED>",
+          "phase": null
+        }
+      ]
+    },
+    {
+      "id": "external-import-turn-6",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": null,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-17",
+          "content": [
+            {
+              "type": "text",
+              "text": "ok so g designer agent prune and stevo are training on the entire graph. That's why those are different. Is that true?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-18",
+          "text": "The credit assignment is the part that matters here, so I\u2019ll check how each of those three actually trains before treating \u201cthe whole graph\u201d as one claim.\n\n[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/.cursor/projects/Users-vaelone-Desktop-dynamic-multi-agent/agent-tools/77a90135-43af-48b2-881a-5cfa8e04faf3.txt\",\"pattern\":\"reward|flow matching|REINFORCE|utility|loss|optimal transport\",\"head_limit\":40}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/st_evo_implementation_plan.md\",\"pattern\":\"reward|flow|utility|loss|REINFORCE|correctness\",\"head_limit\":30}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/g_designer_implementation_plan.md\",\"pattern\":\"utility|REINFORCE|correctness|loss\",\"head_limit\":15}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-19",
+          "text": "Yes. For all three, the training signal belongs to a whole sampled communication structure, and a correct final answer gives every edge in that sample the same credit.\n\nG-Designer samples one full topology, runs the agents on it, and updates the graph generator from whether the final answer was right. AgentPrune does the same with a spatial-temporal graph, then drops the edges whose learned weights are smallest. ST-EVO samples a trajectory of whole graphs, one per round, and the reward is for that trajectory; its flow-matching piece also learns how the entire graph embedding should move.\n\nEach of them can still assign a probability to an individual edge. What they never observe is whether that one edge caused the improvement. The MLP\u2019s label is that comparison: the same round continued with the message and without it.",
+          "phase": null
+        }
+      ]
+    },
+    {
+      "id": "external-import-turn-5",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": null,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-15",
+          "content": [
+            {
+              "type": "text",
+              "text": "ok forget the sentences target. Explain to me what makes our methodology unique from these other ones"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-16",
+          "text": "The distinctive part is the thing being predicted. The MLP treats one possible message as its own question: given the answers already written, will sending this message make the result more correct?\n\nThat label comes from a paired comparison. The same round is continued twice, once with the message and once without it, and the edge is marked useful only when correctness improves. G-Designer, AgentPrune, and ST-EVO train on whether a whole graph solves the task. DyTopo never trains on correctness; it connects an agent when its written need matches another agent\u2019s written offer. DySCo does score individual messages, but the weights on trust, confidence, disagreement, and cost are chosen in advance.\n\nThe inputs are also narrower. Each score uses only the two answers already on the table: whether they agree, how strongly the group supports each one, and how similar the text is. The reference answer is used only to build that training label. At runtime the controller never sees it.\n\nSo the other methods decide what the communication structure should be. This one learns, from a direct with-and-without comparison, which single exchange is worth making.",
+          "phase": null
+        }
+      ]
+    },
+    {
+      "id": "external-import-turn-4",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": null,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-13",
+          "content": [
+            {
+              "type": "text",
+              "text": "i mean just the part about what makes it unique"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-14",
+          "text": "**One sentence.** It scores each directed message after the answers exist, and it is trained on whether that message improves correctness.\n\n**Three sentences.** It decides only after the answers are written, and it decides one directed message at a time. The inputs are whether the two answers agree, how strongly the group supports each one, and how similar the two texts are. The training label is whether adding that message changes correctness.\n\n**Five sentences.** It waits until the agents have already answered. It then considers each possible directed message on its own. The score uses agreement, group support, and text similarity. Training compares the outcome with that message against the outcome without it. The label is whether the message improved correctness.",
+          "phase": null
+        }
+      ]
+    },
+    {
+      "id": "external-import-turn-3",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": null,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-11",
+          "content": [
+            {
+              "type": "text",
+              "text": "is this completely unique. Maybe say it in 1,3,5 sentenes. The last thing from our MLP"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-12",
+          "text": "No. Choosing a sparse communication graph is what these papers already do. The narrower difference is when the decision is made and what it is trained on.\n\n**One sentence.** The MLP waits until the answers exist, then learns, one directed message at a time, whether sending that message improves correctness.\n\n**Three sentences.** These methods already replace a fully connected exchange with a smaller graph. G-Designer designs that graph from roles and the question, AgentPrune prunes one reusable mask, ST-EVO moves a latent graph across rounds, DyTopo matches stated needs to stated offers, and DySCo ranks neighbors with a fixed trust formula. The MLP instead scores each candidate message from the answers already written \u2014 agreement, group support, and text similarity \u2014 and is trained on whether adding that message changes correctness.\n\n**Five sentences.** The shared goal is to avoid having every agent read every other agent. G-Designer builds a task-specific graph from agent profiles before the reasoning starts. AgentPrune learns which edges of a dense graph to drop, then reuses that pruned graph. ST-EVO updates a single embedding of the whole topology from round to round, DyTopo reconnects agents whose needs and offers match, and DySCo keeps each agent's top neighbors under a hand-set mix of trust, confidence, disagreement, and cost. The MLP makes a separate call for each directed message after the answers are in, using agreement, group support, and text similarity, with the training label equal to whether that message improved correctness.",
+          "phase": null
+        }
+      ]
+    },
+    {
+      "id": "external-import-turn-2",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": null,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-7",
+          "content": [
+            {
+              "type": "text",
+              "text": "not todycomm actually. And include the 2 other papers we used gdesigner and  whatever it was. and maybe a 2 sentence summary. And in the summary for our MLP say what makes it different from these"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-8",
+          "text": "I\u2019ll drop TodyComm and add G-Designer and AgentPrune, using the project notes and the papers so each two-sentence summary stays accurate.\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/g_designer.md\",\"limit\":80}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/agentprune.md\",\"limit\":80}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs\",\"pattern\":\"G-Designer|AgentPrune|abstract|paper\",\"glob\":\"*{g_designer,agentprune}*plan*\",\"head_limit\":30}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-9",
+          "text": "[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/agentprune_implementation_plan.md\",\"pattern\":\"abstract|prune|spatial|temporal|low-rank|mask\",\"head_limit\":25}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: CallDynamicTool]\ninput: {\"arguments\":{\"explanation\":\"Get the G-Designer and AgentPrune abstracts so the two-sentence summaries match the papers.\",\"search_term\":\"G-Designer AgentPrune multi-agent communication topology paper abstract prune graph autoencoder\"},\"namespace\":\"cursor\",\"toolName\":\"WebSearch\"}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-10",
+          "text": "**ST-EVO.** A flow-matching scheduler treats the communication graph as something that moves across dialogue rounds. It encodes the current topology with a graph convolutional network, predicts how that embedding should change from the question and the round number, and turns the result back into the next graph.\n\n**DyTopo.** Each round, every agent states what it needs and what it can offer, and cosine similarity between those descriptions rebuilds a sparse directed graph from scratch. A private message is sent only when a provider\u2019s offer clears a fixed relevance threshold for a consumer\u2019s need.\n\n**DySCo.** Each agent scores possible incoming messages with a fixed weighted mix of trust, confidence, answer divergence, role complementarity, and cost, then keeps only its top few senders. Trust is updated from how those messages affect later answers, and the loop stops once the group reaches a stable consensus.\n\n**G-Designer.** Before the agents reason, a variational graph autoencoder reads their profiles together with a task node and decodes a custom communication topology for that query. The graph is trained so the resulting collaboration solves the task without a fully connected exchange.\n\n**AgentPrune.** It starts from a dense spatial-temporal message graph and learns which edges are worth keeping. After a short optimization on a few queries, it prunes the low-value edges once and reuses that sparse graph for later questions.\n\n**Our MLP.** After the agents have already answered, a small network scores each directed edge from whether the two answers agree, how strongly the group supports them, and how similar the text is, and it is trained on whether sending that one message improves correctness. The other methods design or prune a graph from roles, the question, stated needs, a trust formula, or a latent trajectory of the whole graph; this one decides each exchange from the answers already on the table and from the measured effect of that exchange.",
+          "phase": null
+        }
+      ]
+    },
+    {
+      "id": "external-import-turn-1",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796616355,
+      "completedAt": null,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "item-1",
+          "content": [
+            {
+              "type": "text",
+              "text": "1. TodyComm\n  1. Task-oriented framework that dynamically learns communication structure during inference and training\n  2. Similar to what we said, this approach focuses on every edge between two potential agents, and tries to determine how useful their communication is\n  3. The graph must stay acyclic, certain edges are not allowed, and there is a maximum degree for each agent\n  4. There are embeddings for each agent, and they use a recurrent model to make sure that they are evaluated in entirety when considering edges\n  5. High-Level Process\n    1. Before each round starts, each agent will have some type of current state based on earlier reasoning\n    2. The controller uses this state to set a graph\n    3. After this graph is used to communicate, we have new state\n    4. Repeat\n  6. A gated Recurrent network is used to create memory as well\n    1. What this is specifically trained on is how valuable/reliable is this agent at this current moment\n    2. They use this to construct the graph\n  7. This is more agent centric - we can make our approach edge centric instead\n2. ST-EVO\n  1. Spatial - which agents should be connected right now\n  2. temporal - how the agents change who they're communicating with over time.\n  3. ST-EVO tries to distinguish itself by doing both - learning a graph before reasoning as well as during with a single algorithm\n  4. They call their rounds dialogue iteration - seems like it's just a round\n  5. The scheduler is a uses three inputs\n    1. The task\n    2. The current iteration - just the round number\n    3. The last topology\n  6. Unlike todycomm, here we are learning the entire graph, not giving credit to individual nodes.\n  7. How the graph is learned\n    1. Put the entire graph into a GCN (Graph Convolutional Network)\n      1. The GCN makes a vector representation for each node using its previous state and its neighbors in combination\n    2. This GCN is used to make a latent representation, basically a learnable numerical representatino of the current graph\n    3. Then also encode the iteration number as well as the query\n    4. FM-Net - this is a neural network we train that takes in the current graph as well as the context for the task\n      1. The idea of this is it tells us how to change the graph\n      2. It learns the direction of movement that we want to go and thus predicts a velocity for the movement\n    5. This velocity is added to the latent representation from earlier and this is how the graph progresses\n    6. Repeat\n  8. This approach is graph centric. The entire graph is made into an embedding and gets a change applied to it. This continues throughout until the end, when it is discretized and brought back to graph state.\n3. DyTopo\n  1. Same premise as the other two, create a dynamic round-by-round graph\n  2. For each of the nodes, describe a query(what the node needs) and a key (what each node is able to provide).\n  3. All possible edges are evaluated on that, and if they share enough relevance with each other, then the connection is made\n  4. They reconstruct the graph from scratch for every round with this framework\n  5. Each round has an objective. This objective is what these keys and queries are based off of, and this objective changes over time\n  6. How the graph is learned\n    1. At the beginning of the round, every agent has a role, the current task for the round (given by manager), and the private memory/context from earlier rounds\n    2. Using these 3 things 4 things are produced by an LLM\n      1. A public message - what the node concludes and tells to the manager\n      2. A private message - the information routed to the other agents\n      3. The query descriptor for this node\n      4. The key descriptor for this node\n    3. After these 4 things have been produced for every node, the information contained within them is used to create the graph by comapring the queries and keys. It creates an edge threshold and if that value is beat, the edge is created\n    4. The private messages are then sent to the relevant nodes, are added to the context, then we restart the process.\n    5. The public messages are added to the task state, and are used by the manager to decide where we are going next\n4. DySCo\n  1. Uses these factors to decide if an edge is useful\n    1. agent reliability\n    2. current confidence\n    3. answer divergence\n    4. answer complementarity\n    5. task relevance / dependencies\n    6. historical information about the agents' behavior\n  2. Works on a budget of potential edges\n  3. Introduces the idea of trust - if an agent has shown to be historically trustworthy to another agent then this is remembered\n  4. Calculates a score for all possible edges, then has each edge pick its top k incoming edges\n  5. They use an LLM to produce an answer, reasoning and confidence at each state\n  6. These are multiplied by hyperparameters to create edge scores, meaning that they are set not learned\n  7. Round by Round iteration\n    1. Every agent has a state at the start of every round, and this state depends on its current answer/reasoning, its confidence in that, trust in nodes, and previous information received\n    2. Using the task and this state each agent produces both a response and a confidence level\n    3. This information is what it used to score all of the edges, and then the top K incoming edges are selected by each agent\n    4. This communication happens and is used to update trust\n    5. At this point if there is a stable consensus the final answer is returned. Otherwise repeat\n\nusing these notes as well as what is online. Can you give me a one sentence summary of what each of the papers does. And then a one sentence summary of what our MLP does. So that I can answer what makes it different"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-2",
+          "text": "I\u2019ll pull the project\u2019s description of the MLP and check the papers so each one-sentence summary matches what they actually do.\n\n[external_agent_tool_call: Glob]\ninput: {\"glob_pattern\":\"**/*.{md,yaml}\",\"target_directory\":\"/Users/vaelone/Desktop/dynamic-multi-agent\"}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent\",\"pattern\":\"MLP|edge.?centric|controller\",\"glob\":\"*.md\",\"head_limit\":40}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: GetDynamicTools]\ninput: {\"namespace\":\"cursor\",\"toolName\":\"WebSearch\"}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-3",
+          "text": "[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/README.md\",\"limit\":200}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/todycomm.md\",\"limit\":120}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/st_evo.md\",\"limit\":120}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/dytopo.md\",\"limit\":120}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/dysco.md\",\"limit\":120}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: CallDynamicTool]\ninput: {\"namespace\":\"cursor\",\"toolName\":\"WebSearch\",\"arguments\":{\"search_term\":\"TodyComm dynamic communication topology multi-agent LLM paper\",\"explanation\":\"Find the TodyComm paper's actual contribution for an accurate one-sentence summary.\"}}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-4",
+          "text": "[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/README.md\",\"pattern\":\"edge utility|MLP|learned controller|paired\",\"head_limit\":30}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: CallDynamicTool]\ninput: {\"arguments\":{\"explanation\":\"Get ST-EVO paper abstract so the one-sentence summary matches the published method.\",\"search_term\":\"ST-EVO spatial temporal evolution multi-agent communication topology GCN FM-Net arxiv\"},\"namespace\":\"cursor\",\"toolName\":\"WebSearch\"}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: CallDynamicTool]\ninput: {\"arguments\":{\"explanation\":\"Get DyTopo paper abstract for an accurate one-sentence summary.\",\"search_term\":\"DyTopo dynamic topology query key multi-agent LLM communication arxiv\"},\"namespace\":\"cursor\",\"toolName\":\"WebSearch\"}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: CallDynamicTool]\ninput: {\"arguments\":{\"explanation\":\"Get DySCo paper abstract for an accurate one-sentence summary.\",\"search_term\":\"DySCo dynamic sparse communication multi-agent trust edge score arxiv 2606.01828\"},\"namespace\":\"cursor\",\"toolName\":\"WebSearch\"}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Grep]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/src\",\"pattern\":\"class MLP|edge utility|def score|features\",\"glob\":\"**/*mlp*\"}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-5",
+          "text": "[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/src/features.py\",\"limit\":80}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/README.md\",\"offset\":660,\"limit\":40}\n[/external_agent_tool_call]\n\n[external_agent_tool_call: Read]\ninput: {\"path\":\"/Users/vaelone/Desktop/dynamic-multi-agent/docs/EXPERIMENT_PROTOCOL.md\",\"offset\":260,\"limit\":50}\n[/external_agent_tool_call]",
+          "phase": null
+        },
+        {
+          "type": "agentMessage",
+          "id": "item-6",
+          "text": "**TodyComm.** Each round, a gated recurrent network scores how reliable each agent is right now, and a policy-gradient controller turns those agent scores into a sparse acyclic communication graph under degree limits.\n\n**ST-EVO.** A scheduler encodes the whole current graph with a graph convolutional network, then a flow-matching network predicts how that graph embedding should move given the question and the round, and the result is turned back into the next topology.\n\n**DyTopo.** Each round, every agent states what it needs and what it can offer, and a fixed semantic-similarity threshold rebuilds the communication graph from scratch so matching providers send private messages to consumers.\n\n**DySCo.** A training-free formula scores every possible message from trust, confidence, disagreement, complementarity, and cost, and each agent keeps only its top few incoming neighbors.\n\n**Our MLP.** A small network scores each candidate directed edge from the two agents\u2019 current answers \u2014 whether they agree, how strongly the group supports each answer, and how similar their text is \u2014 and is trained to predict whether sending that one message improves correctness.\n\nThe difference is the unit being learned. TodyComm learns agent reliability, ST-EVO learns how the whole graph should move, DyTopo matches stated needs to stated offers, and DySCo applies a fixed trust formula. The MLP learns the usefulness of one specific exchange from the answers already on the table.",
+          "phase": null
+        }
+      ]
+    }
+  ],
+  "retrieval_scope": "Actual user/assistant messages only; tool/reasoning internals omitted. All returned turn and additional-item cursors followed.",
+  "itemPaginationExhausted": true
+}

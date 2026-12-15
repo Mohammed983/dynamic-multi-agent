@@ -109,7 +109,8 @@ def check(path, *, current=True):
     # Original plans predate the explicit parser version. They remain readable,
     # but current execution requires the complete current choices/source binding.
     prompt_versions = (prompts.VERSION, *prompts.HISTORICAL_VERSIONS)
-    accepted_choices = (CHOICES, *(dict(CHOICES, prompts=v) for v in prompt_versions),
+    accepted_choices = (*(dict(CHOICES, prompts=v, parser=p) for v in prompt_versions
+                           for p in parsing.HISTORICAL_VERSIONS), CHOICES, *(dict(CHOICES, prompts=v) for v in prompt_versions),
                         *(dict({k:x for k,x in CHOICES.items() if k != 'parser'}, prompts=v)
                           for v in prompt_versions))
     if (plan.get('schema') != SCHEMA or plan.get('variant') != VARIANT or plan.get('reproduction') is not False or

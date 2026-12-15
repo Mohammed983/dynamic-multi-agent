@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import yaml
 
-from ... import final_cohort, single_agent_poc as poc
+from ... import final_cohort, final_test_sample, single_agent_poc as poc
 from ...arithmetic_data import digest, object_hash, question_group
 from ...code_evaluator import evaluator_source_hash
 from ...experiment_plan import code_digest
@@ -69,7 +69,7 @@ def checkpoint_audit(checkpoints, historical, items, encoder):
     return audits, accounting, hashes
 
 
-def prepare(config_path, embeddings, checkpoints, output, *, rate_state_path):
+def prepare(config_path, embeddings, checkpoints, output, *, rate_state_path, sample=False):
     cfg = configuration(config_path)
     output = Path(output)
     if output.exists():
@@ -96,11 +96,13 @@ def prepare(config_path, embeddings, checkpoints, output, *, rate_state_path):
     shutil.copyfile(embeddings,output/'embeddings.json')
     files = {str(p.relative_to(output)):digest(p) for p in sorted(output.rglob('*')) if p.is_file()}
     manifest = dict(schema_version=2,profile=PROFILE,upstream_commit=UPSTREAM_COMMIT,phase='final_test',
-                    evaluation_split='test',selected_count=2286,counts=final_cohort.COUNTS,
+                    evaluation_split='test',selected_count=580 if sample else 2286,
+                    counts=dict(final_test_sample.COUNTS) if sample else dict(final_cohort.COUNTS),
                     cohort_id=cohort['cohort_id'],prompt_version=final_contract.VERSION,
                     code_parser=final_contract.PARSER,training_profile=TRAINING_PROFILE,
                     checkpoint_policy=cfg['checkpoint_policy'],tools='disabled',rounds=3,seed=42,
-                    smoke_keys=smoke_keys(items),nominal_calls=2286*13,recovery_call_allowance=0,
+                    smoke_keys=[] if sample else smoke_keys(items),
+                    nominal_calls=(580 if sample else 2286)*13,recovery_call_allowance=0,
                     config=planning.configuration(historical,cfg['budget_usd'],policy),
                     execution_rate_policy=policy,encoder_identity=encoder,checkpoint_hashes=hashes,
                     checkpoint_audit=audits,training_accounting=accounting,
@@ -110,6 +112,10 @@ def prepare(config_path, embeddings, checkpoints, output, *, rate_state_path):
                     policies=dict(weights='frozen',memory='read_only',popularity='read_only',
                                   retries='none',invalid_final='retain_and_score_false',
                                   smoke_review='operational_only_no_test_driven_updates'))
+    if sample:
+        chosen = final_test_sample.select(items)
+        manifest['membership'] = final_test_sample.STUDY
+        manifest['selected_keys'] = [i['key'] for i in chosen]
     manifest['plan_id'] = object_hash(manifest)
     poc.write_json(output/'manifest.json',manifest)
     return summary(manifest)
@@ -133,9 +139,17 @@ def check(path, *, current=True):
     historical,_,_=load_frozen_cohort(root/'training_cohort',verify_sources=current)
     embedding=artifacts.validate_embeddings(json.loads((root/'embeddings.json').read_text()),items)
     encoder=object_hash({k:embedding[k] for k in ('model','revision','model_files')})
-    if (m['cohort_id']!=cohort['cohort_id'] or m['counts']!=final_cohort.COUNTS or m['selected_count']!=2286 or
-            Counter(i['benchmark'] for i in items)!=final_cohort.COUNTS or m['smoke_keys']!=smoke_keys(items) or
-            m['rounds']!=3 or m['seed']!=42 or m['nominal_calls']!=len(items)*13 or m['recovery_call_allowance']!=0 or
+    sample = m.get('membership')==final_test_sample.STUDY
+    chosen = final_test_sample.select(items) if sample else items
+    if sample and (m.get('counts')!=dict(final_test_sample.COUNTS) or m.get('selected_count')!=580 or
+            m.get('selected_keys')!=[i['key'] for i in chosen] or m.get('smoke_keys')!=[] or
+            m.get('nominal_calls')!=580*13):
+        raise ValueError('ST-EVO sample plan does not match the locked 580-question test.')
+    if (m['cohort_id']!=cohort['cohort_id'] or
+            (not sample and (m['counts']!=final_cohort.COUNTS or m['selected_count']!=2286 or
+                             m['smoke_keys']!=smoke_keys(items) or m['nominal_calls']!=len(items)*13)) or
+            Counter(i['benchmark'] for i in items)!=final_cohort.COUNTS or
+            m['rounds']!=3 or m['seed']!=42 or m['recovery_call_allowance']!=0 or
             m['humaneval_prepared']!=cohort['humaneval_prepared'] or m['encoder_identity']!=encoder or
             m['training_profile']!=TRAINING_PROFILE or m['checkpoint_policy']!=cfg['checkpoint_policy'] or m['tools']!='disabled' or
             m['config']!=planning.configuration(historical,cfg['budget_usd'],m['execution_rate_policy']) or

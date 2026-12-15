@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-14T10:08:28.151937-05:00",
+  "status": "prepared_and_offline_verified_not_launched",
+  "plan_id": "7b12c95916e46a795f705b5e955a0385ebfd92d4da7012c77316952e065769c6",
+  "output_root": "/Users/vaelone/Desktop/dynamic-multi-agent/results/dysco_accuracy_recovery_20261214_v1",
+  "review": "configs/dysco_accuracy_recovery_20261214_v1.json",
+  "paid_provider_calls_made": 0,
+  "funding_receipts_created": 0,
+  "final_task_programs_executed": 0,
+  "active_methods": [
+    "dysco"
+  ],
+  "remaining_questions": 37,
+  "exact_replacement_slots": [
+    {
+      "lease": "c307301d14794b12b6d8f4738b46dad3",
+      "method": "dysco",
+      "request_hash": "c21a8866d230da0850f3d5663703d0c08229416dd54fbda46cc5f9c7a89994b2",
+      "reservation": 1544100,
+      "slot": "humaneval/HumanEval/14/round/1/verify/5",
+      "state": "dispatched"
+    }
+  ],
+  "retained_unknown_charge_nano_usd": 1544100,
+  "budget_nano_usd": 30000000000,
+  "physical_call_cap": 45240,
+  "scientific_sources_changed": false,
+  "parent_controller_and_halt_preserved": true,
+  "outcome_score_bytes_preserved": true,
+  "validation": {
+    "recovery_tests_passed": 14,
+    "frozen_capsule_check_passed": true,
+    "isolated_evaluator_toy_passed": true,
+    "saved_response_replay_path": "results/dysco_accuracy_recovery_20261214_v1/paid_prefix_replay.json",
+    "saved_response_replay_sha256": "f6e8c38d1065ae3f5339695c0e69441f5c0d904e4465176bbb53fac9f64e808d",
+    "partial_questions_replayed": 4,
+    "committed_responses_replayed": 91,
+    "failed_request_hash_reconstructed_exactly": true,
+    "broader_regression": "Initial combined run: 95 passed, two failures. The new corruption fixture was corrected; all 14 recovery tests passed. The instrumented G-Designer parity test passed on isolated rerun after its combined-run SQLite-open failure."
+  },
+  "launch_command": "bash /Users/vaelone/Desktop/dynamic-multi-agent/experiments/resume_dysco_sample_580.sh --funding-confirmed --confirm-exact-failed-request-replacement"
+}

@@ -1,0 +1,25 @@
+{
+  "historical_outcome_score_rows": 3480,
+  "historical_rows_sha256": "f3c14539b97c6382601ddc4f7af61e2d971a9c9f9e5289f447f5abfad432a3b0",
+  "unchanged": true,
+  "static_checks": {
+    "envelope_accepted": 66,
+    "code_body_accepted": 57,
+    "code_body_rejected:invalid_code_extracted_invalid": 2,
+    "code_body_rejected:invalid_code_not_a_body_continuation_not_checked": 7
+  },
+  "model_calls": 0,
+  "hidden_tests_executed": 0,
+  "changed_source_sha256": {
+    "src/methods/dysco/prompts.py": "1f3c624958ae4c5c9fd7611e59b79a13900c8da3660f1142013215e4647d23b8",
+    "src/methods/dysco/parsing.py": "254531721e3630484716ffa9b6fd7c54a89a14d5756e35d580c5fa08ff2982d2",
+    "src/methods/dysco/plan.py": "6d39745f2fb21f64ab000dbf79d7a2227718d24a2e1d49fc92ec872da8da2c95",
+    "src/methods/dysco/study.py": "3480327864608c462b3ee42e34825015a94dc1515a449a99cff2f4bb23661bd5",
+    "src/methods/dysco/code.py": "f7b2668568e192db47c3348cee8e794a7d9e3e271e0905c78a9d32d86728b558",
+    "src/methods/dysco/final_plan.py": "d617e014ea20167559e335b5a4bc317259e19945530a97d5c51083d00a95f332",
+    "configs/dysco_humaneval_v1.yaml": "1fb009f1aafd538637d0378446a17cc2a0807353b7e8eed0345a2fdb5d1aec17",
+    "tests/test_dysco_formatting_v4.py": "636210708d0d9a0e0d66372507b7c0eb8c318c29b1a5d5ff8325552f53771852"
+  },
+  "scope": "New formatting/prompt contract only; saved-output static diagnosis is not corrected-method accuracy.",
+  "isolated_evaluator_preflight": "Unavailable: Docker preflight failed; no host fallback used."
+}

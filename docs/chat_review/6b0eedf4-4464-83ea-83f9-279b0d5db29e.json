@@ -1,0 +1,143 @@
+{
+  "thread": {
+    "id": "6b0eedf4-4464-83ea-83f9-279b0d5db29e",
+    "kind": "chatgpt",
+    "projectId": null,
+    "status": "idle",
+    "updatedAt": 1796178687.016,
+    "title": "Research Evaluation Setup",
+    "summary": null
+  },
+  "turnPages": 1,
+  "itemPages": 0,
+  "olderCursor": null,
+  "turns": [
+    {
+      "id": "b3ca86af-9a0e-4d19-93ee-daf67fc6f1a9",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796178673.504,
+      "completedAt": 1796178677.10397,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "b3ca86af-9a0e-4d19-93ee-daf67fc6f1a9",
+          "content": [
+            {
+              "type": "text",
+              "text": "**Important:** Since you've already used 32 HumanEval questions for validation, you should not move any previously inspected questions into your final held-out test set.\n\nwait why does that matter i havent trained the mlp at all yet"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "a5ff0721-d71e-4353-9fa9-43ac5aab5c6a",
+          "text": "You're right that **you haven't trained the MLP yet, so you have considerably more flexibility to change your splits.**\n\nMy concern was not about MLP training specifically, but about **evaluation leakage through development decisions**\\.\n\nFor example\\:\n\n- If you've only run Vanilla, CoT, and existing baselines on those 32 questions to verify your evaluation pipeline, the concern is relatively minor.\n- If you've used those questions to tune your heuristic controller, select edge-scoring features, adjust prompts, or choose hyperparameters based on accuracy, they are no longer strictly unseen evaluation questions.\n\nSimply running a model on a question does not automatically constitute training.\n\n## What you can do now\n\nSince your MLP has not been trained, you can redistribute your **unused training questions** into the test set without an issue.\n\nFor example\\:\n\n| Split | Current | Revised |\n|--------|--------|--------|\n| Training | 82 | 40 |\n| Validation | 32 | 32 |\n| Testing | 50 | 92 |\n| **Total** | **164** | **164** |\n\nThis preserves your existing validation cohort while nearly doubling your held-out test set, assuming the transferred training questions haven't already influenced development decisions.\n\n**There is no inherent reason you need to stick with your original split.** Now is actually a good time to reconsider it, before collecting MLP supervision, training the controller, or running your final evaluations."
+        }
+      ]
+    },
+    {
+      "id": "959d5976-c5ba-4802-9b6f-3a60cae7b743",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796178492.37,
+      "completedAt": 1796178501.751616,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "959d5976-c5ba-4802-9b6f-3a60cae7b743",
+          "content": [
+            {
+              "type": "text",
+              "text": "wait yeah sure. Give me the data on the amount of training validation and test that each of them used so that i have a better idea of what to do with mine"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "90fa4430-0dd8-4509-83d5-0d678eb2427f",
+          "text": "The most important finding is that several of these papers use **only 40\u201380 training questions per benchmark**, rather than conventional 70/15/15 or 80/10/10 dataset splits. They generally emphasize sample-efficient controller training.\n\nAlso, most do not explicitly report a separate validation set. That does not necessarily mean they didn't perform validation.\n\n## 1\\. HumanEval training, validation, and test splits\n\nHumanEval contains 164 problems in total. Here is what the papers report about allocating those problems.\n\n| Paper | Training | Validation | Held-out test |\n|--------|--------|--------|--------|\n| G-Designer | 40 or 80 | Not reported | 124 or 84, respectively\\* |\n| AgentDropout | 40 | Not reported | 124 if remaining problems are used\\* |\n| AgentPrune | Small optimization subset | Not reported | Exact count unconfirmed |\n| AGP | 160 code-generation supervision graphs | Not reported | 164 listed; overlap unverified |\n| GTD | 50 training queries under general protocol | Not reported | 164 listed; training source unclear |\n| ST-EVO | Few-shot HumanEval training | Not reported | Exact count unconfirmed |\n| EIB-Learner | Subset of benchmark queries | Not reported | Exact count unconfirmed |\n| DyTopo | 0 task-specific controller training | Not reported | 164, inferred |\n| DySCo | \u2014 | \u2014 | Not evaluated |\n| TodyComm | \u2014 | \u2014 | Not evaluated |\n| **Your project** | **82** | **32** | **50** |\n\n\\* Calculated from the reported training sizes, rather than independently verified execution counts.\n\nG-Designer explicitly states that it freezes its learned parameters before evaluating the remaining questions. AgentDropout explicitly reports extracting 40 training samples per benchmark. AGP's 160 supervision graphs should not be confused with 160 unique HumanEval questions. \ue200cite\ue202turn375643view0\ue202turn375643view8\ue202turn375643view3\ue202turn375643view4\ue202turn290258view0\ue202turn375643view6\ue201\n\n## 2\\. Training sample counts across the papers\n\nLooking beyond HumanEval, here's how much data the papers use to optimize their communication controllers.\n\n| Paper | Reported training data | Training strategy |\n|--------|--------|--------|\n| G-Designer | 40 or 80 queries per benchmark | Few-shot topology optimization |\n| AgentDropout | 40 queries per benchmark | Few-shot pruning optimization |\n| ST-EVO | 10\u201380 queries in sensitivity experiments | Learned topology scheduler |\n| GTD | 50 training queries under its reported protocol | Graph diffusion supervision |\n| AGP | 460 labeled graphs across three domains | Supervised graph learning |\n| AgentPrune | Small initial subset of queries | Communication pruning |\n| EIB-Learner | Subset of benchmark queries | Learned graph optimization |\n| TodyComm | Exact count unverified | Learned dynamic communication |\n| DyTopo | No task-specific controller training | Semantic matching |\n| DySCo | No task-specific controller training | Heuristic edge scoring |\n\n\ue200cite\ue202turn141961view1\ue202turn375643view8\ue202turn141961view0\ue202turn375643view4\ue202turn375643view3\ue202turn141961view3\ue201\n\nST-EVO is particularly interesting because it explicitly studies how performance changes as the training set increases from 10 to 80 queries, in Table 34. The authors report that even 10 training queries provide competitive performance.\n\n**TodyComm is a notable exception to the few-shot approach.** Appendix M.1, Table 20 explicitly reports its training and testing dataset sizes\\:\n\n| Benchmark | Training | Validation | Test |\n|--------|--------|--------|--------|\n| GSM8K | 8,790 | NR | 1,320 |\n| MMLU | 3,200 | NR | 153 |\n| ARC-C | 1,120 | NR | 299 |\n| OpenBookQA | 2,480 | NR | 200 |\n| MedQA | 3,200 | NR | 200 |\n\n\ue200cite\ue202turn531810view1\ue201\n\nNR = not reported. These are training pool sizes, not necessarily the number of distinct questions actually processed during optimization.\n\n## 3\\. What I would do with your HumanEval split\n\nGiven the literature, I would consider these options\\:\n\nTraining\n\nValidation\n\nTesting\n\nI would lean toward **40 training, 24 validation, and 100 testing** if you were starting from scratch.\n\nYour MLP is learning individual edge utilities, meaning a single training question can produce multiple supervised training examples across agent pairs and reasoning rounds. You may not need 82 distinct HumanEval problems to generate sufficient supervision, although those edge-level examples are correlated.\n\nA 100-question test set would also provide better evaluation resolution\\:\n\n| Test size | One additional correct answer |\n|--------|--------|\n| 50 | 2 percentage points |\n| 80 | 1.25 percentage points |\n| 100 | 1 percentage point |\n| 164 | 0.61 percentage points |\n\n**Important\\:** Since you've already used 32 HumanEval questions for validation, you should not move any previously inspected questions into your final held-out test set. The alternative splits above are illustrative designs, not necessarily feasible reallocations of your existing frozen splits.\n\nThe main takeaway from the literature is that training a topology controller on relatively few questions has substantial precedent. A large training split is not automatically necessary, especially for a lightweight controller like yours."
+        }
+      ]
+    },
+    {
+      "id": "00be9c04-91f3-4bcf-a30f-4de9a7e9ac33",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796178344.947,
+      "completedAt": 1796178366.280766,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "00be9c04-91f3-4bcf-a30f-4de9a7e9ac33",
+          "content": [
+            {
+              "type": "text",
+              "text": "can you look at the other papers and see how they did it"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "8d3d3e0a-e6d6-43bf-9718-f8da6529eb84",
+          "text": "I've found an important distinction: **some papers list 164 HumanEval problems in their dataset statistics but explicitly reserve a portion for controller training.** So my earlier table overstated the confirmed held-out evaluation sizes.\n\n## How the papers handle HumanEval\n\n| Paper | Controller training | HumanEval evaluation |\n|--------|--------|--------|\n| G-Designer | Uses 40 or 80 questions per benchmark for optimization | Explicitly states that testing uses the remaining questions |\n| AgentPrune | Uses initial benchmark questions for topology optimization | Evaluates the remaining questions under its query-level optimization approach |\n| AgentDropout | Extracts 40 training examples per benchmark | Exact held-out HumanEval count not explicitly established |\n| AGP | Reports 160 code-generation training examples | Lists 164 HumanEval test problems, but training-data disjointness is unclear |\n\nSources: G-Designer \u00a74.3 and \u00a75.1; AgentPrune Appendix D; AgentDropout \u00a74.1; AGP Appendix A.7. \ue200cite\ue202turn878987view2\ue202turn373110view0\ue202turn246398view1\ue202turn878987view1\ue202turn373110view1\ue201\n\n| Paper | Controller training | HumanEval evaluation |\n|--------|--------|--------|\n| ST-EVO | Few-shot training directly on HumanEval | Lists 164 problems; exact held-out count unclear |\n| DyTopo | Inference-time semantic matching without task-specific controller training | Full HumanEval evaluation appears feasible |\n| EIB-Learner | Uses a subset of queries for topology training | Lists 164 problems; inherits G-Designer's training and validation infrastructure |\n| GTD | Uses 50 training samples to construct topology supervision | Lists 164 problems; origin of HumanEval training examples unclear |\n| TodyComm | \u2014 | Does not evaluate HumanEval |\n| DySCo | \u2014 | Does not evaluate HumanEval |\n\n\ue200cite\ue202turn471929view5\ue202turn922140view3\ue202turn733035view3\ue202turn341748search14\ue202turn915165view4\ue201\n\n## I also checked the actual source code\n\nThis is where it gets particularly interesting.\n\n### G-Designer\n\nIn its \ue200url\ue202HumanEval experiment script\ue202https://github.com/yanweiyue/GDesigner/blob/main/experiments/run_humaneval.py\ue201, lines 149\u2013155\\:\n\n```python\nif i_batch+1 == args.num_iterations:\n    args.optimized_spatial = False\n    args.optimized_temporal = False\n    total_solved = 0\n    total_executed = 0\n    graph.gcn.eval()\n    print(\"Start Eval\")\n```\n\nThey explicitly reset the accuracy counters after training. This confirms that their released implementation is designed to exclude training questions from the final accuracy calculation. \ue200cite\ue202turn915165view0\ue201\n\n### AgentPrune\n\nIn its \ue200url\ue202HumanEval experiment script\ue202https://github.com/yanweiyue/AgentPrune/blob/main/experiments/run_humaneval.py\ue201, lines 152\u2013154\\:\n\n```python\nif i_batch+1 == args.num_iterations:\n    args.optimized_spatial = False\n    args.optimized_temporal = False\n```\n\nThey stop optimization after the training phase, but this script does **not** reset the accuracy counters. Consequently, its cumulative accuracy includes questions processed during training unless the authors separately filter the saved results. I haven't verified whether they performed that filtering for the published results. \ue200cite\ue202turn915165view1\ue201\n\n## What this means for your HumanEval split\n\nYour approach of separating training, validation, and testing is consistent with the underlying methodology of several of these papers.\n\n| Training questions | Validation questions | Available test questions |\n|--------|--------|--------|\n| 40 | 0 | 124 |\n| 80 | 0 | 84 |\n| 40 | 20 | 104 |\n| 82 | 32 | 50 |\n| 0 | 0 | 164 |\n\nThese are illustrative split sizes, not confirmed splits from individual papers.\n\n**I would not assume that the other papers actually tested their trained controllers on 164 unseen HumanEval questions.** The evidence from G-Designer, in particular, demonstrates why the dataset size and the actual held-out evaluation size can be different.\n\nYour 50-question test split is defensible, although relatively small. If you haven't finalized controller training yet, allocating more of HumanEval to held-out testing is worth considering."
+        }
+      ]
+    },
+    {
+      "id": "267a07e4-3bb0-4c0d-99d6-e64e8b1743cc",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796178319.345,
+      "completedAt": 1796178322.833976,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "267a07e4-3bb0-4c0d-99d6-e64e8b1743cc",
+          "content": [
+            {
+              "type": "text",
+              "text": "|   |\n| - |\n\nhow are all these papers using 164 for humaneval when ther's only 164 tasks"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "e1addb16-b98b-487e-9c42-f08136e00714",
+          "text": "That's because **HumanEval is itself a test-only benchmark containing 164 problems**\\. It doesn't have an official training or validation split.\n\nMost papers use all 164 problems for evaluation because they either\\:\n\n- Train their communication controller on other datasets.\n- Use a training-free communication method.\n- Use external programming problems for training.\n- Do not maintain a separate HumanEval development split.\n\nYour situation is different because you created custom training, validation, and test splits within those 164 problems to support training your MLP controller.\n\nThe important distinction is **whether those 164 questions were also used to train their communication controllers**\\.\n\nIf a paper trains its controller on 40 HumanEval problems and then evaluates on all 164, that is not a completely held-out evaluation. I haven't verified training\u2013test disjointness for each of the papers, and their dataset-size tables alone don't establish it.\n\nFor your project, there are two valid approaches\\:\n\n| Approach | HumanEval test size |\n|--------|--------|\n| Train and validate using custom HumanEval splits | 50 |\n| Train and validate exclusively on other coding datasets | 164 |\n\nYour current approach is methodologically defensible. The downside is that 50 questions provide less statistical precision and make direct comparisons against published full-benchmark scores difficult.\n\nIf you want to evaluate on all 164 HumanEval problems, you would need to avoid using any of them to train, tune, or select your controller."
+        }
+      ]
+    },
+    {
+      "id": "ee4489d8-a7f6-438c-828a-7009edd5df59",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1796177556.702,
+      "completedAt": 1796177574.211252,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "ee4489d8-a7f6-438c-828a-7009edd5df59",
+          "content": [
+            {
+              "type": "text",
+              "text": "**The full reserved test pool is 16,145 questions across your six benchmarks.** Your earlier chats specify preserving the published test sets, plus the custom HumanEval test split:\n\n- GSM8K: **1,319**\n- AQUA-RAT: **254**\n- Multi-Arith: **180**\n- SVAMP: **300**\n- MMLU: **14,042**\n- HumanEval: **50**\n\nI checked the relevant project conversations and verified those counts against the cached datasets and prepared test plans. I found no later decision selecting a smaller final test sample.\n\n\n\n**So, following the recorded full-test design, your frozen MLP-controlled system would face 16,145 held-out questions, with baselines evaluated on those same questions.** A consolidated final six-benchmark execution plan still needs to be frozen.\n\n\n\nMy earlier answer was too vague: the reserved test splits already exist. The **282 development questions\u2014and the 250 supported by our current DySCo run\u2014are separate**. The approximately $0.93 cost projection covered that 250-question development cohort, not this larger final test pool.\n\n\n\n\n\nhow many of these did each of those papers end up actually testing on"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "69dfe523-0aa6-490a-91db-0b5ad404daf4",
+          "text": "The biggest difference I've found is **MMLU**\\. Several of these papers evaluate only 153 MMLU questions, whereas your reserved test pool contains 14,042. That alone makes your proposed evaluation substantially larger.\n\n## Test set sizes used in the papers\n\nI'm including the six papers you selected as research baselines, alongside the other papers from the Deep Research review.\n\nThe following counts are explicitly documented in the original papers\\:\n\n| Benchmark | Your test pool | G-Designer | ST-EVO | DySCo |\n|--------|--------|--------|--------|--------|\n| GSM8K | 1,319 | 1,319 | 1,319 | 300 |\n| AQUA-RAT | 254 | 254 | 254 | \u2014 |\n| Multi-Arith | 180 | 600 | 600 | \u2014 |\n| SVAMP | 300 | 1,000 | 1,000 | \u2014 |\n| MMLU | 14,042 | 153 | 153 | \u2014 |\n| HumanEval | 50 | 164 | 164 | \u2014 |\n| **Total** | **16,145** | **3,490** | **3,490** | **300** |\n\nSources: G-Designer Appendix B, Table 4; ST-EVO Appendix B.1, Table 5; DySCo Experimental Setup. \ue200cite\ue202turn673893view1\ue202turn657401view2\ue202turn657401view3\ue201\n\nDySCo also evaluates 300 questions each from LogiQA and StrategyQA, giving it 900 total questions across its own three benchmarks.\n\n## Remaining papers\n\n| Paper | GSM8K | AQUA | Multi-Arith | SVAMP | MMLU | HumanEval | Total |\n|--------|--------|--------|--------|--------|--------|--------|--------|\n| EIB-Learner | 1,319 | 254 | 600 | 1,000 | 153 | 164 | **3,490** |\n| AGP | 1,319 | 254 | 600 | 1,000 | 153 | 164 | **3,490** |\n| TodyComm | 1,320 | \u2014 | \u2014 | \u2014 | 153 | \u2014 | **1,473** |\n| GTD | 1,319 | \u2014 | 180 | 300 | 1,530 | 164 | **3,493** |\n| DyTopo | \u2014 | \u2014 | \u2014 | \u2014 | \u2014 | 164\\* | **164**\\* |\n| AgentPrune | NR | NR | NR | NR | NR | NR | NR |\n| AgentDropout | NR | NR | NR | NR | NR | NR | NR |\n\nSources\\:\n\n- EIB-Learner: Table 4. \ue200cite\ue202turn366507view0\ue201\n- AGP: Appendix A.7.2, Table A4. \ue200cite\ue202turn277866view6\ue201\n- TodyComm: Appendix M.1, Table 20. \ue200cite\ue202turn277866view4\ue201\n- GTD: Appendix F, Table 4. \ue200cite\ue202turn937732view1\ue201\n- DyTopo: Section 4.1 and Table 2. \ue200cite\ue202turn366507view4\ue201\n\nNR means I haven't verified the exact evaluation count, not that the benchmark was skipped. The DyTopo HumanEval count is inferred from the standard dataset size and reported scores rather than an explicit sample count. TodyComm reports 1,320 GSM8K questions, one more than the standard test split.\n\nThese are author-reported dataset sizes; I haven't independently audited every repository's evaluated question IDs.\n\nOne additional inconsistency: AGP explicitly describes solving 179 out of 180 Multi-Arith problems, despite listing 600 in its dataset statistics table. Therefore, its reported 3,490 total should not be treated as a verified execution count. \ue200cite\ue202turn121532search1\ue201\n\n## Evaluation scale comparison\n\nReported evaluation dataset sizes, restricted to your six benchmarks.\n\n## What this means for your evaluation\n\nYour planned evaluation is approximately **4.6 times larger** than the reported G-Designer and ST-EVO evaluation pools.\n\nHowever, if you evaluated 153 MMLU questions instead of 14,042 while keeping everything else unchanged, your test pool would look like this\\:\n\n| Benchmark | Questions |\n|--------|--------|\n| GSM8K | 1,319 |\n| AQUA-RAT | 254 |\n| Multi-Arith | 180 |\n| SVAMP | 300 |\n| MMLU | 153 |\n| HumanEval | 50 |\n| **Total** | **2,256** |\n\nThat represents an **86% reduction in evaluation questions**, with all six benchmarks still represented.\n\nThere is clear literature precedent for evaluating smaller test subsets, particularly for MMLU. You do not necessarily need to run all 16,145 questions for every comparison method to produce a defensible evaluation, provided your held-out subset is selected in advance and consistently applied across methods."
+        }
+      ]
+    }
+  ],
+  "retrieval_scope": "Actual user/assistant messages only; tool/reasoning internals omitted. All returned turn and additional-item cursors followed.",
+  "itemPaginationExhausted": true
+}

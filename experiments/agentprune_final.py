@@ -34,6 +34,7 @@ def main(argv=None):
         if command == 'evaluate':
             sub.add_argument('--backend', choices=['fixture','openai'], required=True)
             sub.add_argument('--authorization-file')
+            sub.add_argument('--scope', choices=('full','poster'), default='full')
         if command == 'recover':
             sub.add_argument('--call-id', action='append', required=True)
     args = parser.parse_args(argv)
@@ -55,7 +56,7 @@ def main(argv=None):
         try:
             if args.backend=='openai' and sys.platform=='darwin':
                 awake = subprocess.Popen(['caffeinate','-i','-w',str(os.getpid())])
-            result = execution.evaluate(args.run,backend)
+            result = execution.evaluate(args.run,backend,scope=args.scope)
         finally:
             if hasattr(backend,'close'):
                 backend.close()

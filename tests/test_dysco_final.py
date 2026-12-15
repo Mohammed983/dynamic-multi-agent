@@ -287,14 +287,10 @@ def test_corrupted_journal_and_plan_are_rejected(prepared,selected,tmp_path,monk
     assert final.check(prepared,current=False)[0]['plan_id']==m['plan_id']
 
 
-def test_forecast_uses_development_usage_only(prepared):
+def test_forecast_rejects_evidence_from_previous_prompt_contract(prepared):
     from src.methods.dysco.final_reporting import forecast
-    value=forecast(prepared)
-    assert value['supported_test_questions']==2206 and value['unsupported_humaneval_test_questions']==80
-    assert value['estimated_token_cost_usd']==pytest.approx(10.0567809)
-    assert value['all_three_rounds_at_observed_stage_mean_cost_usd']==pytest.approx(19.296618080357142)
-    assert value['expected_elapsed_hours_at_observed_throughput']==pytest.approx(12.035645157804506)
-    assert value['proposed_hard_cap_usd']==30 and not value['final_test_authorized']
+    with pytest.raises(ValueError, match='Development forecast evidence differs'):
+        forecast(prepared)
 
 
 def test_cached_dispatch_does_not_rescan_history(selected,tmp_path,monkeypatch):

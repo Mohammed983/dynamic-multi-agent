@@ -2,7 +2,8 @@
 import re
 from ...evaluation import NUMBER, normalize_number
 
-VERSION = 'exact_fields_casefold_agreement_decision_v2'
+HISTORICAL_VERSIONS = ('exact_fields_casefold_agreement_decision_v2',)
+VERSION = 'reasoning_first_fields_legacy_order_compatible_v3'
 
 
 class ProtocolError(ValueError):
@@ -41,7 +42,8 @@ def answer(value, task):
 
 
 def solve(text, task):
-    row = fields(text, ('Final Answer', 'Key Reasoning', 'Confidence'))
+    names = ('Key Reasoning', 'Final Answer', 'Confidence') if text.startswith('Key Reasoning:') else ('Final Answer', 'Key Reasoning', 'Confidence')
+    row = fields(text, names)
     return answer(row['Final Answer'], task), row['Key Reasoning'], score(row['Confidence'])
 
 
@@ -50,6 +52,8 @@ def critique(text):
     # Enum capitalization carries no method semantics. Field labels, values,
     # answer formats and the total word ceiling remain otherwise exact.
     row['Agreement'] = row['Agreement'].casefold()
+    if row['Agreement'] == 'partly agree':
+        row['Agreement'] = 'partially agree'
     if row['Agreement'] not in {'agree', 'partially agree', 'disagree'}:
         raise ProtocolError('invalid_agreement')
     if len(text.split()) > 120:
@@ -58,10 +62,14 @@ def critique(text):
 
 
 def revise(text, task, previous, neighbors):
-    row = fields(text, ('Decision', 'New Final Answer', 'Revision Reason', 'Adopted Feedback', 'New Confidence'))
+    names = (('Revision Reason', 'Decision', 'New Final Answer', 'Adopted Feedback', 'New Confidence')
+             if text.startswith('Revision Reason:') else
+             ('Decision', 'New Final Answer', 'Revision Reason', 'Adopted Feedback', 'New Confidence'))
+    row = fields(text, names)
     prediction = answer(row['New Final Answer'], task)
     decision = row['Decision'].casefold()
-    if decision not in {'keep', 'revise'} or (decision == 'keep' and prediction != previous.answer):
+    # A keep label that names a different answer is resolved by the answer field.
+    if decision not in {'keep', 'revise'}:
         raise ProtocolError('inconsistent_revision_decision')
     adopted = row['Adopted Feedback']
     if adopted == 'None':

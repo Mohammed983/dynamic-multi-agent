@@ -1,5 +1,5 @@
 """Validated controlled-comparison settings, deliberately not a paper reproduction."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import math
 
 from ...openai_client import MODEL
@@ -16,8 +16,9 @@ class Config:
     study_purpose: str = 'pruning_ablation'
     evaluation_arms: tuple[str, ...] = ('pruned', 'dense')
     agents: int = 5
-    reasoning_rounds: int = 2
-    code_rounds: int = 4
+    math_agents: int = 4
+    reasoning_rounds: int = 1
+    code_rounds: int = 2
     seed: int = 42
     initial_probability: float = .5
     spatial: bool = True
@@ -54,10 +55,10 @@ class Config:
             raise ValueError('A pruning ablation requires both arms.')
         if self.profile != 'controlled_no_tools_flattened_v1':
             raise ValueError('Only the explicitly adapted controlled profile is implemented; paper low-rank details are unresolved.')
-        for name in ('agents', 'reasoning_rounds', 'code_rounds', 'pruning_interval', 'iterations', 'batch_size', 'training_questions', 'max_output_tokens', 'timeout'):
+        for name in ('agents', 'math_agents', 'reasoning_rounds', 'code_rounds', 'pruning_interval', 'iterations', 'batch_size', 'training_questions', 'max_output_tokens', 'timeout'):
             if type(getattr(self, name)) is not int or getattr(self, name) < 1:
                 raise ValueError(f'{name} must be a positive integer.')
-        if self.agents < 4 or type(self.seed) is not int or not 0 <= self.seed < 2**32:
+        if self.agents < 4 or self.math_agents < 4 or type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError('At least four agents and a uint32 seed are required.')
         for name in ('initial_probability', 'pruning_rate', 'learning_rate', 'temperature', 'minimum_interval_seconds'):
             value = getattr(self, name)
@@ -83,10 +84,33 @@ class Config:
         if (self.model, self.temperature, self.max_output_tokens, self.timeout) != (MODEL, 1., 2048, 60):
             raise ValueError('Controlled profile requires the shared frozen model/settings.')
 
+    @classmethod
+    def from_dict(cls, value):
+        """Load a saved study. Older studies stored one agent count for every benchmark."""
+        data = dict(value)
+        data.setdefault('math_agents', data.get('agents', 5))
+        return cls(**data)
+
     def rounds(self, benchmark):
         if benchmark not in BENCHMARKS:
             raise ValueError('Unsupported benchmark.')
         return self.code_rounds if benchmark == 'humaneval' else self.reasoning_rounds
+
+    def agents_for(self, benchmark):
+        if benchmark not in BENCHMARKS:
+            raise ValueError('Unsupported benchmark.')
+        # Released run_gsm8k.py uses four MathSolvers. Multi-Arith and SVAMP have no
+        # released script and follow that math setup. MMLU, AQUA-RAT, and HumanEval use five.
+        if benchmark in ('gsm8k', 'multi_arith', 'svamp'):
+            return self.math_agents
+        return self.agents
+
+    def for_benchmark(self, benchmark):
+        count = self.agents_for(benchmark)
+        return self if count == self.agents else replace(self, agents=count)
+
+    def question_calls(self, benchmark):
+        return self.agents_for(benchmark) * self.rounds(benchmark) + 1
 
     def to_dict(self):
         return asdict(self)

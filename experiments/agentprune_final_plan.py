@@ -9,9 +9,10 @@ def main():
     parser.add_argument('command', choices=['prepare', 'check'])
     parser.add_argument('--plan', required=True)
     parser.add_argument('--banks', default=str(final_plan.DEFAULT_BANKS))
+    parser.add_argument('--sample', action='store_true')
     args = parser.parse_args()
     if args.command == 'prepare':
-        final_plan.prepare(args.plan, bank_root=args.banks)
+        final_plan.prepare(args.plan, bank_root=args.banks, sample=args.sample)
     print(json.dumps(final_plan.check(args.plan), indent=2))
 
 

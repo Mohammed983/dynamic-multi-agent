@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-15",
+  "purpose": "Recovered reporting scope and owner clarifications; no runtime or experiment authorization",
+  "handoff": "RESEARCH_INTENT_HANDOFF.md",
+  "decisions": [
+    {
+      "id": "report_dysco_exclusion",
+      "status": "owner_explicit",
+      "scope": "Exclude DySCo from evaluation/results comparisons; retain in related work and preserve all historical evidence",
+      "source_thread": "01a27654-6da6-7293-abe4-2fa31ff6643d",
+      "source_turn": "01a2765f-f7d0-7911-941d-5320c613815d",
+      "quote": "well im going to drop it from the evaluation we can mention it in similar papers",
+      "timing": "After observed final results and offline diagnosis",
+      "limitation": "Must not be represented as a predeclared exclusion"
+    },
+    {
+      "id": "final_sample_100_rationale",
+      "status": "owner_clarified_in_recovery",
+      "source_thread": "01a27a2b-6499-71f1-a02d-6274ced712d1",
+      "rationale": "Practical balance between enough questions for useful evaluation and inference expense",
+      "formal_power_analysis_supplied": false,
+      "owner_concern": "Unsure whether to say this in the paper",
+      "reported_as": "Fixed evaluation budget; no guaranteed statistical significance",
+      "runtime_lock": "configs/final_test_sample_580.yaml"
+    },
+    {
+      "id": "mlp_design_ownership",
+      "status": "owner_clarified_in_recovery",
+      "source_thread": "01a27a2b-6499-71f1-a02d-6274ced712d1",
+      "quote": "left to the teammate",
+      "scope": "Final shared-versus-benchmark-specific training choice",
+      "supersedes_interpretation": "Earlier accepted preparation plans do not establish final trained-controller design"
+    },
+    {
+      "id": "single_worker_timing_complete",
+      "status": "artifact_checked",
+      "evidence": "results/single_worker_timing_recovery_20261214_v2/skip_dysco_handoff/requested_scope_report.json",
+      "workers": 1,
+      "method_count": 12,
+      "measured_per_method": 120,
+      "warmup_per_method": 24,
+      "excluded": [
+        "mlp",
+        "dysco"
+      ],
+      "complete": true
+    },
+    {
+      "id": "humaneval_sc_completed_separate_contract",
+      "status": "saved_score_and_event_count_checked",
+      "evidence": "results/sc_he_test80_20261214_114930/run/",
+      "scores": 80,
+      "passing": 69,
+      "response_events": 400,
+      "contract": "configs/baselines/self_consistency_humaneval_v1.yaml",
+      "legacy_unsupported_records_unchanged": true
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "four_agents_two_rounds_origin",
+      "question_asked": true,
+      "status": "pending"
+    },
+    {
+      "id": "humaneval_60_24_80_exact_numerical_rationale",
+      "question_asked": true,
+      "status": "pending"
+    }
+  ]
+}

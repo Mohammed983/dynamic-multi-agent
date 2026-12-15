@@ -10,8 +10,9 @@ method:
   study_purpose: validation_smoke
   evaluation_arms: [pruned]
   agents: 5
-  reasoning_rounds: 2
-  code_rounds: 4
+  math_agents: 4
+  reasoning_rounds: 1
+  code_rounds: 2
   seed: 42
   spatial: true
   temporal: true

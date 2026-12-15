@@ -60,8 +60,8 @@ def test_barrier_manager_visibility_memory_and_terminal_delivery():
 
 
 @pytest.mark.parametrize('stop,early,rounds,reason', [(0, True, 1, 'manager_complete'),
-                                                    (20, True, 3, 'round_cap'),
-                                                    (0, False, 3, 'round_cap')])
+                                                    (20, True, 10, 'round_cap'),
+                                                    (0, False, 10, 'round_cap')])
 def test_stopping_and_forced_round_schedule(stop, early, rounds, reason):
     script = Script(stop)
     result = run_task(task(), script, Encoder(), early_stop=early)

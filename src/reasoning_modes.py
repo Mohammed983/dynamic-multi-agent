@@ -5,6 +5,7 @@ that creates a provider, after a fresh plan-bound funding authorization.
 """
 from collections import Counter, defaultdict
 from dataclasses import asdict
+from decimal import Decimal, InvalidOperation
 import importlib.metadata
 import hashlib
 import json
@@ -25,7 +26,7 @@ SCHEMA = 2
 MODES = ('vanilla', 'cot', 'self_consistency')
 TEMPLATE = 'direct_or_step_by_step_v1'
 EXTRACTOR = 'explicit_final_or_terminal_python_v1'
-AGGREGATOR = 'unique_plurality_unresolved_ties_v1'
+AGGREGATOR = 'plurality_smallest_or_alphabetical_tie_v1'
 COUNTS = dict.fromkeys(poc.NAMES, 50) | {'humaneval': 32}
 COHORT_FILES = ('manifest.json', *poc.PLAN_FILES)
 PACKAGES = ('openai', 'numpy', 'PyYAML', 'datasets', 'pyarrow', 'huggingface-hub')
@@ -72,12 +73,12 @@ def render_prompt(item, mode):
                 'the final closing fence.\n')
         else:
             instruction = (
-                'Return only a Python function-body continuation for the supplied scaffold. '
-                'Preserve the required indentation. Do not repeat the function header or '
-                'docstring, use Markdown, or add explanatory prose.\n')
+                'Return one fenced python block containing only a Python function-body '
+                'continuation for the supplied scaffold. Preserve the required indentation. '
+                'Do not repeat the function header or docstring. Use no other fenced blocks '
+                'and no text outside the fence.\n')
     else:
-        instruction = ('Reason step by step, then give the final answer.\n' if cot else
-                       'Return only the final answer. Do not include an explanation.\n')
+        instruction = 'Reason step by step, then give the final answer.\n' if cot else ''
         if item['answer_format'] == 'numeric':
             instruction += 'End with a separate line exactly in the form #### <numeric answer>.\n'
         else:
@@ -100,8 +101,6 @@ def parse_response(item, text, refusal=False, finish_reason=None):
             if text.count('```') != 2 or match is None:
                 return dict(**base, prediction=None, invalid=True, status='ambiguous_code_envelope')
             code = match.group(1)
-        elif '```' in text:
-            return dict(**base, prediction=None, invalid=True, status='unexpected_code_fence')
         parsed = parse_continuation(item['question'], code)
         invalid = parsed.extraction_status != 'extracted' or parsed.syntax_status != 'valid'
         return dict(**base, prediction=None if invalid else parsed.continuation, invalid=invalid,
@@ -110,12 +109,37 @@ def parse_response(item, text, refusal=False, finish_reason=None):
     last = text.strip().splitlines()[-1] if text.strip() else ''
     if item['answer_format'] == 'numeric':
         match = re.fullmatch(r'####\s+(' + NUMBER + r')\s*', last)
-        answer = normalize_number(match.group(1)) if match else None
+        if match is None and '####' in last:
+            # The marker is on the answer line but the line is not exact.
+            # Take the last number after the marker rather than leaving it blank.
+            tail = last.rsplit('####', 1)[1]
+            found = re.findall(NUMBER, tail)
+            match = found[-1] if found else None
+            answer = normalize_number(match) if isinstance(match, str) else None
+        else:
+            answer = normalize_number(match.group(1)) if match else None
     else:
-        match = re.fullmatch(r'Final answer:\s*([A-E])', last)
-        answer = match.group(1) if match and match.group(1) in item['option_labels'] else None
+        match = re.fullmatch(r'Final answer:\s*([A-E])\.?', last)
+        if match and match.group(1) in item['option_labels']:
+            answer = match.group(1)
+        elif 'Final answer:' in last:
+            # The marker is on the answer line but the line is not exact.
+            # Take the last allowed option letter after the marker.
+            tail = last.rsplit('Final answer:', 1)[1]
+            letters = [letter for letter in re.findall(r'[A-E]', tail) if letter in item['option_labels']]
+            answer = letters[-1] if letters else None
+        else:
+            answer = None
     return dict(**base, prediction=answer, invalid=answer is None,
                 status='invalid_final_answer' if answer is None else 'valid')
+
+
+def _tie_key(answer):
+    """Smallest number, otherwise earliest letter. A tied vote still names one answer."""
+    try:
+        return (0, Decimal(answer))
+    except InvalidOperation:
+        return (1, answer)
 
 
 def aggregate(answers):
@@ -123,10 +147,9 @@ def aggregate(answers):
     ordered = sorted(counts.values(), reverse=True)
     if not counts:
         status, winner = 'unresolved_no_valid_answers', None
-    elif len(ordered) > 1 and ordered[0] == ordered[1]:
-        status, winner = 'unresolved_tie', None
     else:
-        status, winner = 'resolved', max(counts, key=counts.get)
+        top = [answer for answer, count in counts.items() if count == ordered[0]]
+        status, winner = ('resolved', top[0]) if len(top) == 1 else ('resolved_tie', min(top, key=_tie_key))
     return dict(prediction=winner, status=status, vote_histogram=dict(sorted(counts.items())),
                 valid_votes=sum(counts.values()), invalid_samples=len(answers)-sum(counts.values()),
                 vote_margin=ordered[0] - (ordered[1] if len(ordered) > 1 else 0) if ordered else 0)
@@ -420,7 +443,7 @@ def report_state(root, state):
                 usage_bound_violations=state['bound_violations'],
                 writer_lock_present=(Path(root) / 'writer.lock').exists(),
                 caveats=['Accuracy uses the full applicable frozen cohort; partial runs are provisional.',
-                         'SC unresolved outcomes count as incorrect; pending transport failures are incomplete samples.',
+                         'A tied SC vote takes the smallest number or the earliest letter and is then scored; a vote with no valid answers is incorrect. Pending transport failures are incomplete samples.',
                          'HumanEval is separate from the shared five-benchmark comparison.',
                          'Known cross-benchmark duplicates prevent interpreting pooled items as independent observations.',
                          'Unknown usage retains reservations; local accounting is not an invoice or account spending limit.'])

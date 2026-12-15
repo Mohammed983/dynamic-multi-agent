@@ -12,10 +12,11 @@ def main():
     p=commands.add_parser('prepare');p.add_argument('--config',type=Path,default=final_plan.CONFIG)
     p.add_argument('--embeddings',type=Path,required=True);p.add_argument('--checkpoints',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--rate-state-path',type=Path,required=True)
+    p.add_argument('--sample',action='store_true')
     for name in ('check','preflight','authorize','run','score','report'):
         p=commands.add_parser(name);p.add_argument('--plan',type=Path,required=True)
         if name in {'authorize','run','score','report'}:p.add_argument('--output',type=Path,required=True)
-        if name in {'authorize','run'}:p.add_argument('--stage',choices=('smoke','remaining'),default='smoke')
+        if name in {'authorize','run'}:p.add_argument('--stage',choices=('smoke','poster','remaining','sample'),default='smoke')
         if name=='authorize':
             p.add_argument('--funding-confirmed',action='store_true');p.add_argument('--smoke-reviewed',action='store_true')
         if name=='run':p.add_argument('--authorization-file',type=Path)
@@ -25,7 +26,7 @@ def main():
             _,items,_=final_cohort.build(args.cohort_config)
             result=artifacts.encode_local(items,args.model_dir,args.revision,args.output)
         elif args.command=='prepare':
-            result=final_plan.prepare(args.config,args.embeddings,json.loads(args.checkpoints.read_text()),args.output,rate_state_path=args.rate_state_path)
+            result=final_plan.prepare(args.config,args.embeddings,json.loads(args.checkpoints.read_text()),args.output,rate_state_path=args.rate_state_path,sample=args.sample)
         elif args.command=='check':result=final_plan.summary(final_plan.check(args.plan)[0])
         elif args.command=='preflight':result=final.preflight(args.plan)
         elif args.command=='authorize':result=final.authorize(args.plan,args.output,funding_confirmed=args.funding_confirmed,stage=args.stage,smoke_reviewed=args.smoke_reviewed)

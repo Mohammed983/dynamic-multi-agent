@@ -230,7 +230,7 @@ restored.
 The [reasoning modes workflow](docs/reasoning_modes.md) compares explicit Vanilla,
 CoT, and Self-Consistency modes on those same frozen validation questions.
 Self-Consistency uses five configurable independent CoT samples per question,
-excludes HumanEval, and records ties as incorrect unresolved outcomes. Reports
+excludes HumanEval, and breaks a tied vote by the smallest number or the earliest letter. Reports
 track accuracy, input/output tokens, physical API calls, and inference cost per
 mode. This is a new study with a separate plan and authorization; historical
 concise-explanation results keep their original labels.

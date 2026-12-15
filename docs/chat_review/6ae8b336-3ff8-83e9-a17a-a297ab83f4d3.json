@@ -1,0 +1,71 @@
+{
+  "thread": {
+    "id": "6ae8b336-3ff8-83e9-a17a-a297ab83f4d3",
+    "kind": "chatgpt",
+    "projectId": null,
+    "status": "idle",
+    "updatedAt": 1793636616.66,
+    "title": "Explain TodyComm Agent Centricity",
+    "summary": null
+  },
+  "turnPages": 1,
+  "itemPages": 0,
+  "olderCursor": null,
+  "turns": [
+    {
+      "id": "0e41e779-0b56-4051-b9b2-0993496100b7",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1793635236.36,
+      "completedAt": 1793635240.056649,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "0e41e779-0b56-4051-b9b2-0993496100b7",
+          "content": [
+            {
+              "type": "text",
+              "text": "1. DyTopo\\\n   1. \u00a0Same premise as the other two, create a dynamic round-by-round graph\n   2. For each of the nodes, describe a query(what the node needs) and a key (what each node is able to provide).\u00a0\n   3. All possible edges are evaluated on that, and if they share enough relevance with each other, then the connection is made\n   4. They reconstruct the graph from scratch for every round with this framework\n   5. Each round has an objective. This objective is what these keys and queries are based off of, and this objective changes over time\n   6. How the graph is learned\n      1. At the beginning of the round, every agent has a role, the current task for the round (given by manager), and the private memory/context from earlier rounds\n      2. Using these 3 things 4 things are produced by an LLM\n         1. A public message - what the node concludes and tells to the manager\n         2. A private message - the information routed to the other agents\n         3. The query descriptor for this node\n         4. The key descriptor for this node\n      3. After these 4 things have been produced for every node, the information contained within them is used to create the graph by comapring the queries and keys. It creates an edge threshold and if that value is beat, the edge is created\n      4. The private messages are then sent to the relevant nodes, are added to the context, then we restart the process.\n      5. The public messages are added to the task state, and are used by the manager to decide where we are going next\"\n2."
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "b57d48cc-6535-4e49-a7e3-a4e16f53fcbd",
+          "text": "Your description captures the important distinction in DyTopo. I'd characterize it as **semantic relevance-based, edge-centric communication topology construction**, although there is an important nuance.\n\n### 1\\. How DyTopo differs from TodyComm\n\nBoth approaches reconstruct the communication graph at every round, but they use different mechanisms to determine which edges should exist.\n\n| Dimension | TodyComm | DyTopo |\n|--------|--------|--------|\n| Primary representation | Agent-level credit/state | Agent-level queries and keys |\n| What determines communication? | Agent utility/credit | Semantic relevance between queries and keys |\n| Edge construction | Guided by agent credits | Pairwise query-key matching |\n| Graph updates | Every round | Every round |\n| Temporal information | Recurrent memory | Private context and changing objectives |\n| Main question | How useful is this agent? | Can this agent provide what another agent needs? |\n\n### 2\\. Is DyTopo actually edge-centric?\n\nYes, in terms of its graph construction mechanism.\n\nConsider three agents\\:\n\n- A: Working on mathematical derivations.\n- B: Looking for logical inconsistencies.\n- C: Searching for relevant background information.\n\nEach agent produces a query and a key.\n\nFor example\\:\n\n| Agent | Query (needs) | Key (can provide) |\n|--------|--------|--------|\n| A | Mathematical verification | Mathematical derivations |\n| B | Logical justification | Critical reasoning |\n| C | Relevant research | Background information |\n\nThe controller compares the query of one agent against the key of another.\n\nFor example\\:\n\n\\[\n\\text{Similarity}(Q_B,K_A)\n\\]\n\nmeasures how relevant A's information is to B's needs.\n\nIf the similarity exceeds a threshold, the corresponding directed edge is created.\n\nThis is fundamentally different from assigning A a general usefulness score.\n\n### 3\\. An important distinction for our research\n\nI would be careful about claiming that DyTopo and our proposed approach are doing the same thing.\n\nDyTopo uses **semantic matching between explicitly generated descriptions of what agents need and what they can provide**\\.\n\nOur proposed approach could instead learn a direct communication utility function\\:\n\n\\[\nU_{ij}^{(t)} = f(h_i^{(t)},h_j^{(t)},G^{(t)})\n\\]\n\nWhere\\:\n\n- \\(h_i^{(t)}\\)\\: Current state of the sending agent.\n- \\(h_j^{(t)}\\)\\: Current state of the receiving agent.\n- \\(G^{(t)}\\)\\: Current communication graph (optional input).\n- \\(U_{ij}^{(t)}\\)\\: Predicted utility of communication from \\(i\\) to \\(j\\)\\.\n\nThis doesn't necessarily require an LLM to generate explicit query and key descriptors.\n\nIt could learn from actual communication outcomes, such as whether an edge improves downstream reasoning or task performance.\n\n**The potential research distinction\\:**\n\n- TodyComm: Agent-level utility.\n- DyTopo: Semantic query-key relevance.\n- Our approach: Learned pairwise communication utility.\n\nOne caveat: DyTopo is already edge-centric in its construction process. Therefore, simply saying we're moving from agent-centric to edge-centric communication would not establish novelty over both papers. We'd need to articulate what is different about how we estimate edge utility and how that utility is learned.\n\nThat distinction is potentially much more interesting for our research."
+        }
+      ]
+    },
+    {
+      "id": "3d77eeac-a609-4f51-b01b-350ddaf72489",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1793635131.29,
+      "completedAt": 1793635137.683574,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "3d77eeac-a609-4f51-b01b-350ddaf72489",
+          "content": [
+            {
+              "type": "text",
+              "text": "TodyComm \nTask-oriented framework that dynamically learns communication structure during inference and training\nSimilar to what we said, this approach focuses on every edge between two potential agents, and tries to determine how useful their communication is\nThe graph must stay acyclic, certain edges are not allowed, and there is a maximum degree for each agent\nThere are embeddings for each agent, and they use a recurrent model to make sure that they are evaluated in entirety when considering edges\nHigh-Level Process\nBefore each round starts, each agent will have some type of current state based on earlier reasoning\nThe controller uses this state to set a graph\nAfter this graph is used to communicate, we have new state\nRepeat\nA gated Recurrent network is used to create memory as well\nWhat this is specifically trained on is how valuable/reliable is this agent at this current moment\nThey use this to construct the graph\nThis is more agent centric - we can make our approach edge centric instead\n\n\nwhat about todycomm is agent centric?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "702a89c7-75b8-4ff4-9e9e-837359f4bfa4",
+          "text": "TodyComm is **agent-centric because it evaluates the usefulness or reliability of individual agents when deciding the communication structure**, rather than directly evaluating the usefulness of individual communication links (edges).\n\nThe distinction is in *what the controller is learning to evaluate*\\.\n\n### 1\\. Agent-centric approach (TodyComm)\n\nSuppose we have four agents: A, B, C, and D.\n\nBefore each communication round, the controller maintains a representation of each agent's current state.\n\nFor example\\:\n\n- A: High confidence, reasoning is progressing well.\n- B: Low confidence, struggling with the problem.\n- C: High confidence, has reached a useful intermediate conclusion.\n- D: Low confidence, repeating previous reasoning.\n\nThe controller uses these agent representations to determine the communication graph.\n\nEssentially, it is asking\\:\n\n- Which agents are currently useful?\n- Which agents should receive more communication opportunities?\n- Which agents should be connected to one another based on their current states?\n\nThe recurrent network helps maintain information about how each agent's state evolves across rounds.\n\n**The important point\\:** The primary learned representation is associated with each agent, and the communication structure is constructed using those representations.\n\n### 2\\. How this differs from an edge-centric approach\n\nTodyComm does eventually construct individual edges. However, its edge construction is driven by the agents' learned credits.\n\nFor example, suppose the controller assigns\\:\n\n| Agent | Credit |\n|--------|--------|\n| A | 0.95 |\n| B | 0.80 |\n| C | 0.30 |\n| D | 0.15 |\n\nIt prioritizes communication from higher-credit agents, considering potential receivers in credit order as well.\n\nThe graph construction algorithm then checks whether each proposed edge satisfies the DAG, edge-mask, and degree constraints.\n\nSo it isn't learning an independent usefulness score for every possible edge. It is using agent-level credit scores to guide which edges get constructed. \ue200cite\ue202turn112527search6\ue202turn112527search5\ue201\n\n### 3\\. What our edge-centric approach would do differently\n\nInstead of asking\\:\n\n*How valuable is agent A right now?*\n\nWe would ask\\:\n\n*How valuable is the communication from agent A to agent B right now?*\n\nFor example\\:\n\n| Potential edge | Communication utility |\n|--------|--------|\n| A \u2192 B | 0.95 |\n| A \u2192 C | 0.20 |\n| B \u2192 C | 0.85 |\n| C \u2192 A | 0.70 |\n\nEven if A is a highly reliable agent, its communication might not be useful to every other agent.\n\nLikewise, a relatively unreliable agent might have a particular piece of information that is extremely valuable to another agent.\n\nThat's the distinction.\n\n### 4\\. Why this matters for our research\n\nI think the interesting research opportunity is that **agent reliability and communication utility are not necessarily the same thing.**\n\nAn agent can be\\:\n\n- Generally reliable but have little relevant information for a particular recipient.\n- Generally unreliable but possess information that is valuable to a particular recipient.\n- Useful to one agent but redundant to another.\n\nAn edge-centric controller could capture these distinctions by learning pairwise communication utility, potentially conditioned on the current states of both agents.\n\nOne important nuance: TodyComm does consider edges individually during graph construction. Our distinction should therefore be that we learn *edge-level utility directly*, rather than simply claiming that TodyComm doesn't consider edges.\n\n**My suggested framing for our paper\\:**\n\n> Unlike agent-centric approaches such as TodyComm, which use agent-level credits to guide communication topology construction, we investigate directly learning pairwise communication utility. This allows communication decisions to account for the relevance of one agent's information to another, rather than relying primarily on the general utility of individual agents."
+        }
+      ]
+    }
+  ],
+  "excluded_unrelated_turn_ids": [
+    "b9ef21c8-9208-4405-a80b-b45cf0ac05a3"
+  ],
+  "retrieval_scope": "Actual user/assistant messages only; tool/reasoning internals omitted. All returned turn and additional-item cursors followed.",
+  "itemPaginationExhausted": true
+}

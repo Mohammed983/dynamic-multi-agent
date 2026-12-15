@@ -298,3 +298,48 @@ requests, atomic reservations, draining in-flight calls, selection and exact rep
 Tests cover hand-computed scores/trust/votes/entropy, per-receiver routing, barriers, prompt boundaries, strict parsing, support and cohort hashes, fixed smoke simulation, unknown/mismatched usage, known and ambiguous failures, explicit mid-round recovery, call/context/budget/deadline limits, corrupted evidence, exclusive locks, offline scoring, and a mocked SDK transport preserving the shared model/decoding settings. See the implementation plan for the conditional official-code and future live-smoke acceptance gates.
 
 December 1, 2026 verification: all 43 DySCo tests passed. The combined selection of DySCo and historical POC/reasoning/execution/snapshot/paired/provider/benchmark tests passed 306 checks in the concurrently edited workspace; its remaining POC plan-rebuild test detected a changed repository-wide source fingerprint. Question, reference and prompt files were unchanged. That test passed against an immutable temporary code/config snapshot, without disabling the identity guard. End-to-end CLI preparation, check, ten-item simulation, inspection, resume and offline rescoring preserved 300 synthetic dispatches, identical usage/cost totals and zero physical API calls. No training, funding assertion or live inference was performed. This is offline implementation verification, not a live smoke or reported-result reproduction.
+
+## Opt-in HumanEval support (December 10, 2026)
+
+The separately identified `dysco_humaneval_ast_v1` mode supports the exact
+580-question sample, including all 80 HumanEval v2 test tasks. Legacy plans keep
+their original numeric/option scope. Prepare at a fresh destination:
+
+```sh
+.venv/bin/python -m experiments.dysco_final prepare --sample --humaneval --config configs/dysco_final_fast.yaml --output <fresh-plan-path>
+```
+
+Preparation makes no provider call. The contract is frozen in
+`configs/dysco_humaneval_v1.yaml`. See the
+[HumanEval implementation plan](dysco_humaneval_support_plan.md) and local
+[readiness index](../results/dysco_humaneval_readiness_index.json).
+
+Offline verification passed 154 tests and the ten opt-in synthetic container
+checks. The prepared candidate is `results/dysco_humaneval_sample_v6/plan`;
+its 180-dispatch six-benchmark fixture used a simulated code evaluator and passed
+completed resume. Real preflight executed only an independent toy program.
+
+Four distinct validation tasks were tried across two frozen smoke attempts:
+one selected program passed isolated tests, and three questions remained invalid
+because of JSON format violations. All 51 model calls cost $0.004874250 at frozen
+rates, with zero held usage. Invalids were preserved without repair or repetition.
+This establishes a working isolated path and retained failure handling, not
+reliable output conformance or an accuracy benefit. Final inference remains
+unperformed and unauthorized.
+
+## December 14 offline formatting correction
+
+The current working-tree prompts request reasoning before the explicit answer
+for numeric/option solve and revision, and reasoning before the code answer in
+HumanEval JSON. Prompt/parser and code-envelope/extraction versions changed;
+new execution needs a fresh plan. Historical source capsules and results retain
+their original contracts. Earlier readiness and smoke sections above describe
+those historical configurations, not verification of this new configuration.
+
+The HumanEval parser now accepts one complete enclosing JSON fence, records
+normalization, and can extract an unchanged body from one repeated function
+with the exact public signature. It rejects ambiguous outputs, altered
+signatures and extra top-level statements/imports. These changes are static
+format handling: no repair request, code execution, hidden-test selection or
+answer substitution occurs. See the current protocol section and
+`tests/test_dysco_formatting_v4.py` for the contract and offline regressions.

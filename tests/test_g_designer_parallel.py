@@ -34,7 +34,7 @@ def plan(n=16):
     policy=Policy()
     keys=[f'gsm8k/fixture-{i}' for i in range(n)]
     return dict(run_output='/tmp/g_designer_fixture_run',schema=4,method='g_designer_official_code_gpt4o_mini_v1',plan_id='synthetic-final',selected_keys=keys,policy=policy.identity(),
-        evaluator_source_sha256='fixture-evaluator',support=policy.support(),blockers=[],maximum_calls_per_question=13,nominal_calls=n*13,
+        evaluator_source_sha256='fixture-evaluator',support=policy.support(),blockers=[],maximum_calls_per_question=policy.calls_per_question(),nominal_calls=n*policy.calls_per_question(),
         budget_nano_usd=1000000000,host_source_sha256='synthetic-source',
         generation=dict(model=MODEL,temperature=1,max_output_tokens=2048,timeout=60,
                         minimum_request_interval_seconds=.12,pricing=PRICE),
@@ -295,7 +295,7 @@ def test_production_executor_parallel_matches_sequential_graphs_prompts_tools_an
     def run(item,journal):return execute(item,policy,assets,model,encoder,journal,Backend(latency=.001),tools=tools)
     with ThreadPoolExecutor(16) as pool:actual=list(pool.map(lambda i:run(i,parallel),public))
     expected=[run(i,reference) for i in public]
-    assert actual==expected and len(parallel.starts)==len(reference.starts)==16*13
+    assert actual==expected and len(parallel.starts)==len(reference.starts)==16*policy.calls_per_question()
     assert all(parallel.starts[k]['messages']==reference.starts[k]['messages'] and
                parallel.starts[k]['request_hash']==reference.starts[k]['request_hash'] for k in parallel.starts)
     assert any(t['temporal_sources'] for r in actual for t in r['trace'])

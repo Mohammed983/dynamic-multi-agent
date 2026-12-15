@@ -1,5 +1,6 @@
 """Query-local ST-EVO DAG lifecycle. References and evaluators are absent."""
 from dataclasses import dataclass
+from contextlib import nullcontext
 from time import perf_counter
 import torch
 
@@ -26,7 +27,8 @@ class Trajectory:
     local_compute_seconds: float = 0.
 
 
-def execute(item, scheduler, features, query, memory, call, *, rounds=3, constant_policy='neutral', request_builder=None):
+def execute(item, scheduler, features, query, memory, call, *, rounds=3, constant_policy='neutral', request_builder=None,
+            rng_context=nullcontext):
     build = request_builder or build_request
     started, call_seconds = perf_counter(), 0.
     def ask(slot, request):
@@ -54,12 +56,13 @@ def execute(item, scheduler, features, query, memory, call, *, rounds=3, constan
     regular = features.sum() * 0
     tokens = 0
     for iteration in range(rounds):
-        loss, latent = scheduler(features, adjacency, cond=query[None].repeat(n, 1),
-                                 anchor=anchors[iteration] if anchors is not None else None, round=iteration)
+        with rng_context():
+            loss, latent = scheduler(features, adjacency, cond=query[None].repeat(n, 1),
+                                     anchor=anchors[iteration] if anchors is not None else None, round=iteration)
+            logits = normalize_scores(latent, constant_policy=constant_policy)
+            edges, probability, decisions = sample_spatial(logits, spatial_mask)
         if loss is not None:
             regular = regular + loss
-        logits = normalize_scores(latent, constant_policy=constant_policy)
-        edges, probability, decisions = sample_spatial(logits, spatial_mask)
         temporal = temporal_edges(edges, temporal_mask, iteration)
         log_probability = log_probability + probability
         current = {}

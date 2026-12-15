@@ -14,15 +14,17 @@ from .runtime import execute,InvalidIntermediateResponse
 
 def authorize(plan_path, output, *, funding_confirmed=False, stage='smoke', smoke_reviewed=False):
     plan=final_plan.check(plan_path)[0]
-    if (stage not in {'smoke','remaining'} or funding_confirmed is not True or
+    allowed = {'sample'} if plan.get('membership')=='final_test_sample_580_v1' else {'smoke','poster','remaining'}
+    if (stage not in allowed or funding_confirmed is not True or
             (stage=='remaining' and smoke_reviewed is not True)):
         raise ValueError('Separate final-test funding and operational smoke review required.')
     output=Path(output)
     if not output.name.endswith('_approval.json') or output.exists():
         raise ValueError('Use a fresh private _approval.json filename.')
+    hours=24 if stage in {'poster','sample'} else 1
     receipt=dict(schema_version=1,plan_id=plan['plan_id'],phase='final_test',stage=stage,
                  budget_nano_usd=plan['config']['budget_nano_usd'],funding_confirmed=True,
-                 smoke_reviewed=smoke_reviewed,expires_at=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat())
+                 smoke_reviewed=smoke_reviewed,expires_at=(datetime.now(timezone.utc)+timedelta(hours=hours)).isoformat())
     # The study-wide ledger reserves each request before dispatch. The proposed
     # cap is a hard stop, not a guarantee the full theoretical context envelope fits.
     poc.write_json(output,receipt);output.chmod(0o600)
@@ -41,9 +43,21 @@ def _invalid_outcome(root,plan,item,slot,ledger):
 
 def run(plan_path,root,*,stage='smoke',authorization_file=None):
     plan,items,refs,embeddings=final_plan.check(plan_path)
-    if stage not in {'smoke','remaining'}:
-        raise ValueError('Final-test execution requires smoke or remaining stage.')
-    selected=[i for i in items if (i['key'] in plan['smoke_keys'])==(stage=='smoke')]
+    if plan.get('membership')=='final_test_sample_580_v1':
+        if stage!='sample':
+            raise ValueError('The 580-question ST-EVO plan runs with stage sample.')
+        by_key={i['key']: i for i in items}
+        selected=[by_key[key] for key in plan['selected_keys']]
+    else:
+        if stage not in {'smoke','poster','remaining'}:
+            raise ValueError('Final-test execution requires smoke, poster, or remaining stage.')
+        if stage=='poster':
+            from ...poster_subset import restrict
+            selected=restrict(items)
+            if len(selected)!=120:
+                raise ValueError('ST-EVO poster scope escaped the locked 120 questions.')
+        else:
+            selected=[i for i in items if (i['key'] in plan['smoke_keys'])==(stage=='smoke')]
     existing=Ledger(root,plan['plan_id'],plan['config'])
     outcomes,scores=study._records(root,plan,existing)
     if not set(outcomes)<={i['key'] for i in items}:
@@ -54,7 +68,7 @@ def run(plan_path,root,*,stage='smoke',authorization_file=None):
         study._authorization(authorization_file,plan,stage)
     del existing
     with writer(root):
-        study._bind_run(plan_path,root,plan)
+        study._bind_run(plan_path,root,plan,stage if plan.get('membership')=='final_test_sample_580_v1' else None)
         ledger=Ledger(root,plan['plan_id'],plan['config'])
         calls=study._Calls(ledger,plan,authorization_file,stage,())
         try:

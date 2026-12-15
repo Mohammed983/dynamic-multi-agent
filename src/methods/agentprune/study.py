@@ -146,7 +146,7 @@ def freeze(output, config, public, references, training, tasks, smoke_keys, limi
 def load(root, *, current=True):
     root = Path(root)
     study = verified(read(root/'study.json'))
-    config = Config(**study['config'])
+    config = Config.from_dict(study['config'])
     public, private = read(root/'public.json'), read(root/'private.json')
     if identity(public) != study['public_sha256'] or identity(private) != study['private_sha256']:
         raise ValueError('Study data changed.')
@@ -168,9 +168,9 @@ def preflight(root, *, checkout=None, check_evaluator=False):
         if digest(Path(path)) != expected:
             raise ValueError('Frozen study source changed.')
     setup = config.iterations * config.batch_size * sum(
-        config.agents * config.rounds(name) + 1 for name in BENCHMARKS)
-    per_arm = sum(config.agents * config.rounds(i['benchmark']) + 1 for i in public)
-    smoke = sum(config.agents * config.rounds(i['benchmark']) + 1
+        config.question_calls(name) for name in BENCHMARKS)
+    per_arm = sum(config.question_calls(i['benchmark']) for i in public)
+    smoke = sum(config.question_calls(i['benchmark'])
                 for i in public if i['key'] in study['smoke_keys'])
     oracle = dict(status='skipped', reason='No reviewed checkout supplied; no parity pass claimed.')
     if checkout is not None:
@@ -259,7 +259,7 @@ def train(root, backend, *, evaluator=None):
             pool = [i for i in private['training'] if i['benchmark'] == name]
             if name == 'humaneval' and evaluator is None:
                 evaluator = _evaluator(study)  # Before spending any code-rollout calls.
-            graph = Graph(config)
+            graph = Graph(config.for_benchmark(name))
             optimizer = torch.optim.Adam([graph.spatial_logits, graph.temporal_logits], lr=config.learning_rate)
             order = list(range(len(pool)))
             random.Random(config.seed).shuffle(order)
@@ -315,7 +315,7 @@ def learned(root, name, study, simulated):
     value = verified(read(Path(root)/f'learned_{name}.json'))
     if value['study_id'] != identity(study) or value['benchmark'] != name or value['simulated'] != simulated:
         raise ValueError('Learned artifact identity mismatch.')
-    Graph(Config(**study['config'])).load(value['graph'])
+    Graph(Config.from_dict(study['config']).for_benchmark(name)).load(value['graph'])
     return value
 
 
@@ -346,10 +346,10 @@ def evaluate(root, backend, *, stage='smoke', arm='pruned', evaluator=None):
         stage_limit = None
         if stage == 'smoke':
             prefixes = [f'evaluation/{arm}/{i["key"]}/' for i in selected]
-            stage_limit = (prefixes, sum(config.agents*config.rounds(i['benchmark'])+1 for i in selected))
+            stage_limit = (prefixes, sum(config.question_calls(i['benchmark']) for i in selected))
         for item in selected:
             name = item['benchmark']
-            graph = Graph(config).load(bank[name]['graph'])
+            graph = Graph(config.for_benchmark(name)).load(bank[name]['graph'])
             call_id = f'evaluation/{arm}/{item["key"]}'
             path = root/('result_'+identity([arm, item['key']])+'.json')
             binding = dict(study_id=identity(study), artifact_sha256=identity(bank[name]), key=item['key'], arm=arm,

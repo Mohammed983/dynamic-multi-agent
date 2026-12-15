@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-12",
+  "timezone": "America/Detroit",
+  "contract": "self_consistency_humaneval_ast_v1",
+  "status": "offline_and_synthetic_isolation_verified",
+  "source_hashes": {
+    "src/self_consistency_humaneval.py": "172a840a78dc065ccf3f454b235b52b96f46d638df6ba63a26570675ae288c0c",
+    "experiments/self_consistency_humaneval.py": "24dcd3496740d0d9dfac75517b0f9a7c763b7bc3d6f558ebd5410f228dbc6302",
+    "configs/baselines/self_consistency_humaneval_v1.yaml": "0e3fbffbfb31930897789caf9113b88bc118d540ffe255890fa60f9c88a5a2fa",
+    "tests/test_self_consistency_humaneval.py": "1edb7f473f22f55243453e8a7a6fcae03650fe6bc8b452c5edffd26f65e4a26f",
+    "configs/humaneval_sources_v2.yaml": "7724e4209233811fee3224e7e278e72807b1a989865c1dfd0459e74a8eb6ebab",
+    "configs/final_test_sample_580.yaml": "4aed456d5496871b9ba4743e6b5e0af2083a349cc894debc7454f9b1a1f29bb9",
+    "configs/openai_rate_limits.json": "a144d46a46baecf3b648707f382e078c4487fccfd97077b49594d57e5ff9de21",
+    "configs/humaneval_image.yaml": "7859968ba6a311045827ebbc1360ea42527353373c6f91c13a09a05901107371",
+    "src/code_support.py": "30fff0c54e5d8797a0e300a22f923b20e1017290a260970e5e1b85561ff34bc1",
+    "src/code_evaluator.py": "0deb10073e198bd9d419dae9dba4b2506e5cc68d72413676ee325df5d077628d",
+    "src/method_execution.py": "78c9664cb9219531ef6b59a7b8e35b59099f5025a271acbe4085b03366926f95",
+    "src/method_protocol.py": "c2809c244c41ead949c9ed8e1022edd263edb01298f04a8dcc47780af7d224ec"
+  },
+  "verification": [
+    {
+      "command": ".venv/bin/python -m pytest -q tests/test_self_consistency_humaneval.py tests/test_baselines_final.py tests/test_reasoning_modes.py tests/test_baseline_sample_recovery.py tests/test_humaneval.py",
+      "passed": 94,
+      "skipped": 1,
+      "skip_reason": "Explicit Docker test separately enabled and passed"
+    },
+    {
+      "command": "RUN_HUMANEVAL_CONTAINERS=1 .venv/bin/python -m pytest -q tests/test_humaneval_containers.py",
+      "passed": 10,
+      "skipped": 0
+    },
+    {
+      "command": "RUN_HUMANEVAL_CONTAINERS=1 .venv/bin/python -m pytest -q tests/test_self_consistency_humaneval.py::test_selected_program_container_integration",
+      "passed": 1,
+      "skipped": 0
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "scopes": {
+    "humaneval_test_80": {
+      "tasks": 80,
+      "default_calls": 400
+    },
+    "validation_smoke": {
+      "tasks": 2,
+      "default_calls": 10
+    },
+    "validation_24": {
+      "tasks": 24,
+      "default_calls": 120
+    }
+  },
+  "limitations": [
+    "Full-580 execution intentionally not supported by this code-only adapter.",
+    "No real validation or final-test inference; no accuracy benefit established.",
+    "No funded launch receipt or operator budget was created.",
+    "Source-bound offline plans were prepared in temporary test directories with frozen-rate evidence; live model access, pricing and available account allocation require operator review."
+  ],
+  "safety": {
+    "paid_calls": 0,
+    "final_task_programs_executed": 0,
+    "synthetic_provider_only": true
+  }
+}

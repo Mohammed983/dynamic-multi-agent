@@ -52,7 +52,7 @@ def test_prepare_exact_final_membership_and_all_domain_exclusions(tmp_path,deplo
     kwargs,items,artifacts=deployment
     path=tmp_path/'plan'
     result=final.prepare(path,**kwargs)
-    assert result['counts']==final.final_cohort.COUNTS and result['nominal_calls']==29718
+    assert result['counts']==final.final_cohort.COUNTS and result['nominal_calls']==41148
     assert result['humaneval_split']=='test' and not result['authorized']
     plan,loaded,refs=study.check(path)
     assert loaded==items and len(loaded)==2286 and len(refs)==2286

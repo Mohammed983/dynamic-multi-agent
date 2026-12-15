@@ -59,7 +59,7 @@ def test_contract_validation_and_non_option_prompt_identity():
 def test_v2_prompt_and_scoring_apply_to_workers_and_final_without_gold():
     prompts = []
     item = dict(benchmark='aqua_rat', question='Public choices', reference='GOLD_SENTINEL', test='HIDDEN_SENTINEL')
-    cfg = Config(agents=4, answer_contract=COSMETIC)
+    cfg = Config(agents=4, reasoning_rounds=2, answer_contract=COSMETIC)
     execute(Graph(cfg), item, lambda key, p: prompts.append(p) or '**ANSWER: E (12)**', identity='format-test')
     assert len(prompts) == 9
     assert all('controlled_no_tools_flattened_choice_v2' in p and 'no Markdown, parentheses' in p for p in prompts)

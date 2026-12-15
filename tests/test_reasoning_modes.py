@@ -136,7 +136,11 @@ def test_frozen_prompt_contracts_and_default_call_counts(study, cohort):
         prompt = prompts[item['key']]['prompt']
         if item['reasoning_mode'] == 'vanilla':
             assert 'Reason step by step' not in prompt
-            assert ('explanatory prose' if item['answer_format'] == 'code' else 'Do not include an explanation') in prompt
+            if item['answer_format'] == 'code':
+                assert 'fenced python block' in prompt
+            else:
+                assert 'Do not include an explanation' not in prompt
+                assert '####' in prompt or 'Final answer:' in prompt
         else:
             assert 'Reason step by step' in prompt
         if item['reasoning_mode'] == 'self_consistency':
@@ -147,7 +151,8 @@ def test_frozen_prompt_contracts_and_default_call_counts(study, cohort):
 
 @pytest.mark.parametrize('answers,prediction,status', [
     (['A','A','B','C','D'], 'A', 'resolved'),
-    (['A','A','B','B',None], None, 'unresolved_tie'),
+    (['A','A','B','B',None], 'A', 'resolved_tie'),
+    (['6','7'], '6', 'resolved_tie'),
     ([None]*5, None, 'unresolved_no_valid_answers'),
     (['A', None, None, None, None], 'A', 'resolved'),
     (['6'], '6', 'resolved'),
@@ -167,11 +172,15 @@ def test_strict_answers_ignore_reasoning_and_normalize():
     a = item()
     for answer in ('6', '6.00', '12/2', '+6'):
         assert rm.parse_response(a, f'Intermediate 99.\n#### {answer}')['prediction'] == '6'
-    for text in ('The result is 6', '#### 6 or 7', '#### 6\nMore explanation.', '#### 1/0'):
+    for text in ('The result is 6', '#### 6\nMore explanation.', '#### 1/0'):
         assert rm.parse_response(a, text)['invalid']
+    assert rm.parse_response(a, '1#### 1')['prediction'] == '1'
+    assert rm.parse_response(a, '#### 6 or 7')['prediction'] == '7'
     assert rm.parse_response(item('option', labels='ABCD'), 'Checks A and B.\nFinal answer: D')['prediction'] == 'D'
+    assert rm.parse_response(item('option', labels='ABCD'), 'Final answer: D.')['prediction'] == 'D'
     assert rm.parse_response(item('option', labels='ABCD'), 'Final answer: E')['invalid']
-    assert rm.parse_response(item('option'), 'Final answer: A/B')['invalid']
+    assert rm.parse_response(item('option'), 'Final answer: A/B')['prediction'] == 'B'
+    assert rm.parse_response(item('option'), '**Final answer: B** (0.26).')['prediction'] == 'B'
     assert rm.parse_response(a, '#### 6', finish_reason='length')['invalid']
     assert rm.parse_response(a, '#### 6', refusal=True)['invalid']
 
@@ -188,6 +197,7 @@ def test_humaneval_reasoning_extraction_preserves_code_only():
                 '```python\n\n```'):
         assert rm.parse_response(a, bad)['invalid']
     assert rm.parse_response(item('code', 'vanilla'), '    return 6')['prediction'] == '    return 6'
+    assert rm.parse_response(item('code', 'vanilla'), '```python\n    return 6\n```')['prediction'] == '    return 6'
     assert rm.parse_response(item('code', 'vanilla'), text)['invalid']
     with pytest.raises(ValueError, match='deferred'):
         rm.render_prompt(item('code'), 'self_consistency')
@@ -232,15 +242,18 @@ def test_smoke_calls_accounting_resume_and_offline_scores(study, backend, tmp_pa
     assert json.loads((tmp_path/'report.json').read_text())['api_calls'] == 9
 
 
-@pytest.mark.parametrize('answers,status', [(['#### 6','#### 6','#### 7','#### 7','invalid'], 'unresolved_tie'),
-                                           (['invalid']*5, 'unresolved_no_valid_answers')])
-def test_unresolved_sc_counts_incorrect(study, backend, tmp_path, answers, status):
+@pytest.mark.parametrize('answers,status,correct', [
+    (['#### 6','#### 6','#### 7','#### 7','invalid'], 'resolved_tie', 1),
+    (['#### 7','#### 7','#### 8','#### 8','invalid'], 'resolved_tie', 0),
+    (['invalid']*5, 'unresolved_no_valid_answers', 0)])
+def test_tied_sc_picks_one_answer_and_scores_it(study, backend, tmp_path, answers, status, correct):
     backend.answers = dict(enumerate(answers, start=4))
     result = poc.run(study.path, study.root, authorization_file=approve(study, tmp_path))
     row = result['modes']['self_consistency']['benchmarks']['gsm8k']
-    assert row['correct'] == 0 and row['incorrect'] == 1 and row['accuracy'] == 0
+    assert row['correct'] == correct and row['incorrect'] == 1 - correct
     state = poc.inspect_run(study.root)
     assert state['aggregates']['gsm8k/0']['status'] == status
+    assert (state['aggregates']['gsm8k/0']['prediction'] is None) == (status == 'unresolved_no_valid_answers')
 
 
 def test_transport_failure_keeps_slot_pending_and_recovery_cost(study, backend, tmp_path):

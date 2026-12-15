@@ -100,7 +100,9 @@ def test_options_and_feedback_validation():
     old = State(0, 'A', 'Why', 1, .5)
     text = 'Decision: revise\nNew Final Answer: B\nRevision Reason: Better.\nAdopted Feedback: 1\nNew Confidence: 0.9'
     assert parsing.revise(text, task, old, [1])[3] == [1]
-    for bad in [text.replace('revise','keep'), text.replace('Feedback: 1','Feedback: 2'),
+    # Current answer-authoritative parser retains the emitted answer on a label mismatch.
+    assert parsing.revise(text.replace('revise','keep'), task, old, [1])[0] == 'B'
+    for bad in [text.replace('Feedback: 1','Feedback: 2'),
                 text.replace('Feedback: 1','Feedback: 1,1')]:
         with pytest.raises(parsing.ProtocolError):
             parsing.revise(bad, task, old, [1])

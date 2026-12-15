@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from . import final_cohort, poster_subset, reasoning_modes, single_agent_poc as poc
+from . import final_cohort, final_test_sample, poster_subset, reasoning_modes, single_agent_poc as poc
 from .evaluation import exact_match, option_exact_match
 from .llm_client import Completion
 from .method_execution import Ledger, writer
@@ -40,7 +40,8 @@ def configuration():
         cohort_config='configs/final_test_cohort.yaml', methods=list(METHODS),
         static_sparse_edges=[[0, 1], [1, 2], [2, 3]], agents=4, rounds=2,
         self_consistency_samples=5, self_consistency_humaneval='unsupported',
-        model='gpt-4o-mini-2024-07-18', temperature=1.0, max_output_tokens=2048,
+        model='gpt-4o-mini-2024-07-18', temperature=1.0, vanilla_temperature=1.0,
+        max_output_tokens=2048,
         timeout=60, context_token_limit=128000, minimum_request_interval_seconds=0.12,
         smoke_policy='first_two_per_benchmark_count_toward_2286',
         budget_nano_usd=dict(vanilla=10_000_000_000, cot=10_000_000_000,
@@ -122,6 +123,34 @@ def prepare(output, *, checked_at):
                 provider_calls_made=0)
 
 
+SAMPLE_COUNTS = dict(gsm8k=100, aqua_rat=100, multi_arith=100, svamp=100, mmlu=100, humaneval=80)
+
+
+def prepare_sample(output, *, checked_at):
+    """Keyless plan for the locked 580 questions. Writes no receipt and makes no provider call."""
+    settings = configuration()
+    stamp = datetime.fromisoformat(checked_at)
+    if stamp.tzinfo is None or abs((datetime.now(timezone.utc) - stamp).total_seconds()) > 7 * 24 * 3600:
+        raise ValueError('Pricing check must be a timezone-aware timestamp within 7 days.')
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    cohort = final_cohort.prepare(ROOT / settings['cohort_config'], output / 'cohort')
+    public = poc.read_rows(output / 'cohort/questions.jsonl')
+    selected = list(final_test_sample.draw([item['key'] for item in public]))
+    if (cohort['cohort_id'] != poster_subset.COHORT_ID or selected != list(final_test_sample.membership())
+            or poc.object_hash(selected) != final_test_sample.KEYS_SHA256):
+        raise ValueError('Parent cohort did not reproduce the locked 580-question test.')
+    manifest = dict(schema_version=1, profile=settings['profile'], study='final_test_sample_580_v1',
+                    settings=settings, cohort_id=cohort['cohort_id'], selected_count=580,
+                    counts=dict(SAMPLE_COUNTS), selected_keys=selected,
+                    sample_keys_sha256=final_test_sample.KEYS_SHA256,
+                    humaneval_prepared=cohort['humaneval_prepared'],
+                    pricing_checked_at=stamp.isoformat(), provider_calls_made=0)
+    manifest['plan_id'] = poc.object_hash(manifest)
+    poc.write_json(output / 'manifest.json', manifest)
+    return dict(plan_id=manifest['plan_id'], questions=580, provider_calls_made=0)
+
+
 def check(path):
     path = Path(path)
     manifest = poc.read_json(path / 'manifest.json')
@@ -129,16 +158,47 @@ def check(path):
     settings = configuration()
     cohort, public, _ = final_cohort.check(path / 'cohort', current=False)
     if (poc.object_hash(body) != manifest.get('plan_id') or manifest.get('settings') != settings
-            or manifest.get('cohort_id') != cohort['cohort_id'] or manifest.get('selected_count') != 2286
-            or manifest.get('smoke_keys') != smoke_keys(public)
-            or manifest.get('poster_keys') != poster_keys(public)):
-        raise ValueError('Baseline plan does not match the lock or the frozen 2,286 questions.')
+            or manifest.get('cohort_id') != cohort['cohort_id']):
+        raise ValueError('Baseline plan does not match the lock or its parent cohort.')
+    study = manifest.get('study')
+    if study == 'final_test_2286_v1':
+        if (manifest.get('selected_count') != 2286 or manifest.get('counts') != dict(final_cohort.COUNTS)
+                or manifest.get('smoke_keys') != smoke_keys(public)
+                or manifest.get('poster_keys') != poster_keys(public)):
+            raise ValueError('Baseline plan does not match the frozen 2,286 questions.')
+    elif study == 'final_test_sample_580_v1':
+        selected = list(manifest.get('selected_keys') or ())
+        expected = list(final_test_sample.draw([item['key'] for item in public]))
+        if (manifest.get('selected_count') != 580 or manifest.get('counts') != SAMPLE_COUNTS
+                or selected != expected or expected != list(final_test_sample.membership())
+                or manifest.get('sample_keys_sha256') != final_test_sample.KEYS_SHA256
+                or poc.object_hash(selected) != final_test_sample.KEYS_SHA256):
+            raise ValueError('Baseline plan does not match the locked 580-question test.')
+    else:
+        raise ValueError('Unknown baseline plan study.')
     return manifest, public
 
 
+def selection(manifest, public, stage):
+    """Questions for one stage. The 580 plan has no smoke, poster, or remaining stage."""
+    if manifest.get('study') == 'final_test_sample_580_v1':
+        if stage != 'sample':
+            raise ValueError('The 580-question plan runs with stage sample. '
+                             'Smoke, poster, and remaining stay on the historical plan.')
+        return list(manifest['selected_keys'])
+    if stage not in {'smoke', 'poster', 'remaining'}:
+        raise ValueError('The 2,286 plan uses stage smoke, poster, or remaining.')
+    if stage == 'smoke':
+        return list(manifest['smoke_keys'])
+    if stage == 'poster':
+        return list(manifest['poster_keys'])
+    return [item['key'] for item in public if item['key'] not in set(manifest['smoke_keys'])]
+
+
 def authorize(plan, output, *, method, stage, funding_confirmed):
-    manifest, _ = check(plan)
-    if method not in METHODS or stage not in {'smoke', 'poster', 'remaining'} or funding_confirmed is not True:
+    manifest, public = check(plan)
+    selection(manifest, public, stage)
+    if method not in METHODS or funding_confirmed is not True:
         raise ValueError('Name the baseline, the stage, and confirm funding. This writes a receipt only.')
     output = Path(output)
     if not output.name.endswith('_approval.json') or output.exists():
@@ -259,7 +319,8 @@ def _score_code(item, prediction, prepared, evaluator):
     task = {key: found[key] for key in ('task_id', 'prompt', 'test', 'entry_point')}
     if prediction is None:
         return False
-    evaluator = evaluator or ContainerEvaluator({})
+    if evaluator is None:
+        evaluator = ContainerEvaluator(yaml.safe_load((ROOT / 'configs/humaneval.yaml').read_text(encoding='utf-8'))['evaluator'])
     result = evaluator.evaluate(task, prediction)
     if result.get('passed') is None:
         raise RuntimeError('Isolated HumanEval scoring did not return a pass/fail result.')
@@ -282,27 +343,27 @@ def score_saved(root, manifest, item, reference, *, evaluator=None):
     return row
 
 
-def run(plan, root, authorization, method, *, stage='smoke', resume=False, live_factory=None, evaluator=None):
+def run(plan, root, authorization, method, *, stage='smoke', resume=False, live_factory=None, evaluator=None,
+        progress=None, ledger_factory=Ledger):
     manifest, public = check(plan)
-    if method not in METHODS or stage not in {'smoke', 'poster', 'remaining'}:
-        raise ValueError('Baseline run needs a known method and a smoke, poster, or remaining stage.')
+    if method not in METHODS:
+        raise ValueError('Baseline run needs a known method.')
     root = Path(root)
     plan = Path(plan).resolve()
     if root.resolve() == plan or root.resolve() in plan.parents or plan in root.resolve().parents:
         raise ValueError('Plan and run directories must be separate.')
-    if stage == 'smoke':
-        selected = manifest['smoke_keys']
-    elif stage == 'poster':
-        selected = manifest['poster_keys']
-    else:
-        selected = [item['key'] for item in public if item['key'] not in manifest['smoke_keys']]
+    selected = selection(manifest, public, stage)
     if stage == 'remaining':
         missing = [key for key in manifest['smoke_keys'] if not _score_path(root, key).is_file()]
         if missing:
             raise ValueError('Score the 12 smoke questions before the remaining questions.')
-    binding = dict(schema_version=1, kind='baselines_final_v1', plan_id=manifest['plan_id'], method=method)
+    binding = dict(schema_version=1, kind='baselines_final_v1', plan_id=manifest['plan_id'], method=method,
+                   prompt_contract='direct_v1' if method == 'vanilla' else 'reasoning_v1')
     if root.exists() and (root / 'execution.json').is_file():
-        if not resume or poc.read_json(root / 'execution.json') != binding:
+        existing = poc.read_json(root / 'execution.json')
+        if existing != binding:
+            raise ValueError('Existing baseline journal is a different method or prompt contract. Use a fresh directory.')
+        if not resume:
             raise ValueError('Existing baseline journal requires explicit resume of the same method.')
     elif root.exists() and any(path.name != 'writer.lock' for path in root.iterdir()):
         raise ValueError('Baseline run directory is not empty. Use a fresh directory.')
@@ -317,25 +378,49 @@ def run(plan, root, authorization, method, *, stage='smoke', resume=False, live_
         _receipt(authorization, manifest, method, stage)
     if datetime.now(timezone.utc).date() >= datetime(2027, 1, 14).date():
         raise ValueError('Frozen model shutdown date reached. No provider was constructed.')
-    return _run_body(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding)
+    return _run_body(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding,
+                     progress=progress, ledger_factory=ledger_factory)
 
 
-def _run_body(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding):
+def _run_body(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding, progress=None,
+              ledger_factory=Ledger):
     live_box = {}
     try:
-        return _run_locked(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding, live_box)
+        return _run_locked(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding,
+                           live_box, progress=progress, ledger_factory=ledger_factory)
     finally:
         live = live_box.get('live')
         if live is not None and hasattr(live, 'close'):
             live.close()
 
 
-def _run_locked(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding, live_box):
+def _question_latency(ledger, names):
+    responses = ledger.inspect()['responses']
+    total = 0.0
+    counted = 0
+    for name in names:
+        row = responses.get(name)
+        if row is None:
+            continue
+        latency = row.get('completion', {}).get('latency')
+        if isinstance(latency, (int, float)):
+            total += float(latency)
+            counted += 1
+    return total, counted
+
+
+def _run_locked(plan, root, manifest, method, selected, pending, by_key, live_factory, evaluator, binding, live_box,
+                progress=None, ledger_factory=Ledger):
     live = None
     with writer(root):
         if not (root / 'execution.json').is_file():
             poc.write_json(root / 'execution.json', binding)
-        ledger = Ledger(root, manifest['plan_id'], _ledger_config(manifest, method))
+        ledger = ledger_factory(root, manifest['plan_id'], _ledger_config(manifest, method))
+        references = final_cohort.check(plan / 'cohort', current=False)[2]
+        done = len(selected) - len(pending)
+        if progress is not None:
+            progress(dict(event='start', method=method, total=len(selected), done=done, remaining=len(pending),
+                          plan_id=manifest['plan_id']))
         if pending:
             state = ledger.inspect()
             needs_live = any(name not in state['responses']
@@ -348,17 +433,35 @@ def _run_locked(plan, root, manifest, method, selected, pending, by_key, live_fa
                     from .method_backend import OpenAIMethodLLM
                     load_dotenv(ROOT / '.env')
                     settings = manifest['settings']
+                    temperature = settings['vanilla_temperature'] if method == 'vanilla' else settings['temperature']
                     live = OpenAIMethodLLM(api_key=os.environ.get('OPENAI_API_KEY', ''), model=settings['model'],
                                            max_output_tokens=settings['max_output_tokens'],
-                                           temperature=settings['temperature'], timeout=settings['timeout'])
+                                           temperature=temperature, timeout=settings['timeout'])
                 live_box['live'] = live
-            for item in pending:
-                _write(_outcome_path(root, item['key']), execute_item(item, method, manifest['settings'], ledger, live))
-        references = final_cohort.check(plan / 'cohort', current=False)[2]
+            for offset, item in enumerate(pending, start=1):
+                names = slots(method, item, manifest['settings'])
+                outcome = execute_item(item, method, manifest['settings'], ledger, live)
+                _write(_outcome_path(root, item['key']), outcome)
+                score = score_saved(root, manifest, item, references.get(item['key']), evaluator=evaluator)
+                state = ledger.inspect()
+                latency, latency_calls = _question_latency(ledger, names)
+                if progress is not None:
+                    progress(dict(event='question', method=method, index=done + offset, total=len(selected),
+                                  key=item['key'], benchmark=item['benchmark'], outcome_status=outcome.get('status'),
+                                  correct=score.get('correct'), score_status=score.get('status'),
+                                  question_latency_seconds=latency, question_calls=latency_calls,
+                                  known_cost_nano_usd=state['known_cost_nano_usd'],
+                                  known_tokens=state['known_tokens'], physical_calls=state['physical_calls']))
         for key in selected:
             if not _score_path(root, key).is_file():
                 score_saved(root, manifest, by_key[key], references.get(key), evaluator=evaluator)
-    return report(root)
+        result = report(root)
+        if progress is not None:
+            state = ledger.inspect()
+            progress(dict(event='done', method=method, total=len(selected), report=result,
+                          known_cost_nano_usd=state['known_cost_nano_usd'],
+                          known_tokens=state['known_tokens'], physical_calls=state['physical_calls']))
+    return result
 
 
 def report(root):

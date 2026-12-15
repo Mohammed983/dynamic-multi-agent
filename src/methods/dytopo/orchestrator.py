@@ -10,7 +10,7 @@ from .routing import global_order, relevance, route, select_graph
 from .schemas import ProtocolError, decode, roles
 
 
-def run_task(task: TaskView, caller, encoder, *, rounds=3, threshold=0.3,
+def run_task(task: TaskView, caller, encoder, *, rounds=10, threshold=0.3,
              max_in_degree=3, early_stop=True, checkpoint=None):
     if type(rounds) is not int or not 1 <= rounds <= 10 or type(early_stop) is not bool:
         raise ValueError('Invalid round/stop configuration.')

@@ -32,7 +32,7 @@ def test_exact_2286_membership_and_development_exclusion(prepared):
     he=yaml.safe_load((plan.ROOT/'configs/humaneval_sources_v2.yaml').read_text())
     assert [i['item_id'] for i in items if i['benchmark']=='mmlu']==mm['question_ids']
     assert [i['item_id'] for i in items if i['benchmark']=='humaneval']==he['split_membership']['test']
-    assert p['nominal_call_cap']==27672 and p['bounds']['minimum_complete_call_count']==9224
+    assert p['nominal_call_cap']==92240 and p['bounds']['minimum_complete_call_count']==9224
     assert p['bounds']['context_envelope_nano_usd']>p['budget_nano_usd']
     assert final_cohort.check(prepared/'cohort')[0]['historical_development_overlap']==[]
 
@@ -99,7 +99,7 @@ def test_six_adapters_final_score_test_split_and_completed_resume(prepared,tmp_p
             return completion
     backend=InvalidFirst()
     r=final.run(prepared,output,authorization_file=approval,backend_factory=lambda **_:backend,encoder_factory=lambda *_:Encoder())
-    assert r['physical_calls']==len(backend.calls)==64
+    assert r['physical_calls']==len(backend.calls)==211
     assert r['benchmarks']['gsm8k']['statuses']=={'invalid_protocol':1}
     assert sum(b['completed'] for b in r['benchmarks'].values())==6
     assert r['evaluation_split']=='test' and not r['complete']
@@ -121,7 +121,7 @@ def test_six_adapters_final_score_test_split_and_completed_resume(prepared,tmp_p
     assert called and scored['complete'] and sum(b['scored'] for b in scored['benchmarks'].values())==6
     def forbidden(*a,**k):pytest.fail('Completed resume regenerated')
     replay=final.run(prepared,output,authorization_file=approval,resume=True,backend_factory=forbidden,encoder_factory=forbidden)
-    assert replay['physical_calls']==64
+    assert replay['physical_calls']==211
     assert study.score(prepared,output)==scored
     assert all(0<=b['accuracy_lower_bound']<=b['accuracy_upper_bound']<=1 for b in scored['benchmarks'].values())
 

@@ -104,7 +104,7 @@ class ParallelJournal(Journal):
 
     def owner(self,key):
         if key=='execution/header':return None
-        match=re.fullmatch(r'(.+)/(?:graph|result|score|decision|round/[1-3]/agent/[0-3]|tool/[1-9][0-9]*)',key)
+        match=re.fullmatch(r'(.+)/(?:graph|result|score|decision|round/[1-3]/(?:agent/[0-4]|summary)|tool/[1-9][0-9]*)',key)
         if not match or match[1] not in self.allowed:raise ValueError('Unselected final question or operation.')
         return match[1]
 
@@ -310,7 +310,7 @@ def load_assets(plan):
     return models,Source(plan['upstream_path']),PublicTools(plan['tool_context'],plan['tool_image'])
 
 
-def run(path,output,*,authorization_file=None,resume=False,backend_factory=None):
+def run(path,output,*,authorization_file=None,resume=False,backend_factory=None,scope='full'):
     from . import final
     plan,items,_=final.check(path)
     receipt=final.validate_receipt(plan,authorization_file)
@@ -320,7 +320,21 @@ def run(path,output,*,authorization_file=None,resume=False,backend_factory=None)
     if output.exists() and not resume:raise ValueError('Existing final output requires explicit resume.')
     if resume and not output.exists():raise ValueError('Cannot resume a missing final output.')
     with writer(output):
-        binding=dict(plan_id=plan['plan_id'],source_sha256=plan['host_source_sha256'])
+        if plan.get('study')=='final_test_sample_580_v1' and scope!='full':
+            raise ValueError('The 580-question G-Designer plan runs with scope full. Poster stays on the historical plan.')
+        if scope not in {'full','poster'}:
+            raise ValueError('G-Designer scope must be full or poster.')
+        if plan.get('study')=='final_test_sample_580_v1':
+            by_key={i['key']: i for i in items}
+            items=[by_key[key] for key in plan['selected_keys']]
+        if resume and output.exists() and (output/'execution.json').is_file():
+            scope=read_json(output/'execution.json').get('scope','full')
+        binding=dict(plan_id=plan['plan_id'],source_sha256=plan['host_source_sha256'],**({'scope':'poster'} if scope=='poster' else {}))
+        if scope=='poster':
+            from ...poster_subset import restrict
+            items=restrict(items)
+            if len(items)!=120:
+                raise ValueError('G-Designer poster scope escaped the locked 120 questions.')
         if resume:
             if read_json(output/'execution.json')!=binding or read_json(output/'plan/manifest.json')!=plan:
                 raise ValueError('Final output is bound to a different plan.')

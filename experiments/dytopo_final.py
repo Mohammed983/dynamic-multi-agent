@@ -12,6 +12,7 @@ def main():
     p=commands.add_parser('prepare')
     p.add_argument('--config',type=Path,default=final.plan.ROOT/'configs/dytopo_final.yaml')
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--sample',action='store_true')
     for name in ('check','preflight'):
         p=commands.add_parser(name)
         p.add_argument('--plan',type=Path,required=True)
@@ -24,6 +25,7 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--authorization-file',type=Path,required=True)
     p.add_argument('--resume',action='store_true')
+    p.add_argument('--scope',choices=('full','poster'),default='full')
     p=commands.add_parser('score')
     p.add_argument('--plan',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
@@ -32,7 +34,7 @@ def main():
     args=parser.parse_args()
     try:
         if args.command=='prepare':
-            result=final.prepare(args.config,args.output)
+            result=final.prepare(args.config,args.output,sample=args.sample)
         elif args.command=='check':
             result=final.summary(final.check(args.plan)[0])
         elif args.command=='preflight':
@@ -40,7 +42,7 @@ def main():
         elif args.command=='authorize':
             result=final.authorize(args.plan,args.output,funding_confirmed=args.funding_confirmed)
         elif args.command=='run':
-            result=final.run(args.plan,args.output,authorization_file=args.authorization_file,resume=args.resume)
+            result=final.run(args.plan,args.output,authorization_file=args.authorization_file,resume=args.resume,scope=args.scope)
         elif args.command=='score':
             final.check(args.plan)
             result=study.score(args.plan,args.output)

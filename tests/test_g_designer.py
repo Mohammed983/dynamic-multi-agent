@@ -119,12 +119,12 @@ def test_executor_routes_current_round_and_replays_without_requests(tmp_path):
     item = dict(key='mmlu/fixture', question='A public question?', benchmark='mmlu')
     log = ledger(tmp_path)
     result = execute(item, p, Assets(), model, Encoder(), log, backend)
-    assert len(backend.calls) == 5 and not result['invalid']
-    assert result['aggregation'] == 'final_decision'
+    assert len(backend.calls) == 6 and not result['invalid']
+    assert result['aggregation'] == 'per_round_decision'
     assert len(result['trace']) == 4
-    assert log.accounting()['evaluation']['known_cost_nano_usd'] == 5*4200
+    assert log.accounting()['evaluation']['known_cost_nano_usd'] == 6*4200
     again = execute(item, p, Assets(), model, Encoder(), ledger(tmp_path), backend)
-    assert again == result and len(backend.calls) == 5
+    assert again == result and len(backend.calls) == 6
     model.train()
     with pytest.raises(ValueError, match='eval-mode'):
         execute(item, p, Assets(), model, Encoder(), log, backend)
@@ -351,7 +351,7 @@ def test_offline_smoke_across_six_benchmarks_and_rescoring(tmp_path, monkeypatch
     policy = Policy(agents=2, rounds=2)
     model = build_model().eval()
     items, refs = [], {}
-    plan = dict(plan_id='fixture', budget_nano_usd=100000000, nominal_calls=60,
+    plan = dict(plan_id='fixture', budget_nano_usd=100000000, nominal_calls=72,
                 generation=dict(pricing=PRICE,max_output_tokens=2048,minimum_request_interval_seconds=0,model=MODEL),
                 support=policy.support(),method=CONTROLLED,adaptations=['fixture'],paper_reproduction_blockers=[],
                 evaluator={},evaluator_source_sha256='fixture',humaneval_prepared='fixture')
@@ -389,7 +389,7 @@ def test_offline_smoke_across_six_benchmarks_and_rescoring(tmp_path, monkeypatch
     monkeypatch.setattr(code_evaluator,'ContainerEvaluator',Evaluator)
     result=study.score(tmp_path)
     assert all(b['correct']==2 and b['scored']==2 for b in result['benchmarks'].values())
-    assert result['phases']['evaluation']['physical_api_calls']==60
+    assert result['phases']['evaluation']['physical_api_calls']==72
     assert result['phases']['training']['physical_api_calls']==0
     assert len(evaluated)==2 and not any('HIDDEN-TEST-SENTINEL' in m['content'] for m in all_messages)
     study.score(tmp_path)

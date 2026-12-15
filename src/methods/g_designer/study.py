@@ -103,7 +103,7 @@ def prepare(cohort_path, upstream_path, output, *, budget_usd, checkpoint_path=N
     if trained:
         validate_artifact(trained, policy, source_files, items, embedding_path, tool_image)
     supported = [i for i in items if policy.support()[i['benchmark']] != 'unsupported']
-    nominal = len(supported)*(policy.agents*policy.rounds+1)
+    nominal = len(supported)*(policy.calls_per_question())
     pricing = cohort['config']['pricing']
     # Deliberately conservative: full context reservation rather than guesses
     # about the unknown intermediate responses or public-tool feedback.
@@ -208,7 +208,7 @@ def authorize(path, output, *, funding_confirmed=False, stage='smoke', smoke_rev
     validate_bindings(plan, check(path)[1])
     PublicTools(plan['tool_context'], plan['tool_image'])
     policy = Policy(**plan['policy'])
-    calls = len(plan['smoke_keys'])*(policy.agents*policy.rounds+1) if stage == 'smoke' else plan['nominal_calls']
+    calls = len(plan['smoke_keys'])*(policy.calls_per_question()) if stage == 'smoke' else plan['nominal_calls']
     receipt = dict(plan_id=plan['plan_id'], stage=stage, phase='evaluation', funding_confirmed=True,
                    maximum_calls=calls, smoke_reviewed=smoke_reviewed,
                    expires=(datetime.now(timezone.utc)+timedelta(hours=1 if stage == 'smoke' else 24)).isoformat())
@@ -238,7 +238,7 @@ def run(path, root, *, authorization_file=None, stage='smoke', resume=False):
         raise ValueError('No fresh plan-bound funding authorization; no provider initialized.')
     receipt = read_json(authorization_file)
     policy = Policy(**plan['policy'])
-    call_limit = len(plan['smoke_keys'])*(policy.agents*policy.rounds+1) if stage == 'smoke' else plan['nominal_calls']
+    call_limit = len(plan['smoke_keys'])*(policy.calls_per_question()) if stage == 'smoke' else plan['nominal_calls']
     if (receipt.get('plan_id') != plan['plan_id'] or receipt.get('stage') != stage or
             receipt.get('phase') != 'evaluation' or receipt.get('funding_confirmed') is not True or
             receipt.get('maximum_calls') != call_limit or

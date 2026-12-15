@@ -16,7 +16,7 @@ ROLES = {
 @dataclass(frozen=True)
 class Policy:
     track: str = CONTROLLED
-    agents: int = 4
+    agents: int = 5
     rounds: int = 3
     graph_seed: int = 42
     optimized_spatial: bool = True
@@ -37,6 +37,10 @@ class Policy:
             raise ValueError('Policy switches must be explicit booleans.')
         if self.track == OFFICIAL and self.extensions:
             raise ValueError('Benchmark extensions require the controlled track.')
+
+    def calls_per_question(self):
+        """Agent steps plus the summarizer at the end of every round."""
+        return self.rounds * (self.agents + 1)
 
     def roles(self, benchmark):
         if benchmark not in BENCHMARKS or (benchmark not in NATIVE and not self.extensions):

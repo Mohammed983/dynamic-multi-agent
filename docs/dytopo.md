@@ -2,7 +2,7 @@
 
 DyTopo is implemented as a separate worker/manager protocol, under `src/methods/dytopo/`. It is a **paper-grounded adaptation**, not a verified reproduction of official code. No authenticated author repository was found during the research recorded in [the implementation plan](dytopo_implementation_plan.md). The reviewed third-party repository is not used as an official oracle or imported dependency.
 
-The default profile preserves the 282 saved validation questions and two existing smoke keys per benchmark. It uses three math workers (ProblemParser, Solver, Verifier), four HumanEval workers (Developer, Researcher, Tester, Designer), and one separate Manager. All generative stages use `gpt-4o-mini-2024-07-18`, temperature 1, maximum 2,048 output tokens, a 60-second timeout and five-second request interval. The default cap is three rounds, with manager early stopping. The full-cohort nominal ceiling is 3,480 calls; the 12-item smoke ceiling is 150. Retries consume these ceilings as well.
+The default profile preserves the 282 saved validation questions and two existing smoke keys per benchmark. It uses three math workers (ProblemParser, Solver, Verifier), four HumanEval workers (Developer, Researcher, Tester, Designer), and one separate Manager. All generative stages use `gpt-4o-mini-2024-07-18`, temperature 1, maximum 2,048 output tokens, a 60-second timeout and five-second request interval. The default cap is ten rounds, the horizon in the paper's Appendix Table 7, with manager early stopping. The 282-question nominal ceiling is 11,600 calls; the 12-item smoke ceiling is 500. Retries consume these ceilings as well.
 
 At each round every worker reads its original public task, manager goal and frozen local memory. One JSON output contains public/private text and need/offer descriptors. The local pinned MiniLM encoder produces vectors; `cosine(query_consumer, key_provider) > 0.3` selects provider-to-consumer edges, capped at three incoming edges per recipient. Stable integer IDs break ties. Private messages enter the following round's memory in recipient similarity order. Manager public aggregation uses a deterministic topological order or minimum restricted in-degree order for cycles. Cycles do not remove edges or introduce within-round worker dependencies.
 
@@ -16,7 +16,7 @@ HumanEval overlaps the paper's task family; our custom 32-item validation split,
 
 GSM8K, Multi-Arith and SVAMP use transferred math roles. AQUA-RAT and MMLU additionally adapt those roles to five- and four-choice outputs. These five benchmarks are unvalidated transfers, not authenticated upstream support. Their existing exact-match/option evaluators and split provenance remain unchanged. APPS, MATH-500 and Omni-MATH are not part of this cohort or CLI.
 
-Other declared choices include a fixed initial goal (no paid initialization call), full original-task retention, persistent memories, recipient-based top-three capping, strict JSON-object API requests, and hard context/descriptor limits instead of silent truncation. The paper's temperature 0.3, 3,000–5,000 output tokens, ten-round cap and other LLM backbones are not implemented as a claimed reproduction profile. `early_stop: false` creates a separately hashed forced-round experiment; every configuration change requires a fresh plan.
+Other declared choices include a fixed initial goal (no paid initialization call), full original-task retention, persistent memories, recipient-based top-three capping, strict JSON-object API requests, and hard context/descriptor limits instead of silent truncation. The paper's temperature 0.3, 3,000–5,000 output tokens, and other LLM backbones are not implemented as a claimed reproduction profile. `early_stop: false` creates a separately hashed forced-round experiment; every configuration change requires a fresh plan.
 
 ## Offline setup and verification
 
@@ -102,13 +102,15 @@ Shared-interface reconciliation: use the existing additive `method_protocol` req
 
 ## Final held-out test launch
 
-The 2,286-question final-test plan is prepared at
+The active method config uses a ten-round cap. A 2,286-question plan prepared
+under the previous three-round cap remains at
 `results/dytopo_final_test_v1/plan/`, ID
 `d687c168fa0146de7832e6d61bcfd7166b59e627f1ff23215d445e650551b439`.
-Its reusable membership loader is `src/final_cohort.py`. DyTopo's separate
-`experiments.dytopo_final` lifecycle uses the unchanged role prompts, local
-encoder, three-round cap, threshold 0.3, maximum three incoming edges, manager
-stopping and terminal Solver/Developer selection. All generation settings remain
+It is historical evidence and needs a fresh preparation before it matches the
+current cap. The reusable membership loader is `src/final_cohort.py`. DyTopo's
+separate `experiments.dytopo_final` lifecycle uses the unchanged role prompts,
+local encoder, the cap in the method config, threshold 0.3, maximum three
+incoming edges, manager stopping and terminal Solver/Developer selection. All generation settings remain
 the reviewed exact model, temperature 1, 2,048 output tokens, 60-second timeout
 and five-second request interval. No routing-policy training is required.
 
@@ -128,13 +130,13 @@ each benchmark's intended, completed, scored, invalid and missing counts, plus
 completion bounds, calls, usage and known cost. There is no pooled headline
 accuracy. Old schema-1 development plans remain readable with `current=False`.
 
-The call ceiling is 27,672; one full round per question would use 9,224 calls.
+A newly prepared plan's call ceiling is 92,240; one full round per question would use 9,224 calls.
 At frozen rates, benchmark-weighted development usage projects approximately
 $1.97, with substantial uncertainty about test prompts and stopping. The proposed
 hard cap is $10; reaching it stops the run rather than guaranteeing completion.
 The extreme context-limit envelope is $523.5985152 and is not the expected cost
-or spending authorization. Five-second pacing alone is 12.81 hours at the
-one-round schedule and 38.43 hours at the three-round schedule. The development
+or spending authorization. Five-second pacing alone is 12.81 hours when every question stops after one
+round and 128.1 hours at the ten-round cap. The development
 projection is about 11,061 calls / 15.36 pacing hours, plus any extra provider
 latency. Scheduling remains sequential and was not changed to accelerate testing.
 

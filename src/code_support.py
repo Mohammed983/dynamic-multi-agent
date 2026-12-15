@@ -17,6 +17,23 @@ class CodeResult:
     structural_key: str | None
 
 
+def _body_indent(prompt: str) -> int:
+    for line in prompt.splitlines():
+        if line.startswith(' '):
+            return len(line) - len(line.lstrip(' '))
+    return 4
+
+
+def _align_body_indent(prompt: str, continuation: str) -> str:
+    """Shift a whole body that was indented one level too deep for the scaffold."""
+    target = _body_indent(prompt)
+    indents = [len(line) - len(line.lstrip(' ')) for line in continuation.splitlines() if line.strip()]
+    if not indents or min(indents) <= target:
+        return continuation
+    extra = min(indents) - target
+    return '\n'.join(line[extra:] if line.strip() else line for line in continuation.splitlines())
+
+
 def parse_continuation(prompt: str, text: str) -> CodeResult:
     """Strip at most one enclosing fence, preserving code indentation and bytes.
 
@@ -34,14 +51,16 @@ def parse_continuation(prompt: str, text: str) -> CodeResult:
     first = next(line for line in continuation.splitlines() if line.strip())
     if not first[0].isspace():
         return CodeResult(continuation, 'not_a_body_continuation', 'not_checked', None)
+    aligned = _align_body_indent(prompt, continuation)
     try:
-        tree = ast.parse(prompt + continuation)
+        tree = ast.parse(prompt + aligned)
         original_names = {n.name for n in ast.parse(prompt).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         if any(sum(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name for n in tree.body) != 1 for name in original_names):
             return CodeResult(continuation, 'redefined_entry_point', 'not_checked', None)
         compile(tree, '<syntax-only>', 'exec')
     except (SyntaxError, ValueError, RecursionError):
         return CodeResult(continuation, 'extracted', 'invalid', None)
+    continuation = aligned
     key = hashlib.sha256(ast.dump(tree, annotate_fields=True, include_attributes=False).encode()).hexdigest()
     return CodeResult(continuation, 'extracted', 'valid', key)
 

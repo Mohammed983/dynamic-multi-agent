@@ -2,7 +2,7 @@
 from collections import Counter
 from pathlib import Path
 
-from ... import final_cohort
+from ... import final_cohort, final_test_sample
 from ...arithmetic_data import object_hash
 from ...code_evaluator import evaluator_source_hash, settings
 from ...experiment_plan import code_digest
@@ -79,9 +79,12 @@ def exclusion_audit(plan, items):
 
 
 def prepare(output, *, checkpoints, upstream_path, embedding_path, tool_context, tool_image,
-            evaluator, generation, budget_usd, cohort_config='configs/final_test_cohort.yaml'):
+            evaluator, generation, budget_usd, cohort_config='configs/final_test_cohort.yaml', policy=None,
+            sample=False):
     from .launch import environment
-    policy = Policy()
+    # Default is the current five-agent policy. A plan may keep an older
+    # trained policy when every supplied checkpoint was trained at that size.
+    policy = policy or Policy()
     profile,rate_sources=scheduling()
     generation=dict(generation,minimum_request_interval_seconds=profile['minimum_start_gap_seconds'])
     if set(checkpoints) != set(policy.support()):
@@ -97,7 +100,8 @@ def prepare(output, *, checkpoints, upstream_path, embedding_path, tool_context,
     if (generation.get('model')!=MODEL or generation.get('temperature')!=1 or
             generation.get('max_output_tokens')!=2048 or generation.get('timeout')!=60 or not valid_pricing(generation.get('pricing'))):
         raise ValueError('Preserve the reviewed model and decoding settings.')
-    plan = dict(schema=4, study='final_test_2286_v1', evaluation_split='test', method=CONTROLLED,
+    chosen = final_test_sample.select(items) if sample else items
+    plan = dict(schema=4, study=final_test_sample.STUDY if sample else 'final_test_2286_v1', evaluation_split='test', method=CONTROLLED,
         policy=policy.identity(), support=policy.support(), checkpoints=bindings,
         host_source_sha256=code_digest(),tokenizer=tokenizer_spec(), environment=environment(), upstream_commit=UPSTREAM_COMMIT,
         upstream_path=str(Path(upstream_path).resolve()), source_files=source_files,
@@ -105,9 +109,9 @@ def prepare(output, *, checkpoints, upstream_path, embedding_path, tool_context,
         embedding_path=str(Path(embedding_path).resolve()), tool_context=tool_context, tool_image=tool_image,
         evaluator=settings(evaluator), evaluator_source_sha256=evaluator_source_hash(),
         humaneval_prepared=cohort['humaneval_prepared'], humaneval_split='test',
-        run_output=str((output.parent/'run').resolve()),generation=generation, budget_nano_usd=money(budget_usd), nominal_calls=2286*13, smoke_keys=[],
+        run_output=str((output.parent/'run').resolve()),generation=generation, budget_nano_usd=money(budget_usd), nominal_calls=len(chosen)*policy.calls_per_question(), smoke_keys=[],
         policies=POLICIES, blockers=[], scheduling=profile, rate_sources=rate_sources,
-        selected_keys=[i['key'] for i in items],local_torch_threads=1,maximum_calls_per_question=13,execution_contract='parallel_final_v1',
+        selected_keys=[i['key'] for i in chosen],selected_count=len(chosen),local_torch_threads=1,maximum_calls_per_question=policy.calls_per_question(),execution_contract='parallel_final_v1',
         adaptations=['deterministic released GCN, not paper VGAE', 'six benchmark-specific real trained checkpoints',
                      'controlled numeric, choice and HumanEval body-continuation outputs'],
         paper_reproduction_blockers=list(study.PAPER_BLOCKERS))
@@ -126,7 +130,7 @@ def prepare(output, *, checkpoints, upstream_path, embedding_path, tool_context,
 def check(path, *, current=True):
     path=Path(path)
     plan=read_json(path/'manifest.json')
-    if (plan.get('schema') not in (3,4) or plan.get('study')!='final_test_2286_v1' or
+    if (plan.get('schema') not in (3,4) or plan.get('study') not in {'final_test_2286_v1', final_test_sample.STUDY} or
             plan.get('evaluation_split')!='test' or plan.get('humaneval_split')!='test' or
             object_hash({k:v for k,v in plan.items() if k!='plan_id'})!=plan.get('plan_id')):
         raise ValueError('Invalid G-Designer final-test identity or evaluator split.')
@@ -137,11 +141,18 @@ def check(path, *, current=True):
             raise ValueError('Final-test cohort bytes changed.')
     cohort,items,refs=final_cohort.check(path/'cohort',current=current)
     from ...openai_client import MODEL
-    policy=Policy()
+    # The plan keeps the policy its checkpoints were trained with. That can be
+    # the current five-agent default or an older four-agent trained policy.
+    policy=Policy(**plan['policy'])
+    if plan['policy']!=policy.identity():
+        raise ValueError('Final-test method/membership/generation policy differs.')
+    per_question=policy.calls_per_question()
+    sample = plan.get('study')==final_test_sample.STUDY
+    chosen = final_test_sample.select(items) if sample else items
     if (plan['cohort_plan_id']!=cohort['cohort_id'] or plan['cohort_counts']!=final_cohort.COUNTS or
-            Counter(i['benchmark'] for i in items)!=final_cohort.COUNTS or plan['policy']!=policy.identity() or
+            Counter(i['benchmark'] for i in items)!=final_cohort.COUNTS or
             plan['support']!=policy.support() or plan['method']!=CONTROLLED or
-            plan['upstream_commit']!=UPSTREAM_COMMIT or plan['nominal_calls']!=2286*13 or
+            plan['upstream_commit']!=UPSTREAM_COMMIT or plan['nominal_calls']!=len(chosen)*per_question or
             plan['smoke_keys']!=[] or plan['policies']!=POLICIES or plan['blockers']!=(EXECUTION_BLOCKERS if plan['schema']==3 else []) or
             plan['humaneval_prepared']!=cohort['humaneval_prepared'] or
             plan['generation']['model']!=MODEL or plan['generation']['temperature']!=1 or
@@ -155,7 +166,9 @@ def check(path, *, current=True):
             raise ValueError('Local tokenizer changed; prepare a fresh plan.')
         if current and environment()!=plan['environment']:
             raise ValueError('Final runtime dependencies changed; prepare a fresh plan.')
-        if (plan['selected_keys']!=[i['key'] for i in items] or plan['maximum_calls_per_question']!=13 or plan['local_torch_threads']!=1
+        if (plan['selected_keys']!=[i['key'] for i in chosen]
+                or plan.get('selected_count', len(chosen))!=len(chosen)
+                or plan['maximum_calls_per_question']!=per_question or plan['local_torch_threads']!=1
                 or plan['execution_contract']!='parallel_final_v1' or plan['budget_nano_usd']<=0 or not Path(plan['run_output']).is_absolute()
                 or plan['generation']['minimum_request_interval_seconds']!=.12):
             raise ValueError('Final parallel execution contract differs.')
@@ -199,7 +212,7 @@ def preflight(path):
     result=evaluator.evaluate(toy,'    return a + b\n')
     if result['passed'] is not True:
         raise RuntimeError('Hidden evaluator toy probe failed: '+str(result))
-    return dict(plan_id=plan['plan_id'],questions=len(items),humaneval_split='test',
+    return dict(plan_id=plan['plan_id'],questions=len(plan['selected_keys']),humaneval_split='test',
                 evaluator_tasks=80,toy_evaluator_passed=True,provider_calls_made=0,
                 final_test_outputs_generated=0,execution_blockers=plan['blockers'])
 

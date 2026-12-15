@@ -44,6 +44,7 @@ def execute(item, policy, source, model, encoder, journal, backend, *, tools=Non
         return journal.memo(key, payload, lambda: tools(kind, code, examples), phase=phase, operation='tool')
 
     try:
+        decision = ''
         for round_graph in graph['rounds']:
             current = {}
             number = round_graph['round']
@@ -61,11 +62,13 @@ def execute(item, policy, source, model, encoder, journal, backend, *, tools=Non
                                   temporal_sources=list(temporal), reused=reuse is not None,
                                   output=output))
             previous = current
-        spatial = {str(i): previous[i] for i in range(policy.agents)}
-        messages, _ = prompts.messages(item['question'], 0, spatial, {}, decision=True, tools=tool_call)
-        final = journal.call(prefix+'/decision', messages, backend, phase=phase)
-        return dict(key=prefix, benchmark=item['benchmark'], text=final, invalid=False,
-                    graph=graph, trace=trace, aggregation='final_decision', track=policy.track)
+            # Algorithm 1 aggregates this round's agent outputs. The summary is the
+            # scored answer after the last round and is not an input to the next round.
+            spatial = {str(i): current[i] for i in range(policy.agents)}
+            messages, _ = prompts.messages(item['question'], 0, spatial, {}, decision=True, tools=tool_call)
+            decision = journal.call(f'{prefix}/round/{number}/summary', messages, backend, phase=phase)
+        return dict(key=prefix, benchmark=item['benchmark'], text=decision, invalid=False,
+                    graph=graph, trace=trace, aggregation='per_round_decision', track=policy.track)
     except InvalidGeneration as exc:
         return dict(key=prefix, benchmark=item['benchmark'], text='', invalid=True,
                     reason=str(exc), graph=graph, trace=trace, track=policy.track)

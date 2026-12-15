@@ -28,13 +28,13 @@ from .runtime import execute
 
 def authorize(plan_path, output, *, funding_confirmed=False, stage='smoke', smoke_reviewed=False):
     plan = check(plan_path)[0]
-    allowed = {'training'} if plan['phase'] == 'training' else ({'holdout'} if plan['phase'] == 'internal_holdout' else {'smoke', 'remaining'})
+    allowed = {'training'} if plan['phase'] == 'training' else ({'holdout'} if plan['phase'] == 'internal_holdout' else {'smoke', 'poster', 'remaining'})
     if stage not in allowed or not funding_confirmed or (stage == 'remaining' and not smoke_reviewed):
         raise ValueError('Confirm active funding, phase/stage, and smoke review before authorization.')
     if not str(output).endswith('_approval.json'):
         raise ValueError('Use an ignored authorization filename ending in _approval.json.')
     cfg = plan['config']
-    count = len(plan['smoke_keys'])*13 if stage == 'smoke' else plan['nominal_calls']
+    count = len(plan['smoke_keys'])*13 if stage == 'smoke' else 120*13 if stage == 'poster' else plan['nominal_calls']
     worst_per_call = ((cfg['context_token_limit']-cfg['max_output_tokens'])*cfg['pricing']['input_nano_usd_per_token'] +
                       cfg['max_output_tokens']*cfg['pricing']['output_nano_usd_per_token'])
     if (count+plan.get('recovery_call_allowance', 0))*worst_per_call > cfg['budget_nano_usd']:
@@ -143,17 +143,24 @@ def _score(root, plan, item, ref, outcome, evaluator, tasks):
     return row
 
 
-def _bind_run(plan_path, root, plan):
+def _bind_run(plan_path, root, plan, stage=None):
     root = Path(root)
     identity = root/'execution.json'
     expected = dict(schema_version=1, plan_id=plan['plan_id'], phase=plan['phase'],
                     plan_path=str(Path(plan_path).resolve()))
     if identity.exists():
-        if json.loads(identity.read_text()) != expected:
+        saved = json.loads(identity.read_text())
+        if stage is None and saved.get('stage') in {'smoke', 'poster', 'remaining'}:
+            expected['stage'] = saved['stage']
+        elif stage is not None:
+            expected['stage'] = stage
+        if saved != expected:
             raise ValueError('ST-EVO run identity mismatch.')
-    elif any((root/name).exists() for name in ('calls.jsonl', 'outcomes.jsonl', 'scores.jsonl', 'checkpoint.pt')):
-        raise ValueError('Run evidence exists without an execution identity.')
     else:
+        if stage is not None:
+            expected['stage'] = stage
+        if any((root/name).exists() for name in ('calls.jsonl', 'outcomes.jsonl', 'scores.jsonl', 'checkpoint.pt')):
+            raise ValueError('Run evidence exists without an execution identity.')
         poc.write_json(identity, expected)
 
 
@@ -188,7 +195,7 @@ class _Calls:
         event_cursor = len(self.ledger.events)
         try:
             if slot not in state['responses']:
-                limit = (len(self.plan['smoke_keys'])*13 if self.stage == 'smoke' else self.plan['nominal_calls'])
+                limit = (len(self.plan['smoke_keys'])*13 if self.stage == 'smoke' else 120*13 if self.stage == 'poster' else self.plan['nominal_calls'])
                 if self.scope is not None:
                     limit = 13 * (sum(k in self.plan['smoke_keys'] for k in self.scope['keys']) if self.stage == 'smoke' else len(self.scope['keys']))
                 limit += self.plan.get('recovery_call_allowance', 0)

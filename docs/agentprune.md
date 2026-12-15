@@ -34,7 +34,7 @@ The implementation adds a separate spatial/temporal graph executor and held-out 
 
 ## Supported behavior and reproduction limits
 
-`controlled_no_tools_flattened_v1` supports GSM8K, AQUA-RAT, Multi-Arith, SVAMP, MMLU and HumanEval. It uses five agents, two reasoning rounds (four for HumanEval), the shared frozen GPT-4o-mini snapshot, a final paid summarizer, and one-shot pruning after held-out setup. Optional periodic pruning and sampled/retained inference are explicit configuration choices. Pruning follows the released minimum-one/rounding behavior, including when the configured fraction is zero. A zero fraction is therefore not an unpruned comparator; use the dense arm.
+`controlled_no_tools_flattened_v1` supports GSM8K, AQUA-RAT, Multi-Arith, SVAMP, MMLU and HumanEval. It uses the released script horizons: one reasoning round, two HumanEval rounds, five agents on MMLU, AQUA-RAT and HumanEval, and four agents on GSM8K, Multi-Arith and SVAMP. It keeps the shared frozen GPT-4o-mini snapshot, a final paid summarizer, and one-shot pruning after held-out setup. Optional periodic pruning and sampled/retained inference are explicit configuration choices. Pruning follows the released minimum-one/rounding behavior, including when the configured fraction is zero. A zero fraction is therefore not an unpruned comparator; use the dense arm.
 
 Spatial channels carry current-round results through a DAG. Temporal channels carry only the last completed round, including allowed temporal self-memory. Round 1 may already contain spatial communication. Each question has fresh conversation state. Learned artifacts are frozen before evaluation; evaluation never supplies gradients or correctness feedback to the optimizer.
 

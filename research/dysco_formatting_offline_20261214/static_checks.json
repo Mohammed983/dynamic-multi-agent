@@ -1,0 +1,13 @@
+{
+  "historical_outcome_score_rows": 3480,
+  "historical_rows_sha256": "f3c14539b97c6382601ddc4f7af61e2d971a9c9f9e5289f447f5abfad432a3b0",
+  "unchanged": true,
+  "static_checks": {
+    "envelope_accepted": 66,
+    "code_body_accepted": 57,
+    "code_body_rejected:invalid_code_extracted_invalid": 2,
+    "code_body_rejected:invalid_code_not_a_body_continuation_not_checked": 7
+  },
+  "model_calls": 0,
+  "hidden_tests_executed": 0
+}

@@ -144,7 +144,7 @@ def prepared(tmp_path):
 def test_actual_frozen_cohort_and_nominal_caps(prepared):
     manifest, items, refs = plan.check(prepared)
     assert len(items) == len(refs) == manifest['selected_count'] == 282
-    assert manifest['nominal_call_cap'] == 3480 and manifest['smoke_call_cap'] == 150
+    assert manifest['nominal_call_cap'] == 11600 and manifest['smoke_call_cap'] == 500
     assert manifest['cohort_plan_id'] == plan.PINNED_COHORT
     assert all('reference' not in vars(task_) for task_ in [task()])
 
@@ -168,14 +168,14 @@ def test_complete_bounded_synthetic_smoke_resume_score_report(prepared, tmp_path
     backend = Backend()
     result = study.run(prepared, root, authorization_file=approval,
                        backend_factory=lambda **_: backend, encoder_factory=lambda *_: Encoder())
-    assert len(backend.calls) == result['physical_calls'] == 150 and backend.closed
+    assert len(backend.calls) == result['physical_calls'] == 500 and backend.closed
     assert sum(b['completed'] for b in result['benchmarks'].values()) == 12
     assert not result['smoke_ready']
     def forbidden(*args, **kwargs):
         pytest.fail('Completed smoke regenerated')
     resumed = study.run(prepared, root, authorization_file=approval, resume=True,
                         backend_factory=forbidden, encoder_factory=forbidden)
-    assert resumed['physical_calls'] == 150
+    assert resumed['physical_calls'] == 500
     class Evaluator:
         def __init__(self, cfg): self.cfg = cfg
         def evaluate(self, task_, prediction):

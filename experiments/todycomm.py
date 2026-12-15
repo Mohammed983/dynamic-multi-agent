@@ -134,6 +134,7 @@ def main(argv=None):
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--training-root',type=Path)
     p.add_argument('--checked-at',required=True)
+    p.add_argument('--sample',action='store_true')
     p=commands.add_parser('check-final-test')
     p.add_argument('--plan',type=Path,required=True)
     p=commands.add_parser('authorize-final-smoke',help='Authorize only the 12 final-test smoke questions under the $5 cap.')
@@ -143,6 +144,26 @@ def main(argv=None):
     p.add_argument('--confirm-funding',action='store_true')
     p.add_argument('--output',type=Path,required=True)
     p=commands.add_parser('run-final-smoke')
+    p.add_argument('--plan',type=Path,required=True)
+    p.add_argument('--authorization',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True)
+    p=commands.add_parser('authorize-final-poster',help='Authorize the locked 120 poster questions at ten times the smoke budget.')
+    p.add_argument('--plan',type=Path,required=True)
+    p.add_argument('--run-root',type=Path,required=True)
+    p.add_argument('--expires-at',required=True)
+    p.add_argument('--confirm-funding',action='store_true')
+    p.add_argument('--output',type=Path,required=True)
+    p=commands.add_parser('run-final-poster')
+    p.add_argument('--plan',type=Path,required=True)
+    p.add_argument('--authorization',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True)
+    p=commands.add_parser('authorize-final-sample',help='Authorize the locked 580 questions at the scaled smoke ceiling. Does not spend.')
+    p.add_argument('--plan',type=Path,required=True)
+    p.add_argument('--run-root',type=Path,required=True)
+    p.add_argument('--expires-at',required=True)
+    p.add_argument('--confirm-funding',action='store_true')
+    p.add_argument('--output',type=Path,required=True)
+    p=commands.add_parser('run-final-sample')
     p.add_argument('--plan',type=Path,required=True)
     p.add_argument('--authorization',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
@@ -177,10 +198,11 @@ def main(argv=None):
                     confirm_ambiguous_replacement=args.confirm_exact_failed_request_replacement)
             else: result=continuation.run(args.plan,args.authorization)
         elif args.command in {'prepare-final-test','check-final-test','authorize-final-smoke','run-final-smoke',
+                              'authorize-final-poster','run-final-poster','authorize-final-sample','run-final-sample',
                               'report-final-smoke','verify-final-smoke-resume','review-final-smoke'}:
             from src.methods.todycomm import final
             if args.command=='prepare-final-test':
-                result=final.prepare(args.output,training_root=args.training_root,checked_at=args.checked_at)
+                result=final.prepare(args.output,training_root=args.training_root,checked_at=args.checked_at,sample=args.sample)
                 result={k:result[k] for k in ('plan_id','smoke_keys','remaining_questions','remaining_authorized','smoke_budget_nano_usd')}
             elif args.command=='check-final-test':
                 value,*_ = final.check(args.plan)
@@ -189,6 +211,14 @@ def main(argv=None):
                 result=final.authorize_smoke(args.plan,args.output,args.run_root,expires_at=args.expires_at,
                                              funding_confirmed=args.confirm_funding)
             elif args.command=='run-final-smoke': result=final.run(args.plan,args.authorization,args.output,stage='smoke')
+            elif args.command=='authorize-final-poster':
+                result=final.authorize_poster(args.plan,args.output,args.run_root,expires_at=args.expires_at,
+                                              funding_confirmed=args.confirm_funding)
+            elif args.command=='run-final-poster': result=final.run(args.plan,args.authorization,args.output,stage='poster')
+            elif args.command=='authorize-final-sample':
+                result=final.authorize_sample(args.plan,args.output,args.run_root,expires_at=args.expires_at,
+                                              funding_confirmed=args.confirm_funding)
+            elif args.command=='run-final-sample': result=final.run(args.plan,args.authorization,args.output,stage='sample')
             elif args.command=='report-final-smoke': result=final.report(args.run_root)
             elif args.command=='verify-final-smoke-resume': result=final.verify_resume(args.plan,args.run_root)
             else: result=final.review(args.run_root,reviewed_by=args.reviewed_by)

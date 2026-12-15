@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "purpose": "single_worker_method_boundary_recovery",
+  "parent": "results/single_worker_timing_20261214_v1",
+  "reused_complete_methods": ["vanilla", "cot", "self_consistency", "fully_connected", "empty", "ring"],
+  "fresh_method_trials": ["static_sparse", "dytopo", "st_evo", "agentprune", "g_designer", "dysco", "todycomm"],
+  "retained_censored_method": "static_sparse",
+  "question_workers": 1,
+  "active_methods_at_once": 1,
+  "fresh_questions_per_method": 144,
+  "fresh_measured_questions_per_method": 120,
+  "fresh_warmups_per_method": 24,
+  "new_unknown_request_replacement_allowance": 0,
+  "restart_interrupted_trial_requires_explicit_launch_flag": true,
+  "historical_evidence_and_charges": "preserve_unchanged",
+  "paid_inference_authorized_by_preparation": false
+}

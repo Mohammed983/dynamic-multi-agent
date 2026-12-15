@@ -1,7 +1,7 @@
 # Controlled paper-grounded adaptation, not verified official-code reproduction.
 profile: dytopo_paper_grounded_gpt4omini_v1
 cohort_plan: results/gpt4o_mini_poc_v1/plan
-rounds: 3
+rounds: 10
 early_stop: true
 threshold: 0.3
 max_in_degree: 3

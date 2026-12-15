@@ -296,7 +296,10 @@ def execute(name, commands):
             with log.open('a', encoding='utf-8') as handle:
                 handle.write(f'\n# {time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())} {" ".join(command)}\n')
                 handle.flush()
-                completed = subprocess.run(command, cwd=ROOT, stdout=handle, stderr=subprocess.STDOUT)
+                env = os.environ.copy()
+                root = str(ROOT)
+                env['PYTHONPATH'] = root if not env.get('PYTHONPATH') else root + os.pathsep + env['PYTHONPATH']
+                completed = subprocess.run(command, cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT)
             code = completed.returncode
             if code != 0:
                 break
@@ -338,7 +341,7 @@ def main(argv=None):
     commands.add_parser('status', help='Show the 13 methods. Sends nothing.')
     run = commands.add_parser('run', help='Resume one method. Sends nothing unless --funding-confirmed is set.')
     run.add_argument('--method', required=True, choices=[row[0] for row in methods()])
-    run.add_argument('--stage', choices=('smoke', 'remaining'))
+    run.add_argument('--stage', choices=('smoke', 'poster', 'remaining'))
     run.add_argument('--funding-confirmed', action='store_true')
     args = parser.parse_args(argv)
     if args.command == 'status':

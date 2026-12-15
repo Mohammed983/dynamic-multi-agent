@@ -305,12 +305,12 @@ class ConsensusFixture:
         if 'Agreement: <' in text:
             output = 'Agreement: agree\nKey Reason: Fixture check.\nPossible Issue: None\nSuggested Revision: None'
         elif 'Decision: <' in text:
-            output = (f'Decision: keep\nNew Final Answer: {answer}\nRevision Reason: Fixture unchanged.'
+            output = (f'Revision Reason: Fixture unchanged.\nDecision: keep\nNew Final Answer: {answer}'
                       '\nAdopted Feedback: None\nNew Confidence: 0.8')
         elif 'Score: <' in text:
             output = 'Score: 1\nRationale: Synthetic fixture score.'
         else:
-            output = f'Final Answer: {answer}\nKey Reasoning: Synthetic fixture reasoning.\nConfidence: 0.8'
+            output = f'Key Reasoning: Synthetic fixture reasoning.\nFinal Answer: {answer}\nConfidence: 0.8'
         input_tokens, output_tokens = len(text.split()), len(output.split())
         usage = dict(input_tokens=input_tokens, output_tokens=output_tokens,
                      total_tokens=input_tokens+output_tokens, cached_input_tokens=0)

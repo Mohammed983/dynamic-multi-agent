@@ -1,0 +1,8 @@
+schema_version: 1
+id: dysco_humaneval_ast_v1
+envelope: single_json_fence_v2
+extraction: shared_continuation_matching_function_v2
+grouping: python_ast_v1
+representative: greatest_trust_confidence_then_agent
+decision: answer_authoritative
+prompts: reasoning_first_json_v3

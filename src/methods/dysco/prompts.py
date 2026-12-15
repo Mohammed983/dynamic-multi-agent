@@ -7,8 +7,8 @@ import json
 from ...method_protocol import MethodRequest
 
 LEGACY_VERSION = 'appendix_a_paraphrase_and_reference_free_judge_v1'
-HISTORICAL_VERSIONS = (LEGACY_VERSION, 'appendix_a_paraphrase_and_reference_free_judge_v2')
-VERSION = 'appendix_a_paraphrase_and_reference_free_judge_v3'
+HISTORICAL_VERSIONS = (LEGACY_VERSION, 'appendix_a_paraphrase_and_reference_free_judge_v3', 'appendix_a_paraphrase_and_reference_free_judge_v2')
+VERSION = 'reasoning_first_reference_free_judge_v4'
 
 
 def request(text):
@@ -31,8 +31,8 @@ Task:
 {task.question}
 
 Return these fields in this order, with no introduction:
-Final Answer: <answer>
-Key Reasoning: <essential explanation>
+Key Reasoning: <essential explanation; finish the calculation before choosing the answer>
+Final Answer: <answer consistent with the reasoning above>
 Confidence: <decimal from 0 to 1>''')
 
 
@@ -97,9 +97,9 @@ For example, stored answer 17 -> new answer 19 requires revise, even if the
 previous reasoning already said 19. Keeping the reasoning is not keeping the answer.
 
 Return exactly these fields in order:
+Revision Reason: <work through the feedback and calculation first; used as your next reasoning state>
 Decision: <keep / revise>
-New Final Answer: <answer>
-Revision Reason: <explanation, used as your next reasoning state>
+New Final Answer: <answer consistent with the reasoning above>
 Adopted Feedback: <comma-separated sender IDs, or None>
 New Confidence: <decimal from 0 to 1>''')
 

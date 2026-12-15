@@ -1,0 +1,43 @@
+{
+  "thread": {
+    "id": "6af26ca1-3c84-83e9-9f8e-499d3c02d4f6",
+    "kind": "chatgpt",
+    "projectId": null,
+    "status": "idle",
+    "updatedAt": 1794272432.443,
+    "title": "Compare Agents vs Single Agent",
+    "summary": null
+  },
+  "turnPages": 1,
+  "itemPages": 0,
+  "olderCursor": null,
+  "turns": [
+    {
+      "id": "d8a37cb2-7cc5-45cd-a672-ec5539eb193d",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1794272423.924,
+      "completedAt": 1794272425.739773,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "d8a37cb2-7cc5-45cd-a672-ec5539eb193d",
+          "content": [
+            {
+              "type": "text",
+              "text": "same level of model multiple agents working on same problem vs one agent"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "f9f505a2-c4f1-46b3-88ed-bee87c9ee2aa",
+          "text": "If you're comparing **multiple agents using the same LLM working on one problem vs. a single agent using that LLM**, the key question is whether collaboration improves performance enough to justify the additional cost.\n\n## Single-agent vs. multi-agent\n\n| Dimension | Single agent | Multiple agents (same model) |\n|--------|--------|--------|\n| Accuracy | Strong baseline | Can improve, but not guaranteed |\n| Latency | Usually lower | Can be lower with parallelism, higher with communication |\n| Token cost | Generally lower | Generally higher |\n| Reasoning diversity | One reasoning trajectory | Multiple trajectories, potentially different approaches |\n| Error correction | Self-reflection | Agents can critique each other |\n| Coordination | Minimal | Requires orchestration |\n| Context | One agent's context | Separate contexts with information exchange |\n\n## When multiple agents are better\n\n1. **Independent reasoning\\:** Three agents independently solve a difficult math problem, then compare answers. This can reduce errors when their mistakes aren't correlated.\n2. **Task decomposition\\:** One agent designs an algorithm, another implements it, and another tests it.\n3. **Adversarial review\\:** One agent proposes a solution, another searches for flaws, and a third revises it.\n4. **Parallel exploration\\:** Different agents investigate different possible solutions simultaneously.\n\n## When a single agent is better\n\nFor straightforward problems, multiple agents often provide little benefit. Even with identical models, agents can make the same mistakes, and communication adds latency and token costs.\n\nThere's also an important distinction\\:\n\n- **Single agent with 10 LLM calls\\:** Can reason, revise, and verify sequentially.\n- **Five agents with 2 calls each\\:** Can independently explore solutions and exchange information.\n\nBoth use 10 calls, but their reasoning structures differ.\n\n## The important research question\n\nFor a fair comparison, you should consider **equalizing the total inference budget**, rather than simply comparing one agent against five agents.\n\nFor example\\:\n\n- Single agent: 10,000 total tokens\n- Multi-agent system: 5 agents sharing a combined 10,000-token budget\n\nThen measure accuracy, latency, and cost.\n\n**My expectation\\:** Multi-agent systems will tend to help most with complex problems that benefit from diverse reasoning or decomposition, while single-agent systems will often be more efficient on simpler tasks.\n\nAre you asking specifically whether **multiple instances of the same model actually produce better answers than one instance**, or whether **multi-agent architectures are worthwhile compared with a single agent given the same compute budget**? Those are related but importantly different questions."
+        }
+      ]
+    }
+  ],
+  "retrieval_scope": "Actual user/assistant messages only; tool/reasoning internals omitted. All returned turn and additional-item cursors followed.",
+  "itemPaginationExhausted": true
+}

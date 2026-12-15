@@ -9,7 +9,7 @@ import shutil
 
 import yaml
 
-from ... import final_cohort, single_agent_poc as poc
+from ... import final_cohort, final_test_sample, single_agent_poc as poc
 from ...code_evaluator import evaluator_source_hash, settings, preflight
 from ...method_protocol import TaskView
 from ...paired_execution import publish, read_json, writer
@@ -29,7 +29,7 @@ def source_identity():
     return poc.object_hash(dict(method=plan.source_identity(),files={n:poc.digest(plan.ROOT/n) for n in extra}))
 
 
-def prepare(config_path,output):
+def prepare(config_path,output,*,sample=False):
     cfg = yaml.safe_load(Path(config_path).read_text())
     if (set(cfg)!={'profile','method_config','cohort_config','protocol_invalid_policy','final_invalid_policy','budget_usd'}
             or cfg['profile']!=PROFILE or cfg['protocol_invalid_policy']!='record_and_continue'
@@ -58,15 +58,18 @@ def prepare(config_path,output):
     output.mkdir(parents=True)
     final_cohort.prepare(cfg['cohort_config'],output/'cohort')
     frozen,items,_ = final_cohort.check(output/'cohort')
-    calls = sum((len(roles(TaskView.from_item(i)))+1)*method['rounds'] for i in items)
+    chosen = final_test_sample.select(items) if sample else items
+    calls = sum((len(roles(TaskView.from_item(i)))+1)*method['rounds'] for i in chosen)
     maximum_input = method['max_context_tokens']-generation['max_output_tokens']
     price = generation['pricing']
     maximum_call = maximum_input*price['input_nano_usd_per_token']+generation['max_output_tokens']*price['output_nano_usd_per_token']
-    first_round = sum((len(roles(TaskView.from_item(i)))+1) for i in items)
-    m = dict(schema_version=2,method='dytopo',profile=PROFILE,study='final_test_2286_v1',evaluation_split='test',
+    first_round = sum((len(roles(TaskView.from_item(i)))+1) for i in chosen)
+    study = final_test_sample.STUDY if sample else 'final_test_2286_v1'
+    counts = dict(final_test_sample.COUNTS) if sample else dict(final_cohort.COUNTS)
+    m = dict(schema_version=2,method='dytopo',profile=PROFILE,study=study,evaluation_split='test',
              reproduction_status='paper_grounded_adaptation_official_parity_unavailable',
              prompt_version=prompts.VERSION,config=method,generation=generation,encoder=encoder,
-             selected_count=2286,counts=final_cohort.COUNTS,cohort_plan_id=frozen['cohort_id'],
+             selected_count=len(chosen),counts=counts,cohort_plan_id=frozen['cohort_id'],
              source_sha256=source_identity(),versions=plan.versions(),
              evaluator=evaluator,evaluator_source_sha256=evaluator_source_hash(),
              humaneval_prepared=frozen['humaneval_prepared'],sources=frozen['sources'],
@@ -81,6 +84,9 @@ def prepare(config_path,output):
                          pacing_only_minimum_seconds=max(0,first_round-1)*5,
                          pacing_only_maximum_seconds=max(0,calls-1)*5),
              provider_calls_made=0)
+    if sample:
+        m['selected_keys']=[i['key'] for i in chosen]
+        m['parent_counts']=dict(final_cohort.COUNTS)
     m['plan_id']=poc.object_hash(m)
     publish(output/'manifest.json',m)
     return summary(m)
@@ -89,10 +95,14 @@ def prepare(config_path,output):
 def check(path,*,current=True):
     path=Path(path)
     m=read_json(path/'manifest.json')
-    if (m.get('schema_version')!=2 or m.get('method')!='dytopo' or m.get('study')!='final_test_2286_v1'
+    sample = m.get('study')==final_test_sample.STUDY
+    if (m.get('schema_version')!=2 or m.get('method')!='dytopo'
+            or m.get('study') not in {'final_test_2286_v1', final_test_sample.STUDY}
             or m.get('profile')!=PROFILE or m.get('evaluation_split')!='test'
             or poc.object_hash({k:v for k,v in m.items() if k!='plan_id'})!=m.get('plan_id')
-            or m.get('counts')!=final_cohort.COUNTS or m.get('selected_count')!=2286):
+            or (sample and (m.get('counts')!=dict(final_test_sample.COUNTS) or m.get('selected_count')!=580
+                            or m.get('parent_counts')!=dict(final_cohort.COUNTS)))
+            or (not sample and (m.get('counts')!=final_cohort.COUNTS or m.get('selected_count')!=2286))):
         raise ValueError('Invalid DyTopo held-out test plan.')
     expected={'manifest.json',*final_cohort.FILES}
     if set(m['cohort_files'])!=expected:
@@ -103,6 +113,11 @@ def check(path,*,current=True):
     cohort,items,refs=final_cohort.check(path/'cohort',current=current)
     if m['cohort_plan_id']!=cohort['cohort_id']:
         raise ValueError('Final-test cohort identity mismatch.')
+    if sample:
+        chosen=final_test_sample.select(items)
+        if m.get('selected_keys')!=[i['key'] for i in chosen]:
+            raise ValueError('DyTopo sample plan does not match the locked 580-question test.')
+        items=chosen
     expected_calls=sum((len(roles(TaskView.from_item(i)))+1)*m['config']['rounds'] for i in items)
     if (m['nominal_call_cap']!=expected_calls or m['smoke_keys']!=[] or m['smoke_call_cap']!=0
             or m['generation']['model']!=poc.MODEL or m['generation']['temperature']!=1
@@ -177,7 +192,7 @@ def authorize(path,output,*,funding_confirmed=False):
     return dict(authorization_file=str(output),plan_id=m['plan_id'],provider_calls_made=0)
 
 
-def run(path,output,*,authorization_file=None,resume=False,backend_factory=None,encoder_factory=None):
+def run(path,output,*,authorization_file=None,resume=False,backend_factory=None,encoder_factory=None,scope='full'):
     from . import study
     m,items,_=check(path)
     if authorization_file is None:
@@ -189,7 +204,13 @@ def run(path,output,*,authorization_file=None,resume=False,backend_factory=None,
         raise ValueError('Final-test receipt mismatch; development receipts cannot authorize testing.')
     output=Path(output)
     with writer(output):
-        binding=dict(schema_version=1,plan_id=m['plan_id'])
+        if m.get('study')==final_test_sample.STUDY and scope!='full':
+            raise ValueError('The 580-question DyTopo plan runs with scope full. Poster stays on the historical plan.')
+        if scope not in {'full','poster'}:
+            raise ValueError('DyTopo scope must be full or poster.')
+        if (output/'execution.json').exists():
+            scope = read_json(output/'execution.json').get('scope','full')
+        binding=dict(schema_version=1,plan_id=m['plan_id'],**({'scope':'poster'} if scope=='poster' else {}))
         if (output/'execution.json').exists():
             if not resume or read_json(output/'execution.json')!=binding:
                 raise ValueError('Explicit matching resume required.')
@@ -202,6 +223,12 @@ def run(path,output,*,authorization_file=None,resume=False,backend_factory=None,
         if not set(done)<={i['key'] for i in items}:
             raise ValueError('Unknown test output.')
         pending=[i for i in items if i['key'] not in done]
+        if scope=='poster':
+            from ...poster_subset import restrict
+            allowed={i['key'] for i in restrict(items)}
+            pending=[i for i in pending if i['key'] in allowed]
+            if len(allowed)!=120:
+                raise ValueError('DyTopo poster scope escaped the locked 120 questions.')
         if not pending:
             return study.report(output)
         caller=Caller(output,m,call_limit=m['nominal_call_cap'])

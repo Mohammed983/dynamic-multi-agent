@@ -36,6 +36,16 @@ def membership():
     return tuple(flat)
 
 
+def restrict(items, key=lambda item: item['key']):
+    """Keep only the locked 120 poster questions. Never returns a larger set."""
+    allowed = set(membership())
+    chosen = [item for item in items if key(item) in allowed]
+    found = [key(item) for item in chosen]
+    if len(found) != len(set(found)) or not set(found) <= allowed or len(found) > 120:
+        raise ValueError('Poster selection escaped the locked 120 questions.')
+    return chosen
+
+
 def matches_frozen_prefix(public):
     """The lock must be the first 20 items of each benchmark in frozen order."""
     derived = tuple(item['key'] for name in poc.NAMES

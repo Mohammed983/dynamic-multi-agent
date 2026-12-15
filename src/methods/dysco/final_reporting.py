@@ -9,6 +9,13 @@ from .final_plan import check
 
 def forecast(path, evidence_index=None):
     m,_,_ = check(path)
+    if m.get('code_contract'):
+        return dict(plan_id=m['plan_id'],supported_test_questions=m['supported_count'],
+            unsupported_humaneval_test_questions=0,maximum_calls=m['maximum_calls'],
+            expected_token_cost_usd=None,expected_elapsed_hours=None,
+            proposed_hard_cap_usd=m['budget_nano_usd']/1e9,
+            context_envelope_usd=m['bounds']['context_envelope_nano_usd']/1e9,
+            reason='No compatible HumanEval development cost/throughput evidence.',final_test_authorized=False)
     evidence_index = Path(evidence_index or ROOT/'results/dysco_validation_index.json')
     index = read_json(evidence_index)
     root = Path(index['root'])

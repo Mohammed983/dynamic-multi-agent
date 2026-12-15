@@ -45,6 +45,18 @@ def test_public_projection_drops_private_fields():
         Task.from_dict(row)
 
 
+def test_sample_budget_scales_the_locked_smoke_ceiling():
+    assert final.sample_budget_nano_usd(5_000_000_000) == 241_666_666_666
+
+
+def test_sample_plan_refuses_smoke_poster_and_remaining(monkeypatch, tmp_path):
+    plan = dict(study='final_test_sample_580_v1', selected_keys=[], sample_budget_nano_usd=241_666_666_666, nominal_calls=13920)
+    monkeypatch.setattr(final, 'check', lambda *args, **kwargs: (plan, [], {}))
+    for stage in ('smoke', 'poster', 'remaining'):
+        with pytest.raises(ValueError, match='stage sample'):
+            final.run(tmp_path, tmp_path/'receipt.json', tmp_path/'run', stage=stage)
+
+
 def test_remaining_stage_does_not_dispatch(monkeypatch, tmp_path):
     public = _items()
     keys = final.smoke_keys(public)

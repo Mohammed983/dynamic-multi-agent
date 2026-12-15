@@ -59,7 +59,7 @@ def validate_states(states):
         raise ValueError('States must contain contiguous ordered agent IDs.')
 
 
-def select(states, policy):
+def select(states, policy, *, identity=lambda s: s.answer):
     """Receiver top-k. H=0; L is a declared byte/4 proxy, normalized and capped."""
     validate_states(states)
     if len(states) != policy.agents:
@@ -73,7 +73,7 @@ def select(states, policy):
             cost = min(1.0, len((sender.answer + '\n' + sender.reasoning).encode('utf-8')) /
                        (4 * policy.cost_scale))
             terms = dict(trust=sender.trust, confidence=sender.confidence,
-                         divergence=int(receiver.answer != sender.answer), relevance=0.0,
+                         divergence=int(identity(receiver) != identity(sender)), relevance=0.0,
                          estimated_cost=cost)
             score = (policy.alpha * terms['trust'] + policy.beta * terms['confidence'] +
                      policy.gamma * terms['divergence'] + policy.delta * terms['relevance'] -
@@ -86,20 +86,20 @@ def select(states, policy):
     return sorted(edges), candidates
 
 
-def agreement(states):
+def agreement(states, *, identity=lambda s: s.answer):
     """Unique unweighted provisional plurality; ties give every agent A=0."""
     validate_states(states)
-    counts = Counter(s.answer for s in states)
+    counts = Counter(identity(s) for s in states)
     leaders = [a for a, n in counts.items() if n == max(counts.values())]
-    return [float(len(leaders) == 1 and s.answer == leaders[0]) for s in states]
+    return [float(len(leaders) == 1 and identity(s) == leaders[0]) for s in states]
 
 
-def update_trust(old, revised, verifier, policy):
+def update_trust(old, revised, verifier, policy, *, identity=lambda s: s.answer):
     validate_states(old)
     validate_states(revised)
     if len(old) != len(revised) or len(old) != len(verifier):
         raise ValueError('Incomplete simultaneous trust update.')
-    a = agreement(revised)
+    a = agreement(revised, identity=identity)
     updated = []
     for before, after, score, agree in zip(old, revised, verifier, a):
         if type(score) not in (int, float) or not math.isfinite(score) or not 0 <= score <= 1:
@@ -110,11 +110,11 @@ def update_trust(old, revised, verifier, policy):
     return tuple(updated), a
 
 
-def aggregate(states):
+def aggregate(states, *, identity=lambda s: s.answer):
     validate_states(states)
     mass = {}
     for state in states:
-        mass.setdefault(state.answer, []).append(state.trust * state.confidence)
+        mass.setdefault(identity(state), []).append(state.trust * state.confidence)
     mass = {a: math.fsum(v) for a, v in sorted(mass.items())}
     total = math.fsum(mass.values())
     probabilities = {a: v / total for a, v in mass.items()} if total else {}

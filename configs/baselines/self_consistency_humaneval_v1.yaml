@@ -1,0 +1,21 @@
+schema_version: 1
+contract: self_consistency_humaneval_ast_v1
+extractor: terminal_python_body_exact_v1
+grouping: python_ast_v1
+selection: plurality_then_first_sample_v1
+samples: 5
+scopes: [humaneval_test_80, validation_smoke, validation_24]
+model: gpt-4o-mini-2024-07-18
+temperature: 1.0
+max_output_tokens: 2048
+timeout: 60
+context_token_limit: 128000
+accepted_finish_reason: stop
+workers: 1
+requests_per_minute: 500
+reserved_tokens_per_minute: 200000
+minimum_request_interval_seconds: 0.12
+pricing:
+  input_nano_usd_per_token: 150
+  cached_input_nano_usd_per_token: 75
+  output_nano_usd_per_token: 600

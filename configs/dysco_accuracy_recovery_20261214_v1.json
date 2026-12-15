@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "purpose": "reviewed_exact_failed_dispatch_recovery",
+  "parent": "results/parallel_sample_580_repaired_20261213_v1",
+  "parent_plan_id": "f5534490b6f0f66596f6f6521cb20c1a2309988d84fc4418822ddb580ef3f889",
+  "method": "dysco",
+  "expected_committed": 543,
+  "expected_scored": 543,
+  "slot": "humaneval/HumanEval/14/round/1/verify/5",
+  "request_hash": "c21a8866d230da0850f3d5663703d0c08229416dd54fbda46cc5f9c7a89994b2",
+  "lease": "c307301d14794b12b6d8f4738b46dad3",
+  "reservation_nano_usd": 1544100,
+  "new_replacement_allowance": 1,
+  "budget_increase_nano_usd": 0,
+  "physical_call_cap_increase": 0,
+  "workers": 4,
+  "funding_authorized_by_preparation": false,
+  "diagnosis": "Connection/timeout category inferred from frozen openai_client.py:113 with no HTTP status; exact transport cause was not retained.",
+  "policy": "Replay saved responses; replace only the named unanswered request after explicit launch confirmation; retain its unknown charge and physical attempt; stop on any new failure."
+}

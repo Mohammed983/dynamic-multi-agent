@@ -19,6 +19,7 @@ self_consistency_samples: 5
 self_consistency_humaneval: unsupported
 model: gpt-4o-mini-2024-07-18
 temperature: 1.0
+vanilla_temperature: 1.0
 max_output_tokens: 2048
 timeout: 60
 context_token_limit: 128000

@@ -18,6 +18,7 @@ from .final_plan import STUDY, prepare, check, summary
 from .parsing import ProtocolError
 from .policy import Policy
 from .runner import SUPPORTED, execute
+from .code import support
 
 
 def authorize(path, output, *, funding_confirmed=False):
@@ -54,7 +55,7 @@ def _authorization(path,m):
 
 def _binding(root,m,simulated=None,fixture_keys=None):
     row = read_json(Path(root)/'execution.json')
-    if (set(row) != {'schema','study','variant','plan_id','simulated','fixture_keys'} or row['schema'] != 2 or
+    if (set(row) - {'scope'} != {'schema','study','variant','plan_id','simulated','fixture_keys'} or row.get('scope','full') not in {'full','poster'} or row['schema'] != 2 or
             row['study'] != STUDY or row['variant'] != VARIANT or row['plan_id'] != m['plan_id'] or
             type(row['simulated']) is not bool or (simulated is not None and row['simulated'] != simulated) or
             (not row['simulated'] and row['fixture_keys'] != []) or
@@ -71,16 +72,31 @@ def _backend(m):
     return Backend(api_key=_key(),**{k:cfg[k] for k in ('model','temperature','max_output_tokens','timeout')})
 
 
-def run(path, output, *, authorization_file=None, resume=False, fixture_factory=None, fixture_keys=None):
+def run(path, output, *, authorization_file=None, resume=False, fixture_factory=None, fixture_keys=None, scope='full'):
     m,items,_ = check(path)
     output,path = Path(output).resolve(),Path(path).resolve()
     if (output == path or output in path.parents or path in output.parents) and not (resume and path == output/'plan'):
         raise ValueError('Plan and run paths must be separate and non-nested.')
     simulated = fixture_factory is not None
     fixture_keys = list(fixture_keys or [])
+    if m.get('membership')=='final_test_sample_580_v1' and scope!='full':
+        raise ValueError('The 580-question DySCo plan runs with scope full. Poster stays on the historical plan.')
+    if scope not in {'full','poster'}:
+        raise ValueError('DySCo scope must be full or poster.')
+    if output.exists() and (output/'execution.json').is_file():
+        saved = read_json(output/'execution.json').get('scope','full')
+        if saved != scope:
+            raise ValueError('Existing DySCo run scope differs. Refusing to expand it.')
+        scope = saved
     if fixture_keys and (not simulated or len(fixture_keys) != len(set(fixture_keys)) or not set(fixture_keys) <= {i['key'] for i in items}):
         raise ValueError('Subset execution is permitted only for explicit offline fixtures.')
-    targets = [i for i in items if not fixture_keys or i['key'] in fixture_keys]
+    if scope == 'poster':
+        from ...poster_subset import restrict
+        targets = restrict(items)
+        if len(targets) != 120:
+            raise ValueError('DySCo poster scope escaped the locked 120 questions.')
+    else:
+        targets = [i for i in items if not fixture_keys or i['key'] in fixture_keys]
     if output.exists():
         if not resume:
             raise ValueError('Existing final run requires explicit resume.')
@@ -97,8 +113,11 @@ def run(path, output, *, authorization_file=None, resume=False, fixture_factory=
     with writer(output):
         if not (output/'execution.json').exists():
             shutil.copytree(path,output/'plan')
-            publish(output/'execution.json',dict(schema=2,study=STUDY,variant=VARIANT,
-                    plan_id=m['plan_id'],simulated=simulated,fixture_keys=fixture_keys))
+            binding=dict(schema=2,study=STUDY,variant=VARIANT,
+                    plan_id=m['plan_id'],simulated=simulated,fixture_keys=fixture_keys)
+            if scope=='poster':
+                binding['scope']='poster'
+            publish(output/'execution.json',binding)
             ensure_journal(output/'calls.jsonl')
         _binding(output,m,simulated,fixture_keys)
         coordinator = Coordinator(output,m,simulated=simulated)
@@ -121,7 +140,7 @@ def run(path, output, *, authorization_file=None, resume=False, fixture_factory=
             try:
                 try:
                     result = execute(task,policy,lambda slot,request:coordinator.call(slot,request,factory,holder),
-                        checkpoint=lambda key,n,value:artifact(output,'rounds',[key,n],m['plan_id'],value))
+                        checkpoint=lambda key,n,value:artifact(output,'rounds',[key,n],m['plan_id'],value),code_contract=m.get('code_contract'))
                 except ProtocolError as exc:
                     # This is the frozen final policy, not a repair or retry.
                     result = dict(variant=VARIANT,key=task.key,status='invalid',prediction=None,
@@ -139,9 +158,9 @@ def run(path, output, *, authorization_file=None, resume=False, fixture_factory=
         errors = []
         try:
             for item in pending:
-                if item['benchmark'] not in SUPPORTED:
+                if item['benchmark'] not in support(m):
                     worker(item)  # Unsupported rows never construct a client.
-            supported = [i for i in pending if i['benchmark'] in SUPPORTED]
+            supported = [i for i in pending if i['benchmark'] in support(m)]
             with ThreadPoolExecutor(max_workers=m['scheduling']['workers']) as pool:
                 futures = {pool.submit(worker,item):item['key'] for item in supported}
                 try:
@@ -197,24 +216,30 @@ def _outcomes(root,m,items,state):
                     score.get('result_sha256') != object_hash(result) or type(score.get('correct')) is not bool or
                     score.get('evaluator_sha256') != m['source']['src/evaluation.py']):
                 raise ValueError('Score lacks matching committed final output/evaluator.')
+            if item['answer_format']=='code':
+                from .code_scoring import validate_score
+                validate_score(m,item,result,score,_binding(root,m)['simulated'])
             scores[key] = score
     return results,scores
 
 
 def _score_locked(root,m,items):
-    # Only this offline boundary reads references. HumanEval is unsupported and
-    # never sends hidden tests to a generator, judge or scoring subprocess.
+    # Private references/tests remain at this offline scoring boundary.
     if digest(ROOT/'src/evaluation.py') != m['source']['src/evaluation.py']:
         raise ValueError('Evaluator source changed; preserve outputs before rescoring.')
     _,_,references = check(Path(root)/'plan',current=False)
     from ...method_execution import Ledger
     from .final_execution import config
     state = Ledger(root,m['plan_id'],config(m)).inspect()
-    results,_ = _outcomes(root,m,items,state)
+    results,existing_scores = _outcomes(root,m,items,state)
     for item in items:
         key = item['key']
         result = results.get(key)
-        if result is None or result['status']=='unsupported_method':
+        if result is None or result['status']=='unsupported_method' or key in existing_scores:
+            continue
+        if item['answer_format']=='code':
+            from .code_scoring import score_code
+            score_code(root,m,item,result,state,artifact,_binding(root,m)['simulated'])
             continue
         correct = False
         if result['status']=='completed':
@@ -262,12 +287,14 @@ def report(root):
                     tokens[key] += value
         n = sum(k in scores for k in keys)
         correct = sum(scores[k]['correct'] for k in keys if k in scores)
-        rows[name] = dict(eligible=len(keys),supported=len(keys) if name in SUPPORTED else 0,
-            unsupported=len(keys) if name not in SUPPORTED else 0,scored=n,correct=correct,
+        rows[name] = dict(eligible=len(keys),supported=len(keys) if name in support(m) else 0,
+            unsupported=len(keys) if name not in support(m) else 0,scored=n,correct=correct,
             statuses=dict(Counter(results[k]['status'] for k in keys if k in results)),
             missing=len(keys)-sum(k in results for k in keys),accuracy=correct/n if n else None,
-            provisional=n!=len(keys) if name in SUPPORTED else False,
+            provisional=n!=len(keys) if name in support(m) else False,
             accuracy_denominator='scored_supported_outcomes_including_invalid',
+            metric='empirical_final_program_pass@1' if name=='humaneval' and m.get('code_contract') else 'accuracy',
+            committed_unscored=sum(k in results and k not in scores for k in keys),
             physical_api_calls=0 if binding['simulated'] else physical,
             simulated_dispatches=physical if binding['simulated'] else 0,known_tokens=tokens,
             known_cost_nano_usd=cost,held_reservation_nano_usd=held)
@@ -298,7 +325,7 @@ def report(root):
         final_test_acceptance=complete and resumed and not binding['simulated'] and not unclosed,
         timing=dict(scheduling=m['scheduling'],active_session_seconds=elapsed,unclosed_sessions=unclosed),
         caveats=['Controlled DySCo adaptation; no official-paper parity claim.',
-                 'All 80 HumanEval rows unsupported and unscored; no pooled 2286-question accuracy.',
+                 ('HumanEval empirical final-program pass@1; one selected program per question.' if m.get('code_contract') else 'HumanEval unsupported and unscored.'),
                  'Provider tokens at frozen rates; account invoice not independently verified.',
                  'Fixtures never establish final-test accuracy or real final-test acceptance.'])
 
@@ -333,17 +360,31 @@ def local_preflight(path):
     maximum = 0
     for item in items:
         task = TaskView.from_item(dict(item,reference='PRIVATE_REFERENCE_CANARY',hidden_tests='HIDDEN_TEST_CANARY'))
-        if item['benchmark'] not in SUPPORTED:
+        if item['benchmark'] not in support(m):
             if execute(task,Policy(**m['policy']),None)['status'] != 'unsupported_method':
                 raise ValueError('Unsupported task unexpectedly dispatched.')
             continue
-        request = prompts.solve(task)
+        if task.answer_format=='code':
+            from .code import CodeAdapter
+            request = CodeAdapter(task).solve_prompt(task)
+        else:
+            request = prompts.solve(task)
         if 'CANARY' in str(request.messages):
             raise ValueError('Private field reached initial prompt.')
         bound = sum(len(msg['content'].encode())+len(msg['role'].encode()) for msg in request.messages)+1024
         maximum = max(maximum,bound)
         if bound+2048 > m['context_token_limit']:
             raise ValueError('Initial solve exceeds context bound.')
-    return dict(plan_id=m['plan_id'],questions_checked=2286,supported_initial_prompts_checked=2206,
-                unsupported_no_generation_checked=80,maximum_initial_input_bound=maximum,
+    code_preflight = {}
+    if m.get('code_contract'):
+        from ...code_evaluator import ContainerEvaluator
+        toy = dict(task_id='synthetic/dysco-preflight',prompt='def increment(x):\n    \"\"\"Add one.\"\"\"\n',
+                   entry_point='increment',test='def check(candidate):\n    assert candidate(1) == 2\n')
+        evaluated = ContainerEvaluator(m['evaluator']).evaluate(toy,'    return x + 1\n')
+        if evaluated['passed'] is not True:
+            raise RuntimeError('Synthetic isolated preflight failed.')
+        code_preflight = dict(synthetic_evaluator_status=evaluated['status'],final_test_programs_executed=0)
+    return dict(code_preflight=code_preflight,plan_id=m['plan_id'],questions_checked=m['selected_count'],
+                supported_initial_prompts_checked=m['supported_count'],
+                unsupported_no_generation_checked=m['unsupported_count'],maximum_initial_input_bound=maximum,
                 provider_calls_made=0,final_outputs_generated=0,trained_checkpoint_required=False)

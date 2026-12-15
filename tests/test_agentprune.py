@@ -41,7 +41,7 @@ def frozen(tmp_path):
 
 
 def test_spatial_and_temporal_message_identity():
-    cfg = Config(agents=4, inference_policy='retained')
+    cfg = Config(agents=4, reasoning_rounds=2, inference_policy='retained')
     graph = Graph(cfg)
     seen = {}
     def generate(key, prompt):

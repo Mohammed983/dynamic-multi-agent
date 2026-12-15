@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-15",
+  "source_thread": "01a27a2b-6499-71f1-a02d-6274ced712d1",
+  "source": "Owner's answers to recovery questions in the current chat; preserved directly because the current chat was excluded from historical retrieval",
+  "answers": [
+    {
+      "question": "The chats explicitly choose 100 test questions per non-code benchmark, but I have not found your reason for choosing 100. Was that mainly cost/runtime, balanced coverage for the report, or another reason?",
+      "verbatim_answer": "It was a good balance bewteen being enough questions to be significant but also not being too expensive in honesty. But i don't know if that's something i'd want to say in the paper",
+      "interpretation": "Practical coverage/cost compromise; no formal power calculation supplied. Preserve the motivation without asserting statistical significance."
+    },
+    {
+      "question": "You rejected doing shared-MLP training before benchmark-specific training. For the report, was benchmark-specific training your intended final MLP design, or did you leave that decision to the teammate doing the controller?",
+      "verbatim_answer": "left to the teammate",
+      "interpretation": "Final shared-versus-specialized MLP choice was delegated; earlier preparation plans do not establish final trained design."
+    }
+  ],
+  "pending_questions": [
+    "Do you remember why the fixed graphs used four agents and two rounds—was that inherited from the initial teammate prototype, a deliberate cost choice, or a decision made elsewhere?",
+    "For HumanEval’s change from 82/32/50 to 60/24/80, do you remember a reason for those particular counts beyond increasing the test set while keeping prior validation questions out of it?"
+  ]
+}

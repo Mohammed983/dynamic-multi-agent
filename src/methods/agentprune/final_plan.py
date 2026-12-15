@@ -6,12 +6,12 @@ It preserves real learned artifacts with their original study identity.
 from pathlib import Path
 import shutil
 
-from ... import final_cohort
+from ... import final_cohort, final_test_sample
 from ...arithmetic_data import digest, question_group
 from ...code_evaluator import evaluator_source_hash
 from . import study
 from .artifacts import identity, read, seal, verified, write
-from .config import BENCHMARKS
+from .config import BENCHMARKS, Config
 from .graph import Graph
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -56,7 +56,7 @@ def _banks(root):
 
 
 def prepare(output, *, bank_root=DEFAULT_BANKS, cohort_config='configs/final_test_cohort.yaml',
-            budget_nano_usd=20_000_000_000):
+            budget_nano_usd=20_000_000_000, sample=False):
     if type(budget_nano_usd) is not int or budget_nano_usd < 1:
         raise ValueError('A positive proposed ceiling is required; this is not funding approval.')
     output, bank_root = Path(output), Path(bank_root).resolve()
@@ -94,9 +94,12 @@ def prepare(output, *, bank_root=DEFAULT_BANKS, cohort_config='configs/final_tes
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT/name, target)
     files = {str(p.relative_to(output)): digest(p) for p in output.rglob('*') if p.is_file()}
-    calls = sum(config.agents*config.rounds(i['benchmark'])+1 for i in public)
-    plan = seal(dict(schema=2, kind='agentprune_final_test_plan', scope='final_test',
-        cohort_id=membership['cohort_id'], counts=final_cohort.COUNTS, selected_count=len(public),
+    chosen = final_test_sample.select(public) if sample else public
+    calls = sum(config.question_calls(i['benchmark']) for i in chosen)
+    plan = dict(schema=2, kind='agentprune_final_test_plan', scope='final_test',
+        cohort_id=membership['cohort_id'],
+        counts=dict(final_test_sample.COUNTS) if sample else final_cohort.COUNTS,
+        selected_count=len(chosen),
         settings=config.to_dict(), evaluation_arms=['pruned'], setup_policy='reuse_frozen_real_banks_no_training',
         inference_policy=config.inference_policy, new_setup_calls=0, logical_generation_calls=calls,
         origin=dict(path=str(bank_root), study_id=identity(origin), source_sha256=origin['source_sha256'],
@@ -127,8 +130,11 @@ def prepare(output, *, bank_root=DEFAULT_BANKS, cohort_config='configs/final_tes
         readiness=dict(plan_frozen=True, adapter_implemented=True, launch_ready=False, provider_calls_made=0,
             remaining=['Recheck isolated evaluator with public synthetic probes before code execution.',
                        'Confirm exact-model access, rates, headroom and authorize a bounded final-test budget.']),
-        source_files=sources, files=files))
-    write(output/'plan.json', plan)
+        source_files=sources, files=files)
+    if sample:
+        plan['membership'] = final_test_sample.STUDY
+        plan['selected_keys'] = [i['key'] for i in chosen]
+    write(output/'plan.json', seal(plan))
     check(output)
     return plan
 
@@ -156,17 +162,26 @@ def check(root, *, current=True):
         if digest(root/'source_snapshot'/name) != expected or (current and digest(ROOT/name) != expected):
             raise ValueError('Final-plan source drift: '+name)
     cohort, public, _ = final_cohort.check(root/'cohort', current=current)
+    sample = plan.get('membership') == final_test_sample.STUDY
+    chosen = final_test_sample.select(public) if sample else public
     origin, config, _, _, _ = _banks(root/'origin')
-    if (cohort['cohort_id'] != plan['cohort_id'] or plan['counts'] != final_cohort.COUNTS
-            or plan['selected_count'] != len(public) or plan['settings'] != read(root/'origin/study.json')['config']
+    saved_settings = read(root/'origin/study.json')['config']
+    # Older banks omit math_agents. from_dict fills that field from the saved
+    # agent count. Compare the resolved configs, not the JSON lists and tuples.
+    resolved_settings = Config.from_dict(saved_settings).to_dict()
+    expected_counts = dict(final_test_sample.COUNTS) if sample else final_cohort.COUNTS
+    if (cohort['cohort_id'] != plan['cohort_id'] or plan['counts'] != expected_counts
+            or plan['selected_count'] != len(chosen)
+            or (sample and plan.get('selected_keys') != [i['key'] for i in chosen])
+            or Config.from_dict(plan['settings']).to_dict() != resolved_settings
             or plan['origin']['study_id'] != identity(origin)
-            or plan['logical_generation_calls'] != sum(config.agents*config.rounds(i['benchmark'])+1 for i in public)):
+            or plan['logical_generation_calls'] != sum(config.question_calls(i['benchmark']) for i in chosen)):
         raise ValueError('Final-plan membership/settings/bank binding changed.')
     for name in BENCHMARKS:
         bank = study.learned(root/'origin', name, origin, False)
-        graph = Graph(config).load(bank['graph'])
+        graph = Graph(config.for_benchmark(name)).load(bank['graph'])
         if graph.state() != bank['graph']:
             raise ValueError('Learned-bank reload differs.')
-    return dict(plan_id=identity(plan), cohort_id=cohort['cohort_id'], selected_count=len(public),
+    return dict(plan_id=identity(plan), cohort_id=cohort['cohort_id'], selected_count=len(chosen),
                 counts=plan['counts'], logical_generation_calls=plan['logical_generation_calls'],
                 real_banks_verified=6, provider_calls_made=0, funding_authorized=False, launch_ready=False)

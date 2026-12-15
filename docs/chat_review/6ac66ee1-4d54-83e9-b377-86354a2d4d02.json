@@ -1,0 +1,143 @@
+{
+  "thread": {
+    "id": "6ac66ee1-4d54-83e9-b377-86354a2d4d02",
+    "kind": "chatgpt",
+    "projectId": null,
+    "status": "idle",
+    "updatedAt": 1791396038.961,
+    "title": "Evaluate Communication Topologies",
+    "summary": null
+  },
+  "turnPages": 1,
+  "itemPages": 0,
+  "olderCursor": null,
+  "turns": [
+    {
+      "id": "1da28ac1-7971-443f-8f52-e534fc8786b6",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1791396027.992,
+      "completedAt": 1791396031.265757,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "1da28ac1-7971-443f-8f52-e534fc8786b6",
+          "content": [
+            {
+              "type": "text",
+              "text": "The communication graphs are learned as constrained topologies by parameterizing pairwise edge influences through embeddings of the endpoint nodes, subject to edge masks, an acyclicity constraint, and node-wise degree budgets. The node embeddings are modeled using gated recurrent networks [[5](https://arxiv.org/html/2602.03688v2#bib.bib3), GRN,], allowing temporal dependencies to be captured across rounds while adapting to each agent\u2019s historical contributions, reliability, and interaction context. The graph structures are optimized using reinforcement learning [[35](https://arxiv.org/html/2602.03688v2#bib.bib30), RL,], with task utility serving as the reward signal.\n\nWe conduct extensive empirical evaluations on five diverse benchmarks, in addition to budget control, scalability and generalization, demonstrating that TodyComm consistently outperforms baseline methods and highlighting the effectiveness of learning dynamic communication topologies from agent behaviors in multi-round LLM-based MAS.\n\nwhat that mean"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "77efba99-f9e1-4343-b817-eda43f1318de",
+          "text": "Yeah. This is dense paper language. In plain English, **TodyComm is learning a rule for deciding who should communicate with whom at each round, using what happened in previous rounds.**\n\nLet's break it down.\n\n### 1. \"Parameterizing pairwise edge influences through embeddings of the endpoint nodes\"\n\nFor every possible pair of agents, TodyComm tries to determine:\n\n> **How useful would communication between Agent A and Agent B be?**\n\nEach agent has a learned numerical representation called an **embedding**. The system uses the embeddings of A and B to calculate how desirable the edge \\(A\\rightarrow B\\) is.\n\nConceptually:\n\n```text\nAgent A embedding \u2500\u2510\n                   \u251c\u2500\u2500> edge score A \u2192 B\nAgent B embedding \u2500\u2518\n```\n\nThen it does this for every possible pair.\n\n---\n\n### 2. \"Subject to edge masks, an acyclicity constraint, and node-wise degree budgets\"\n\nIt isn't allowed to create any arbitrary graph.\n\nThere are constraints such as:\n\n- **Edge masks:** some edges are prohibited.\n- **Acyclicity:** the graph cannot contain cycles.\n- **Degree budgets:** an agent can only have some maximum number of connections.\n\nSo conceptually:\n\n```text\nAll possible edges\n       \u2193\ncalculate usefulness\n       \u2193\napply constraints\n       \u2193\nchoose allowed edges\n       \u2193\ncommunication graph\n```\n\n---\n\n### 3. \"Node embeddings are modeled using gated recurrent networks\"\n\nThis is an important part.\n\nThe embedding for an agent isn't based only on what happened **right now**.\n\nTodyComm uses a recurrent model to maintain information about the agent's history.\n\nFor example:\n\n```text\nRound 1:\nA performs well\n        \u2193\nRound 2:\nA disagrees with B\n        \u2193\nRound 3:\nA changes its answer after B communicates\n        \u2193\nTodyComm's representation of A\nremembers these things\n```\n\nSo when deciding the next topology, it can take into account an agent's **history**.\n\nThat's what they mean by:\n\n> \"historical contributions, reliability, and interaction context.\"\n\n---\n\n### 4. \"The graph structures are optimized using reinforcement learning\"\n\nThis means they **train a policy to choose graphs**.\n\nThe basic loop is:\n\n```text\n        Choose graph\n            \u2193\n      Agents communicate\n            \u2193\n       Solve the task\n            \u2193\n      Measure performance\n            \u2193\n       Give reward\n            \u2193\n      Update the policy\n            \u2193\n      Choose better graph\n```\n\nThe reward is based on **task utility**\u2014basically, how well the multi-agent system performs.\n\nSo rather than manually saying:\n\n> \"If A and B disagree, connect them.\"\n\nTodyComm learns:\n\n> \"Given what I've observed about these agents, this graph is likely to produce better task performance.\"\n\n---\n\n## And this is the really important part for your project\n\nYour original idea was something like:\n\n> \"After each round, look at disagreement, confidence changes, response similarity, etc., and use a heuristic to decide which edges to add/remove.\"\n\nTodyComm is doing something **conceptually similar**, but its controller is much more learned.\n\n### Your proposed approach\n\n```text\nAgent states\n    \u2193\nhand-designed signals\n    \u2193\nheuristic\n    \u2193\nchoose edges\n```\n\n### TodyComm\n\n```text\nAgent histories\n    \u2193\nGRN embeddings\n    \u2193\nlearned edge scoring\n    \u2193\nRL optimization\n    \u2193\nchoose edges\n```\n\nSo **TodyComm is actually a very important paper for your project.**\n\nIt doesn't mean your idea is dead. It means you need to answer:\n\n> **What can we investigate that TodyComm's learned RL controller doesn't?**\n\nFor example, your project could investigate whether **simple, interpretable signals** like disagreement, information novelty, and state change can produce effective runtime topology decisions **without training an RL policy**.\n\nThat gives you a very clean comparison:\n\n**TodyComm:**  \n*\"Can we learn a dynamic topology policy?\"*\n\n**Your potential project:**  \n*\"Can we understand which observable signals actually make a communication edge useful, and use those signals to construct a simpler/interpretable runtime controller?\"*\n\nThat second question is much more interesting scientifically than just trying to recreate TodyComm with a different heuristic."
+        }
+      ]
+    },
+    {
+      "id": "b3f6a177-7599-4463-958f-6ee656d57275",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1791395565.531,
+      "completedAt": 1791395567.453018,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "b3f6a177-7599-4463-958f-6ee656d57275",
+          "content": [
+            {
+              "type": "text",
+              "text": "how can we get confidence"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "48522eef-86e2-466e-a589-d79c4b1825c4",
+          "text": "There are several ways, and they have **very different levels of validity**. For your project, I'd probably avoid simply asking the LLM \"how confident are you?\"\n\n### 1. Self-reported confidence\n\nHave the agent output something like:\n\n```text\nAnswer: B\nConfidence: 0.82\n```\n\nThen you can measure:\n\n\\[\n\\Delta C_i = C_i^{(t+1)} - C_i^{(t)}\n\\]\n\nSo if Agent A goes from 0.55 \u2192 0.90 after communicating with B, that's evidence that B's information substantially affected A.\n\n**Pros:** extremely easy.\n\n**Cons:** LLM confidence is not necessarily calibrated. An agent saying 90% doesn't mean it is actually correct 90% of the time.\n\nI'd therefore use this as an **experimental signal**, not call it \"true confidence.\"\n\n---\n\n### 2. Probability of the answer token\n\nIf you're using a model/API that exposes token log probabilities, you can measure the probability assigned to the selected answer.\n\nFor a multiple-choice problem:\n\n```text\nA: 0.05\nB: 0.82\nC: 0.07\nD: 0.06\n```\n\nThen confidence could be:\n\n\\[\nC = P(\\text{chosen answer})\n\\]\n\nThis is substantially more grounded than self-reported confidence.\n\nYou can also look at the **margin**:\n\n\\[\nC_{\\text{margin}}\n=\nP(\\text{best answer}) - P(\\text{second-best answer})\n\\]\n\nThat tells you whether the model is actually distinguishing between two competing answers.\n\n**Downside:** not every model/API exposes useful log probabilities, and they can be awkward with free-form reasoning.\n\n---\n\n### 3. Agreement across multiple samples\n\nHave the same agent reason multiple times and see how consistently it produces the same answer.\n\nFor example:\n\n```text\nSample 1 \u2192 B\nSample 2 \u2192 B\nSample 3 \u2192 B\nSample 4 \u2192 C\nSample 5 \u2192 B\n```\n\nThen:\n\n\\[\nC = \\frac{4}{5}=0.8\n\\]\n\nThis is sometimes called **self-consistency**.\n\nIt is attractive for your project because you can interpret it as:\n\n> \"How stable is this agent's current belief?\"\n\nThen after communication:\n\n\\[\nC_t = 0.6\n\\]\n\n\\[\nC_{t+1}=0.9\n\\]\n\nsuggests the agent became substantially more stable.\n\n**Downside:** it costs additional inference.\n\n---\n\n### 4. Confidence based on agreement with other agents\n\nYou could define a relative confidence signal based on the population.\n\nSuppose:\n\n```text\nA \u2192 B\nB \u2192 B\nC \u2192 B\nD \u2192 C\nE \u2192 B\n```\n\nThen B has strong consensus support while D is an outlier.\n\nThis isn't really \"confidence,\" though. It's **consensus**, so I'd keep the terminology separate.\n\n---\n\n### What I'd use for your project\n\nI'd actually **avoid making confidence a core requirement initially**.\n\nYour controller can use:\n\n\\[\n\\boxed{\n\\text{disagreement}\n+\n\\text{state change}\n+\n\\text{information novelty}\n+\n\\text{historical usefulness}\n}\n\\]\n\nThese are easier to define objectively.\n\nThen confidence could be an **additional feature** if you have a good implementation.\n\nAnd there's actually an interesting experiment here:\n\n> **Does adding confidence information improve the controller's ability to select useful edges?**\n\nThat could become an ablation:\n\n| Controller | Signals |\n|---|---|\n| Baseline | random/fixed |\n| H1 | disagreement |\n| H2 | disagreement + state change |\n| H3 | + information novelty |\n| H4 | + confidence |\n| Full | all signals |\n\nThat would make the project much more scientifically interesting than just inventing one giant heuristic and reporting whether it works."
+        }
+      ]
+    },
+    {
+      "id": "a7d22b7c-2f48-467a-b386-595f438a48c0",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1791395421.753,
+      "completedAt": 1791395423.986892,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "a7d22b7c-2f48-467a-b386-595f438a48c0",
+          "content": [
+            {
+              "type": "text",
+              "text": "1. We would likely start with a heuristic, with it focusing on all of the potential edges between any 2 agent nodes. It would use various parameters to decide whether this edge should be included, such as\u00a0\u00a0\n   1. Agreement/disagreement between two nodes\u00a0\n   2. Confidence change between rounds (suggests that communication has an effect, either positive or negative)\n   3. Response similarity between rounds\n\nany other parameters"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "88ef8a5b-bc3f-4d34-921c-9f73f7fc2e7d",
+          "text": "Yes. Your three are good starting signals, but I'd separate them into **what the agents currently know**, **how their states changed**, and **whether communication actually appears useful**.\n\n### Potential signals\n\n1. **Agreement / disagreement between two agents**\n   - If two agents strongly disagree, communication between them may be useful.\n   - Could be based on answer disagreement, semantic similarity, or intermediate reasoning.\n\n2. **Confidence change between rounds**\n   - If an agent's confidence changes substantially after receiving information, that suggests communication affected its state.\n   - You'd want to distinguish **positive vs. negative** changes if possible.\n\n3. **Response similarity between rounds**\n   - If an agent's response changes substantially after communication, the communication had an effect.\n   - Could potentially measure semantic similarity between \\(r_t\\) and \\(r_{t+1}\\).\n\n### Other potentially useful signals\n\n4. **Information novelty**\n   - How much *new* information would agent A receive from agent B?\n   - If B's current response is almost identical to information A already has, the edge is probably redundant.\n   - This is particularly interesting because **disagreement alone isn't enough**: two agents can disagree because one is simply wrong.\n\n5. **Agreement with the eventual/current consensus**\n   - If several agents agree on an answer and one agent disagrees, communicating with that outlier may be useful.\n   - Conversely, if two agents already agree with the majority, their communication may provide little benefit.\n\n6. **Historical usefulness of an edge**\n   - Track whether communication along \\(A\\rightarrow B\\) has previously changed B's state in a useful way.\n   - For example:\n   \\[\n   U_{A\\rightarrow B}\n   =\n   \\text{frequency that B improves after receiving A's information}\n   \\]\n   This gives your controller some memory rather than making every decision from scratch.\n\n7. **Agent reliability**\n   - If B has historically been correct/reliable, information from B may be more valuable to A.\n   - This could be estimated from performance on previous examples or agreement with other reliable agents.\n\n8. **Directionality**\n   - Treat \\(A\\rightarrow B\\) and \\(B\\rightarrow A\\) separately.\n   - It may be useful for A to communicate to B but not vice versa.\n\n9. **Redundancy**\n   - How much does A's information overlap with what A can already receive from its other neighbors?\n   - This could prevent the controller from creating many edges that all carry essentially the same information.\n\n10. **Edge cost**\n   - Communication isn't free.\n   - The controller could consider the amount of information/tokens transmitted:\n   \\[\n   \\text{edge value} =\n   \\text{expected benefit} - \\lambda(\\text{communication cost})\n   \\]\n   This gives you a principled reason to remove edges even when they might provide *some* benefit.\n\n### I think the most interesting ones for your project are\n\nI'd start with **five**, rather than trying to throw 15 features into a heuristic:\n\n- **Disagreement**\n- **State/response change**\n- **Information novelty**\n- **Historical edge usefulness**\n- **Communication cost**\n\nAnd I'd be careful with **confidence**. LLM self-reported confidence can be a questionable signal unless you have a concrete way of measuring it. You don't want your proposal to casually assume that an LLM saying \"I'm 90% confident\" corresponds to actual correctness.\n\nThe really interesting research question then becomes:\n\n> **Can observable changes in agents' information states predict whether a potential communication edge will be useful in the next reasoning round?**\n\nThat is much more specific\u2014and experimentally testable\u2014than simply saying you're going to make the topology dynamic."
+        }
+      ]
+    },
+    {
+      "id": "1f8a217b-6344-42af-8273-01ea70b9c133",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1791395116.298,
+      "completedAt": 1791395117.701961,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "1f8a217b-6344-42af-8273-01ea70b9c133",
+          "content": [
+            {
+              "type": "text",
+              "text": "so even if EIB has already been optimized. The idea is we'd be able to find another layer of optimization?"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "7cbb4789-c279-4539-9d9f-bb2b81d8e9cf",
+          "text": "Exactly. **That's a legitimate research direction.**\n\nThe important idea is that **\"EIB found a good topology\" does not imply \"that topology is optimal at every point during execution.\"**\n\nThink of EIB as producing a topology \\(G\\) that works well for the task. Your question is whether, once reasoning actually starts, the *best* topology changes as the agents' information changes.\n\nFor example:\n\n\\[\nG_{\\text{EIB}}\n\\rightarrow\nG_1\n\\rightarrow\nG_2\n\\rightarrow\nG_3\n\\]\n\nwhere the controller modifies the EIB topology between rounds.\n\n### Why that can be meaningful\n\nSuppose EIB determines that this topology is generally good:\n\n```text\nA \u2192 B\nA \u2192 C\nD \u2192 C\nD \u2192 E\n```\n\nBut after Round 1, perhaps A and B have essentially identical answers while D and E disagree substantially.\n\nA runtime controller could change it to:\n\n```text\nA \u2192 C\n\nD \u2192 C\nE \u2192 C\n```\n\nThen after another round, the useful edges could change again.\n\nSo you're effectively saying:\n\n> **EIB optimizes the communication structure at one level; we investigate whether that structure can be further optimized conditioned on the agents' current states.**\n\nThat's a perfectly reasonable hypothesis.\n\n### But there's an important research distinction\n\nYou shouldn't claim:\n\n> \"EIB isn't optimized enough.\"\n\nInstead:\n\n> **\"EIB optimizes topology selection, but we investigate whether topology can be further optimized dynamically during execution.\"**\n\nThose are different optimization problems.\n\nA useful conceptual decomposition is:\n\n**Task-level optimization**\n\n\\[\n\\text{task} \\rightarrow G^*\n\\]\n\nversus\n\n**Runtime optimization**\n\n\\[\n(\\text{task},\\text{current agent states}) \\rightarrow G_t^*\n\\]\n\nYour hypothesis is that:\n\n\\[\nG_t^* \\neq G^*\n\\]\n\nfor at least some points during reasoning.\n\nAnd **that's exactly the hypothesis you'd need to test experimentally**, rather than assume.\n\nOne caveat: because papers like TodyComm, DyTopo, ST-EVO, and DySCo already explore this general runtime optimization, **your novelty has to be in *how* you perform that second layer of optimization**, not merely the existence of the second layer."
+        }
+      ]
+    },
+    {
+      "id": "a024564c-3184-40fa-a358-6010b2cd6c24",
+      "status": "completed",
+      "error": null,
+      "startedAt": 1791395051.603,
+      "completedAt": 1791395056.699738,
+      "durationMs": null,
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "a024564c-3184-40fa-a358-6010b2cd6c24",
+          "content": [
+            {
+              "type": "text",
+              "text": "Ok before I get into these investigations. Is this a valid, research paper worthy idea, \n\n1. Problem Statement\n   1. There is extensive work on optimizing graph topologies for reasoning, focusing on nodes, edges, all done on a task basis.\n   2. There is less work that focuses on continuing the pruning/addition of edges in between reasoning rounds.\u00a0\n   3. We will focus on this, both as an independent approach and on top of existing graph approaches.\n   4. What we are exploring is how this dynamic communication can be done"
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "b418de46-e70c-4bda-a073-7f7934955eea",
+          "text": "Yes \u2014 **the general research direction is valid and potentially paper-worthy**, but I would change the wording substantially. The idea as currently written has a **real research question**, but statement #2 is now too strong given the 2026 literature.\n\nIn particular, TodyComm, DyTopo, ST-EVO, and DySCo all explicitly investigate communication-topology adaptation across rounds. :chatgpt-content-reference{index=\"0\"} AgentDropout also has runtime information-flow work. :chatgpt-content-reference{index=\"1\"}\n\nSo I would **not** say:\n\n> \"There is less work that focuses on continuing the pruning/addition of edges in between reasoning rounds.\"\n\nThat's now too broad.\n\n### What I think is actually a good research problem\n\nYour four points could become:\n\n1. **Existing multi-agent reasoning systems use communication topologies to control how information flows between agents.**\n2. **Recent work has begun adapting these topologies during multi-round reasoning, rather than fixing them for an entire task.**\n3. **However, there are multiple possible ways to perform this adaptation, ranging from learned topology generators to semantic matching and heuristic/rule-based decisions.**\n4. **We investigate how different runtime signals and controllers can determine which communication edges are useful as agents' intermediate states evolve.**\n\nThat is a much stronger framing.\n\nThe key difference is that your research question becomes:\n\n> **How should a multi-agent system decide which agents should communicate at each point during reasoning?**\n\nrather than:\n\n> \"Can communication topology be dynamic?\"\n\nThe latter has already been answered **yes** by several papers.\n\n---\n\n## And I think your \"independent + on top\" idea is still good\n\nYou could investigate two settings:\n\n### 1. Dynamic communication as its own approach\n\nStart with a fixed set of agents and dynamically construct:\n\n\\[\nG_1 \\rightarrow G_2 \\rightarrow G_3 \\rightarrow \\cdots\n\\]\n\nbased on the agents' evolving states.\n\nFor example:\n\n> After round 1, agent A and B disagree strongly \u2192 communication edge A-B becomes valuable.\n\n> After round 2, A and B have converged \u2192 A-B may no longer be useful.\n\nThat's a very intuitive research hypothesis.\n\n### 2. Dynamic adaptation on existing methods\n\nThen ask:\n\n> **Can runtime adaptation improve an existing topology-selection method?**\n\nFor example:\n\n**EIB \u2192 EIB + runtime controller**\n\n**AgentPrune \u2192 AgentPrune + runtime controller**\n\nThis is useful because it separates:\n\n- \"Is our dynamic strategy good?\"\n- \"Can dynamic adaptation improve an already-good strategy?\"\n\n---\n\n## The part I would change most\n\nI wouldn't say:\n\n> \"There is extensive work on optimizing graph topologies for reasoning, focusing on nodes, edges, all done on a task basis.\"\n\n\"All done on a task basis\" is too absolute, and now demonstrably false given the recent runtime literature.\n\nInstead:\n\n> **Existing work has primarily studied how to construct or select communication structures for a given task, while recent work has begun exploring topology adaptation during multi-round reasoning.**\n\nThen your actual gap is something like:\n\n> **We study the design of runtime controllers for topology adaptation: what information about the agents' evolving states should be used, and how should that information determine communication edges?**\n\n**That is the version I would take to your professor.**\n\nAnd importantly, this leaves room for you to discover that your eventual controller isn't novel enough. That's okay at the proposal stage. The next investigation should be **systematically comparing the existing runtime methods** and finding a specific gap rather than assuming one."
+        }
+      ]
+    }
+  ],
+  "retrieval_scope": "Actual user/assistant messages only; tool/reasoning internals omitted. All returned turn and additional-item cursors followed.",
+  "itemPaginationExhausted": true
+}

@@ -36,7 +36,10 @@ def report(root, *, current=False):
     root = Path(root)
     plan, items, refs = check(root / 'plan', current=current)
     binding = read_json(root / 'execution.json')
-    if binding != dict(plan_id=plan['plan_id'], schema_version=1):
+    expected = dict(plan_id=plan['plan_id'], schema_version=1)
+    if binding.get('scope') == 'poster':
+        expected['scope'] = 'poster'
+    if binding != expected:
         raise ValueError('Run/plan binding mismatch.')
     caller = Caller(root, plan, call_limit=plan['nominal_call_cap'])
     state = caller.ledger.inspect()
@@ -249,7 +252,11 @@ def score(plan_path, root):
     plan, items, refs = check(plan_path)
     root = Path(root)
     with writer(root):
-        if read_json(root / 'execution.json') != dict(plan_id=plan['plan_id'], schema_version=1):
+        saved = read_json(root / 'execution.json')
+        expected = dict(plan_id=plan['plan_id'], schema_version=1)
+        if saved.get('scope') == 'poster':
+            expected['scope'] = 'poster'
+        if saved != expected:
             raise ValueError('Score/run plan mismatch.')
         results, scores = _artifacts(root, 'results', plan), _artifacts(root, 'scores', plan)
         evaluator, tasks = None, None
