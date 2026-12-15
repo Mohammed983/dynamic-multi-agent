@@ -121,13 +121,20 @@ JournalBackend = CodeJournalBackend
 
 
 class ContinuationJournalBackend:
-    """One explicitly bound continuation attempt; never infers whole-run slots."""
+    """One explicitly bound continuation attempt; never infers whole-run slots.
+
+    When include_synthesis=True (HumanEval / python_ast_v1 paired branches), the
+    final call after the agent round is the synthesizer (stage=synthesis).
+    """
     snapshot_continuation_supported = True
 
     def __init__(self, backend, path, *, execution_id, pair_id, task_id, attempt_id,
-                 item_id, snapshot_id, side, edges, completed_round, agents):
+                 item_id, snapshot_id, side, edges, completed_round, agents,
+                 include_synthesis: bool = False):
         if side not in {'with', 'without'} or type(agents) is not int or agents < 1 or type(completed_round) is not int or completed_round < 1:
             raise ValueError('Invalid continuation journal binding.')
+        if type(include_synthesis) is not bool:
+            raise ValueError('include_synthesis must be a boolean.')
         bindings = dict(execution_id=execution_id, pair_id=pair_id, task_id=task_id,
                         attempt_id=attempt_id, item_id=item_id, snapshot_id=snapshot_id)
         if any(not isinstance(x, str) or not x for x in bindings.values()):
@@ -137,6 +144,8 @@ class ContinuationJournalBackend:
         self.context = {**bindings, 'side': side, 'edges': sorted([list(e) for e in edges])}
         self.completed_round, self.agents, self.index = completed_round, agents, 0
         self.completed = 0
+        self.include_synthesis = include_synthesis
+        self.expected_calls = agents + (1 if include_synthesis else 0)
 
     def snapshot_descriptor(self):
         from .snapshots import backend_descriptor
@@ -147,13 +156,15 @@ class ContinuationJournalBackend:
         return getattr(self.backend, 'usage_records', [])
 
     def generate(self, prompt):
-        if self.index >= self.agents:
+        if self.index >= self.expected_calls:
             raise ValueError('Continuation request slot overflow.')
         if getattr(self.backend, '_key', None) and self.backend._key in prompt:
             raise ValueError('Credential detected before journal write.')
+        synthesis = self.include_synthesis and self.index >= self.agents
         event = {**self.context, 'call_id': str(uuid.uuid4()), 'call_index': self.index,
-                 'stage': 'reasoning', 'agent_id': self.index,
-                 'round': self.completed_round + 1, 'prompt': prompt}
+                 'stage': 'synthesis' if synthesis else 'reasoning',
+                 'agent_id': None if synthesis else self.index,
+                 'round': None if synthesis else self.completed_round + 1, 'prompt': prompt}
         append_jsonl(self.path, {**event, 'event': 'request_started', 'timestamp': now()})
         self.index += 1
         previous_usage = _capture_response_usage(self.backend)
@@ -175,7 +186,7 @@ class ContinuationJournalBackend:
         return completion
 
     def validate_completion(self):
-        if self.index != self.agents or self.completed != self.agents:
+        if self.index != self.expected_calls or self.completed != self.expected_calls:
             raise ValueError('Incomplete continuation request slots.')
 
     def close(self):

@@ -38,7 +38,7 @@ prepared_data: data/prepared/humaneval_v2
 selection_seed: 42
 evaluator:
   context: colima-humaneval
-  image: sha256:12b31c9bc18c50e4e97de29cbd34c4f085e3de6f92d7fdfed7595e34f677e30e
+  image: sha256:4ed1fe2e46354bb00000f41337aca9f5c717875c5242382edadca4c4cfd094c0
   timeout: 3.0
   outer_timeout: 30.0
   memory_mb: 512

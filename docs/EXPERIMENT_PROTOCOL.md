@@ -1094,10 +1094,35 @@ held-out runner at `src/mlp_final.py` / `experiments/mlp_final.py`, locked by
 `configs/mlp_heldout.yaml`. It runs the locked Monday poster subset (120 final-test
 keys in `configs/poster_subset_120.yaml`), not a substitute sample. Selection is
 frozen from validation: `top_k=1`, `threshold=0.0` (scores never exceed 0.5).
-HumanEval is unsupported because the checkpoint's `answer_agreement_v1` features
-are incompatible with code controllers. The full 2,286 remaining stage still needs
-the historical `results/gpt4o_mini_poc_v1/plan` cohort on disk; this runner does
-not invent that cohort. Preparing this plan does not authorize spend.
+HumanEval is unsupported under the answer-only poster lock because the
+checkpoint's `answer_agreement_v1` features are incompatible with code
+controllers. Dual-controller infrastructure now exists so HumanEval can be
+supported once a validated `python_ast_v1` checkpoint is trained:
+
+- `src/mlp_controllers.py` routes numeric/option items to `answer_agreement_v1`
+  and code items to `python_ast_v1`, and allocates a synthesis call slot for code.
+- `configs/mlp_heldout_dual.yaml` is the dual held-out profile. As of December 13,
+  2026 it locks `code_mlp_checkpoint` to
+  `results/paired_humaneval/checkpoints/mlp_humaneval_python_ast_v1.pt`
+  (weights sha256 `2b4adc8a…d574fb`, `python_ast_v1`).
+- `configs/mlp_code.yaml` and `configs/paired_collection_humaneval.yaml` document
+  the code-controller training and HumanEval paired-collection settings.
+- `experiments/prepare_paired.py` stamps `python_ast_v1` for HumanEval designs;
+  continuation journals accept an optional synthesis slot.
+- `experiments/mlp_final_580.py prepare --code-checkpoint PATH --code-weights HASH`
+  enables the 80 HumanEval final-test tasks when that checkpoint is present.
+
+HumanEval paired labels were collected on the v2 60/24 train/validation splits
+(`candidates=4`, `replicates=1`, no disagreement gate; ~$0.69 OpenAI). Offline
+validation BCE 0.144 vs best-constant 0.139; scores never reach 0.5 (use
+`top_k` / threshold 0.0 as with the answer MLP). Dual held-out scoring of the 80
+HumanEval v2 final-test tasks is recorded in
+`results/mlp_final_580_humaneval/` (plan_id `ea88e797…`, Dec 14, 2026): k=1
+69/80 (86.25%), k=2 70/80 (87.5%), shared spend $0.216, 0 errors. Answer-only
+completed runs remain the historical 500-supported evidence. The full 2,286
+remaining stage still needs the historical `results/gpt4o_mini_poc_v1/plan`
+cohort on disk; this runner does not invent that cohort. Preparing a plan does
+not authorize spend.
 
 *Poster outcome (December 5, 2026).* Plan
 `results/heldout_comparison/mlp/plan`, run `results/heldout_comparison/mlp/run`.

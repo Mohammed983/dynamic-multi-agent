@@ -31,7 +31,7 @@ def main() -> None:
                 identities.add(pair)
             provenance.append(binding)
             if evidence:
-                collection = load_collection(evidence / 'collection.json')
+                collection = load_collection(evidence / 'collection.json', current=False)
                 signature = dict(semantics=collection['semantics'], backend=collection['backend_reasoning'],
                     roles=collection['prefix_plan']['roles'], prompt_style=collection['prefix_plan']['config'].get('prompt_style', 'default'))
                 if compatibility is not None and signature != compatibility:

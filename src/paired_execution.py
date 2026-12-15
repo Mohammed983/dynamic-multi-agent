@@ -153,6 +153,8 @@ def reconcile(root, manifest):
     slots, call_ids, completed, evidence = {}, set(), {}, {}
     known = dict(input_tokens=0, output_tokens=0, total_tokens=0)
     unknown = 0
+    synthesis = bool(manifest.get('include_synthesis'))
+    expected = manifest['agents'] + (1 if synthesis else 0)
     for event in read_rows(root / 'calls.jsonl'):
         task, attempt, index = event.get('task_id'), event.get('attempt_id'), event.get('call_index')
         if attempts.get(attempt) != task or event.get('execution_id') != manifest['execution_id']:
@@ -160,7 +162,12 @@ def reconcile(root, manifest):
         t = planned[task]
         if any(event.get(k) != t[k] for k in ('pair_id', 'item_id', 'snapshot_id', 'side', 'edges')):
             raise ValueError('Call task binding mismatch.')
-        if type(index) is not int or not 0 <= index < manifest['agents'] or event.get('round') != 2 or event.get('agent_id') != index or event.get('stage') != 'reasoning':
+        if type(index) is not int or not 0 <= index < expected:
+            raise ValueError('Invalid continuation slot.')
+        if synthesis and index == manifest['agents']:
+            if event.get('stage') != 'synthesis' or event.get('round') is not None or event.get('agent_id') is not None:
+                raise ValueError('Invalid continuation synthesis slot.')
+        elif event.get('round') != 2 or event.get('agent_id') != index or event.get('stage') != 'reasoning':
             raise ValueError('Invalid continuation slot.')
         key = (attempt, index)
         if event['event'] == 'request_started':
@@ -198,13 +205,14 @@ def reconcile(root, manifest):
     branch_dir = root / 'branches'
     if branch_dir.exists() and any(p.name not in {k + '.json' for k in planned} for p in branch_dir.iterdir() if not p.name.startswith('.')):
         raise ValueError('Foreign branch artifact.')
+    expected_slots = set(range(expected))
     for task in planned:
         path = branch_dir / (task + '.json')
         attempt = latest.get(task)
         terminal = terminals.get(attempt, {})
         if path.exists():
             result = read_json(path)
-            if result.get('task_id') != task or result.get('attempt_id') != attempt or result.get('task') != planned[task] or completed.get(attempt) != set(range(manifest['agents'])):
+            if result.get('task_id') != task or result.get('attempt_id') != attempt or result.get('task') != planned[task] or completed.get(attempt) != expected_slots:
                 raise ValueError('Branch result lacks matching complete evidence.')
             if terminal and (terminal['event'] != 'branch_committed' or terminal['result_digest'] != digest(result)):
                 raise ValueError('Conflicting branch commit.')
@@ -250,7 +258,8 @@ def execute(root, manifest, snapshot_for, backend_factory, *, resume=False, rest
                     previous_attempt_id=report['latest'].get(task), timestamp=now()))
                 journal = ContinuationJournalBackend(backend, Path(root) / 'calls.jsonl', **base,
                     pair_id=t['pair_id'], item_id=t['item_id'], snapshot_id=t['snapshot_id'], side=t['side'],
-                    edges=t['edges'], completed_round=1, agents=manifest['agents'])
+                    edges=t['edges'], completed_round=1, agents=manifest['agents'],
+                    include_synthesis=bool(manifest.get('include_synthesis')))
                 try:
                     result = continue_question(snapshot_for(t), journal, 1, topology='static_sparse', sparse_edges=t['edges'])
                     journal.validate_completion()
