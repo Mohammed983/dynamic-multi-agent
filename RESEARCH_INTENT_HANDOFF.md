@@ -7,6 +7,10 @@
 > Consult [MLP_REPORT.txt](MLP_REPORT.txt) and the merged
 > [protocol](docs/EXPERIMENT_PROTOCOL.md) for that subsequent evidence; this
 > intent recovery did not independently audit those newly fetched experiments.
+> The subsequently completed [technical handoff](PAPER_HANDOFF.md) now reconciles
+> those reports with the available code and explicitly lists the missing raw
+> artifacts. Use it for current experimental status; the decision narratives here
+> preserve the historical sequence and do not imply those later studies never ran.
 
 Recovered December 15, 2026 for the teammate writing the eight-page report from a separate clone. **Read this before PAPER_HANDOFF.md.** This document transfers reasoning from conversations; PAPER_HANDOFF.md supplies the much larger implementation/evidence map. Neither a chat assertion nor an assistant recommendation is experimental proof.
 

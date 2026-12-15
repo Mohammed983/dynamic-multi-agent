@@ -2,7 +2,12 @@
 
 A research framework for studying **which LLM agents should communicate, and when**. Agents solve the same problem independently, exchange responses over a directed graph, and revise their answers across synchronized reasoning rounds. The proposed learned controller scores candidate communication edges so that the system can retain useful exchanges and reduce redundant context.
 
-This CSE 585 project includes a working communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. **All six research frameworks are ready for final evaluation, including TodyComm.** The original project's edge-utility MLP still lacks genuine training/validation evidence; framework-specific trained checkpoints and readiness are described below. No final-test accuracy improvement has yet been demonstrated.
+This CSE 585 project includes a communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. Saved final comparison outcomes and the requested twelve-method single-worker timing study are complete; DySCo was subsequently excluded from the paper's evaluation scope. The teammate's MLP report describes real training and separate answer/code final-test studies, whose raw artifacts are not included in this clone. These results do not by themselves establish a learned-routing benefit over a matched baseline. Older readiness sections below retain their historical scope.
+
+**Writing the report:** start with [research intentions](RESEARCH_INTENT_HANDOFF.md),
+then the [completed technical handoff](PAPER_HANDOFF.md), and
+[the teammate's MLP report](MLP_REPORT.txt). The technical handoff distinguishes
+locally checked evidence, reported results, historical contracts and missing artifacts.
 
 **Current dataset and evaluation decisions:** read
 [the experiment protocol](docs/EXPERIMENT_PROTOCOL.md). Coding agents should

@@ -1,0 +1,1973 @@
+{
+  "date": "2026-12-15",
+  "purpose": "read_only_saved_evidence_documentation_audit",
+  "handoff_sha256": "73447f64e532590910f8027bc9c6c8127ac9c16aee87d0f3c1f18525704f09f3",
+  "provider_calls": 0,
+  "generated_program_executions": 0,
+  "new_scores": 0,
+  "limits": "Counts/membership/trace arithmetic only; no full journal-chain, literature or missing-MLP-artifact certification.",
+  "research_completion": {
+    "path": "results/dysco_accuracy_recovery_20261214_v1/completion_20261214T154110Z_47139.json",
+    "sha256": "b2ce3cdd600b37a19dd349768d04704b568e30c636e870bbb7c6ec6a4f8752d7",
+    "methods": {
+      "agentprune": {
+        "base_calls": 7181,
+        "budget": 20000000000,
+        "cap": 7281,
+        "committed": 580,
+        "halt": null,
+        "held": 1468050,
+        "known": 1672114050,
+        "last_start": 0.0,
+        "name": "agentprune",
+        "scored": 580
+      },
+      "dysco": {
+        "base_calls": 20789,
+        "budget": 30000000000,
+        "cap": 45240,
+        "committed": 580,
+        "halt": null,
+        "held": 1544100,
+        "known": 2401875300,
+        "last_start": 1797262863.5479522,
+        "name": "dysco",
+        "scored": 580
+      },
+      "dytopo": {
+        "base_calls": 6631,
+        "budget": 10000000000,
+        "cap": 24000,
+        "committed": 580,
+        "halt": null,
+        "held": 0,
+        "known": 1153600950,
+        "last_start": 0.0,
+        "name": "dytopo",
+        "scored": 580
+      },
+      "g_designer": {
+        "base_calls": 8493,
+        "budget": 15000000000,
+        "cap": 8700,
+        "committed": 580,
+        "halt": null,
+        "held": 0,
+        "known": 2282906850,
+        "last_start": 0.0,
+        "name": "g_designer",
+        "scored": 580
+      },
+      "st_evo": {
+        "base_calls": 7541,
+        "budget": 30000000000,
+        "cap": 7541,
+        "committed": 580,
+        "halt": null,
+        "held": 2378100,
+        "known": 2765183400,
+        "last_start": 0.0,
+        "name": "st_evo",
+        "scored": 580
+      },
+      "todycomm": {
+        "base_calls": 13921,
+        "budget": 241666666666,
+        "cap": 13921,
+        "committed": 580,
+        "halt": null,
+        "held": 1657050,
+        "known": 3012298500,
+        "last_start": 0.0,
+        "name": "todycomm",
+        "scored": 580
+      }
+    },
+    "benchmarks": {
+      "agentprune": {
+        "aqua_rat": {
+          "accuracy_on_complete_benchmark": 0.76,
+          "committed": 100,
+          "correct": 76,
+          "invalid": 4,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "gsm8k": {
+          "accuracy_on_complete_benchmark": 0.9,
+          "committed": 100,
+          "correct": 90,
+          "invalid": 1,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "humaneval": {
+          "accuracy_on_complete_benchmark": 0.7875,
+          "committed": 80,
+          "correct": 63,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 80,
+          "target_questions": 80,
+          "unscored": 0
+        },
+        "mmlu": {
+          "accuracy_on_complete_benchmark": 0.79,
+          "committed": 100,
+          "correct": 79,
+          "invalid": 2,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "multi_arith": {
+          "accuracy_on_complete_benchmark": 1.0,
+          "committed": 100,
+          "correct": 100,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "svamp": {
+          "accuracy_on_complete_benchmark": 0.94,
+          "committed": 100,
+          "correct": 94,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        }
+      },
+      "dysco": {
+        "aqua_rat": {
+          "accuracy_on_complete_benchmark": 0.55,
+          "committed": 100,
+          "correct": 55,
+          "invalid": 3,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "gsm8k": {
+          "accuracy_on_complete_benchmark": 0.86,
+          "committed": 100,
+          "correct": 86,
+          "invalid": 2,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "humaneval": {
+          "accuracy_on_complete_benchmark": 0.175,
+          "committed": 80,
+          "correct": 14,
+          "invalid": 66,
+          "remaining": 0,
+          "scored": 80,
+          "target_questions": 80,
+          "unscored": 0
+        },
+        "mmlu": {
+          "accuracy_on_complete_benchmark": 0.72,
+          "committed": 100,
+          "correct": 72,
+          "invalid": 2,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "multi_arith": {
+          "accuracy_on_complete_benchmark": 0.99,
+          "committed": 100,
+          "correct": 99,
+          "invalid": 1,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "svamp": {
+          "accuracy_on_complete_benchmark": 0.85,
+          "committed": 100,
+          "correct": 85,
+          "invalid": 2,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        }
+      },
+      "dytopo": {
+        "aqua_rat": {
+          "accuracy_on_complete_benchmark": 0.84,
+          "committed": 100,
+          "correct": 84,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "gsm8k": {
+          "accuracy_on_complete_benchmark": 0.84,
+          "committed": 100,
+          "correct": 84,
+          "invalid": 2,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "humaneval": {
+          "accuracy_on_complete_benchmark": 0.7,
+          "committed": 80,
+          "correct": 56,
+          "invalid": 11,
+          "remaining": 0,
+          "scored": 80,
+          "target_questions": 80,
+          "unscored": 0
+        },
+        "mmlu": {
+          "accuracy_on_complete_benchmark": 0.79,
+          "committed": 100,
+          "correct": 79,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "multi_arith": {
+          "accuracy_on_complete_benchmark": 0.99,
+          "committed": 100,
+          "correct": 99,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "svamp": {
+          "accuracy_on_complete_benchmark": 0.88,
+          "committed": 100,
+          "correct": 88,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        }
+      },
+      "g_designer": {
+        "aqua_rat": {
+          "accuracy_on_complete_benchmark": 0.82,
+          "committed": 100,
+          "correct": 82,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "gsm8k": {
+          "accuracy_on_complete_benchmark": 0.94,
+          "committed": 100,
+          "correct": 94,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "humaneval": {
+          "accuracy_on_complete_benchmark": 0.7125,
+          "committed": 80,
+          "correct": 57,
+          "invalid": 4,
+          "remaining": 0,
+          "scored": 80,
+          "target_questions": 80,
+          "unscored": 0
+        },
+        "mmlu": {
+          "accuracy_on_complete_benchmark": 0.84,
+          "committed": 100,
+          "correct": 84,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "multi_arith": {
+          "accuracy_on_complete_benchmark": 1.0,
+          "committed": 100,
+          "correct": 100,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "svamp": {
+          "accuracy_on_complete_benchmark": 0.96,
+          "committed": 100,
+          "correct": 96,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        }
+      },
+      "st_evo": {
+        "aqua_rat": {
+          "accuracy_on_complete_benchmark": 0.84,
+          "committed": 100,
+          "correct": 84,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "gsm8k": {
+          "accuracy_on_complete_benchmark": 0.91,
+          "committed": 100,
+          "correct": 91,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "humaneval": {
+          "accuracy_on_complete_benchmark": 0.825,
+          "committed": 80,
+          "correct": 66,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 80,
+          "target_questions": 80,
+          "unscored": 0
+        },
+        "mmlu": {
+          "accuracy_on_complete_benchmark": 0.85,
+          "committed": 100,
+          "correct": 85,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "multi_arith": {
+          "accuracy_on_complete_benchmark": 1.0,
+          "committed": 100,
+          "correct": 100,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "svamp": {
+          "accuracy_on_complete_benchmark": 0.94,
+          "committed": 100,
+          "correct": 94,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        }
+      },
+      "todycomm": {
+        "aqua_rat": {
+          "accuracy_on_complete_benchmark": 0.85,
+          "committed": 100,
+          "correct": 85,
+          "invalid": 3,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "gsm8k": {
+          "accuracy_on_complete_benchmark": 0.92,
+          "committed": 100,
+          "correct": 92,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "humaneval": {
+          "accuracy_on_complete_benchmark": 0.8875,
+          "committed": 80,
+          "correct": 71,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 80,
+          "target_questions": 80,
+          "unscored": 0
+        },
+        "mmlu": {
+          "accuracy_on_complete_benchmark": 0.82,
+          "committed": 100,
+          "correct": 82,
+          "invalid": 1,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "multi_arith": {
+          "accuracy_on_complete_benchmark": 1.0,
+          "committed": 100,
+          "correct": 100,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        },
+        "svamp": {
+          "accuracy_on_complete_benchmark": 0.94,
+          "committed": 100,
+          "correct": 94,
+          "invalid": 0,
+          "remaining": 0,
+          "scored": 100,
+          "target_questions": 100,
+          "unscored": 0
+        }
+      }
+    }
+  },
+  "baselines": {
+    "vanilla": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 100,
+        "null_predictions": 0
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 79,
+        "null_predictions": 1
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 93,
+        "null_predictions": 1
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 92,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 78,
+        "null_predictions": 0
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 67,
+        "null_predictions": 0
+      }
+    },
+    "cot": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 99,
+        "null_predictions": 1
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 80,
+        "null_predictions": 0
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 93,
+        "null_predictions": 0
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 92,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 87,
+        "null_predictions": 1
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 66,
+        "null_predictions": 0
+      }
+    },
+    "self_consistency": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 100,
+        "null_predictions": 0
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 83,
+        "null_predictions": 0
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 92,
+        "null_predictions": 0
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 96,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 82,
+        "null_predictions": 0
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 0,
+        "null_predictions": 80
+      }
+    },
+    "empty": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 100,
+        "null_predictions": 0
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 87,
+        "null_predictions": 1
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 90,
+        "null_predictions": 0
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 95,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 81,
+        "null_predictions": 0
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 67,
+        "null_predictions": 0
+      }
+    },
+    "ring": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 100,
+        "null_predictions": 0
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 84,
+        "null_predictions": 1
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 94,
+        "null_predictions": 0
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 95,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 83,
+        "null_predictions": 0
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 69,
+        "null_predictions": 0
+      }
+    },
+    "static_sparse": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 100,
+        "null_predictions": 0
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 82,
+        "null_predictions": 1
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 92,
+        "null_predictions": 0
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 94,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 80,
+        "null_predictions": 0
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 71,
+        "null_predictions": 0
+      }
+    },
+    "fully_connected": {
+      "multi_arith": {
+        "records": 100,
+        "correct": 100,
+        "null_predictions": 0
+      },
+      "aqua_rat": {
+        "records": 100,
+        "correct": 84,
+        "null_predictions": 0
+      },
+      "gsm8k": {
+        "records": 100,
+        "correct": 90,
+        "null_predictions": 0
+      },
+      "svamp": {
+        "records": 100,
+        "correct": 93,
+        "null_predictions": 0
+      },
+      "mmlu": {
+        "records": 100,
+        "correct": 82,
+        "null_predictions": 0
+      },
+      "humaneval": {
+        "records": 80,
+        "correct": 68,
+        "null_predictions": 0
+      }
+    }
+  },
+  "single_worker_timing": {
+    "agentprune": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 35.706824042677184,
+        "invalid": 3
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 42.60569751020521,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 46.01613087292062,
+        "invalid": 2
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 28.548126035393217,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 25.695987002260516,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 38.7440558209084,
+        "invalid": 1
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 32.630947014375124,
+        "invalid": 0
+      }
+    },
+    "cot": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 4.533113717625383,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 4.428108102129772,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 5.464807460224256,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 3.2396945541491733,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 3.2242021855316123,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 5.625686535076238,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 5.216183468641248,
+        "invalid": 0
+      }
+    },
+    "dytopo": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 29.525801455559364,
+        "invalid": 2
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 10.762807487614918,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 21.16477286883164,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 8.853811433294322,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 9.375560051971116,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 27.181613910291343,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 99.81624298135284,
+        "invalid": 2
+      }
+    },
+    "empty": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 22.68657426913851,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 31.718807691778057,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 35.04416731677484,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 17.783846764522604,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 15.922877787495963,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 23.046960216690785,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 12.602785837568808,
+        "invalid": 0
+      }
+    },
+    "fully_connected": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 26.003009839185204,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 36.04618386022048,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 37.81244411448715,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 22.367288489697966,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 18.23633128326619,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 26.840799952077212,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 14.715011335362215,
+        "invalid": 0
+      }
+    },
+    "g_designer": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 42.85501022917645,
+        "invalid": 2
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 53.98102000830695,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 41.57631009786856,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 41.71477166254772,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 38.547363362414764,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 50.324705233355054,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 30.985891010565684,
+        "invalid": 2
+      }
+    },
+    "ring": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 23.339233956233752,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 33.28966424402315,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 33.57481557688443,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 18.631403643777595,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 16.53124806234846,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 24.61406203334918,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 13.394210177019705,
+        "invalid": 0
+      }
+    },
+    "self_consistency": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 22.93763759311599,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 26.13363050846383,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 29.065445160481612,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 17.039916031400207,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 16.410787474969403,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 25.113603389647324,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 23.862442993733566,
+        "invalid": 0
+      }
+    },
+    "st_evo": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 58.62143122870669,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 68.87409568524454,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 73.64518834566698,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 48.90863067065366,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 47.30462280408246,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 61.933861716662065,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 51.06218814993044,
+        "invalid": 0
+      }
+    },
+    "static_sparse": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 20.602219062816584,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 27.76787367714569,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 31.591507891530636,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 16.657726589695084,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 15.2786894146353,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 20.292056526907253,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 12.025460276985541,
+        "invalid": 0
+      }
+    },
+    "todycomm": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 75.10904270519386,
+        "invalid": 0
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 96.82345872904406,
+        "invalid": 0
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 108.30021641865605,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 65.50020541246049,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 59.08143079602159,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 82.74939376661787,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 38.19955110836308,
+        "invalid": 0
+      }
+    },
+    "vanilla": {
+      "all": {
+        "count": 120,
+        "mean_seconds": 2.6065192642078423,
+        "invalid": 1
+      },
+      "gsm8k": {
+        "count": 20,
+        "mean_seconds": 3.7934589293203316,
+        "invalid": 1
+      },
+      "aqua_rat": {
+        "count": 20,
+        "mean_seconds": 4.848578049917705,
+        "invalid": 0
+      },
+      "multi_arith": {
+        "count": 20,
+        "mean_seconds": 2.0128527021151967,
+        "invalid": 0
+      },
+      "svamp": {
+        "count": 20,
+        "mean_seconds": 1.995019133144524,
+        "invalid": 0
+      },
+      "mmlu": {
+        "count": 20,
+        "mean_seconds": 1.3318551311735063,
+        "invalid": 0
+      },
+      "humaneval": {
+        "count": 20,
+        "mean_seconds": 1.6573516395757906,
+        "invalid": 0
+      }
+    }
+  },
+  "timing_report": {
+    "path": "results/single_worker_timing_recovery_20261214_v2/skip_dysco_handoff/requested_scope_report.json",
+    "sha256": "f927c529f7ef1fcf9b812c29a71482a8c00245486f2b939a616a952b5ba96986",
+    "cumulative_known_cost_usd": 3.69414765
+  },
+  "humaneval_sc": {
+    "scores": 80,
+    "correct": 69,
+    "response_events": 400,
+    "known_cost_nano_usd": 84357450
+  },
+  "mlp_report": {
+    "path": "MLP_REPORT.txt",
+    "sha256": "2c750a693b6ec2eac1732cdf76e02400c7439f9cdf06488a7cc71818422973d3",
+    "evidence_status": "teammate_report_only_for_missing_raw_artifacts",
+    "missing_paths": [
+      "results/mlp_final_580",
+      "results/mlp_final_580_v2",
+      "results/mlp_final_580_humaneval",
+      "results/paired_humaneval",
+      "results/openai_paired/checkpoints/mlp_openai_gated_v2.pt"
+    ]
+  },
+  "local_links": [
+    {
+      "path": "RESEARCH_INTENT_HANDOFF.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/paper_handoff_audit_20261215.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/audit_paper_handoff.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/final_test_sample_580.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "AGENTS.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/EXPERIMENT_PROTOCOL.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "README.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/CHAT_REVIEW_COVERAGE.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/final_test_sample_580.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/final_test_sample.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/final_test_cohort.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mmlu_sources.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mmlu_test_153.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "research/mmlu_test_153/provenance.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/humaneval_sources_v2.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/humaneval_sources.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/arithmetic_sources.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/humaneval.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mmlu.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/todycomm/training_membership_v2.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "README.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/mmlu_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/arithmetic_data.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/mmlu_data.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/poster_subset_120.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/POSTER_SUBSET_120.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/poster_subset_120_scores.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/reliable_execution.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/execution.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/code_journal.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/snapshots.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/snapshots.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/paired_collection.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/paired_plan.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/runtime_timing.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/standalone_timing_parallel_accuracy_implementation_plan_20261212.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/openai_rate_limits.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/openai_rate_limits.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "README.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/runner.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/controllers/mlp.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/runner.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/agents.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/communication.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/topology.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/baselines_final.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/benchmark_comparison_baselines.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "AGENTS.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/EXPERIMENT_PROTOCOL.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/baselines/final_test.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/controllers/heuristic.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/controllers/base.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/evaluation.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/reasoning_modes.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/runner.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/code_support.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/roles.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/agents.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/baselines_final.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/controllers/mlp.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mlp_heldout.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/features.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "MLP_REPORT.txt",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/paired_collection.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/paired_plan.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/paired_execution.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/paired_collection.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/training.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/training.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/train_controller.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "MLP_REPORT.txt",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/EXPERIMENT_PROTOCOL.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/paired_collection_openai.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mlp_heldout.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "MLP_REPORT.txt",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/mlp_final_580.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/mlp_controllers.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mlp_code.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/mlp_heldout_dual.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/POSTER_SUBSET_120.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/benchmark_comparison_baselines.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/baselines/final_test.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/baselines_final.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/baselines/final_test.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/reasoning_modes_historical_audit.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/baselines_final.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/reasoning_modes.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/self_consistency_humaneval.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/self_consistency_humaneval.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/baselines/self_consistency_humaneval_v1.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "research/self_consistency_humaneval_readiness_20261212.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/sc_he_test80_20261214_114930/run/",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "docs/dytopo_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/dytopo.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/dytopo.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/dytopo/",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "configs/dytopo_validation.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/dysco_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/dysco.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "research/dysco/provenance.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/dysco.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/dysco/policy.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/dysco_humaneval_v1.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/dysco/code.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/dysco_humaneval_support_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "research/dysco_offline_diagnosis_20261214/evidence.txt",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/todycomm_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/todycomm_live_controlled_v1.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/todycomm/controlled_all_six_v2.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/todycomm/training_v2.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/todycomm/",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "configs/todycomm/training_membership_v2.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/todycomm/final_test.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/st_evo_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/st_evo.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/st_evo.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/st_evo_final.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/st_evo/",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "src/methods/st_evo/entropy.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/st_evo_training_exposure_v2.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/g_designer_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/g_designer.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/g_designer/policy.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/g_designer/official_graph.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/g_designer/controlled.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/g_designer/training_recipe_v2.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/agentprune_implementation_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/agentprune.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/agentprune.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/agentprune/graph.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/methods/agentprune/executor.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/agentprune_final_test_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/agentprune_invalid_answer_findings.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/agentprune_answer_contract_v2.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/dysco_accuracy_recovery_20261214_v1/completion_20261214T154110Z_47139.json",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "results/baselines_sample_580",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "configs/final_test_sample_580.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/baselines_sample_580/vanilla/execution.json",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "configs/baselines/final_test.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/baselines_final.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/baselines/self_consistency_humaneval_v1.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "src/method_execution.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/single_worker_timing_20261214_v1.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/single_worker_timing.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/single_worker_timing_recovery_20261214_v2/skip_dysco_handoff/requested_scope_report.json",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "configs/observed_question_timing_20261213_v1.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/runtime_timing_validation_20261213_recovery_v1/plan.json",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "configs/standalone_timing_validation_20261212_v1.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/standalone_timing_recovery_20261213_v1.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/g_designer_timing_recovery_20261213.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/dysco_accuracy_recovery_20261214_v1.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/failure_token_accounting_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/paired_score_plan_binding_plan.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "results/gpt4o_mini_poc_v1/results_summary.md",
+      "exists": true,
+      "tracked": false
+    },
+    {
+      "path": "docs/reasoning_modes_historical_audit.md",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/chat_review/owner_clarifications.json",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "requirements.txt",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "configs/humaneval_image.yaml",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/inspect_execution.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/inspect_paired.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/parallel_sample_580_offline.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "experiments/runtime_timing_offline.py",
+      "exists": true,
+      "tracked": true
+    },
+    {
+      "path": "docs/paper_handoff_audit_20261215.json",
+      "exists": true,
+      "tracked": true
+    }
+  ]
+}

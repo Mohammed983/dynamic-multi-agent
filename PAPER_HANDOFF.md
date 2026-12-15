@@ -1,23 +1,22 @@
 # Research paper handoff: dynamic multi-agent communication
 
-> Later integration: remote commits `badfda8` and `aefe778` add MLP final-test
-> reporting and HumanEval support beyond this document's inspection snapshot.
-> See [MLP_REPORT.txt](MLP_REPORT.txt) and the merged experiment protocol before
-> relying on the historical statements below about missing MLP results/support.
+Completed as an evidence-transfer document December 15, 2026 (America/Detroit),
+following an interrupted December 14 draft. This is not a paper draft or new
+experimental authorization. The original draft remains in Git history.
 
-> December 15 context update: read [RESEARCH_INTENT_HANDOFF.md](RESEARCH_INTENT_HANDOFF.md)
-> first for recovered motivations, corrections and reporting scope, and
-> [docs/CHAT_REVIEW_COVERAGE.md](docs/CHAT_REVIEW_COVERAGE.md) for the independent
-> review log. Later chats exclude DySCo from the requested evaluation, complete
-> twelve one-worker timing trials, and confirm a separate HumanEval SC test-80
-> run (69 passing scores). The historical unsupported SC records and the dated
-> technical evidence below remain unchanged. The owner clarified that 100 test
-> items balances coverage and expense, and the final MLP training design belongs
-> to the teammate. Do not treat this December 14 snapshot as the latest scope.
+Read [RESEARCH_INTENT_HANDOFF.md](RESEARCH_INTENT_HANDOFF.md) for the owner's
+motivations, accepted decisions and rejected alternatives. This document supplies
+the technical contracts, result sources, interpretation limits and artifact-transfer
+requirements. Where historical detail differs from a later scope decision, the
+later explicitly dated decision governs reporting; old experimental evidence stays
+unchanged. The current protocol and exact frozen run determine what was executed.
 
-Prepared December 14, 2026 (America/Detroit) for the teammate and coding agent
-writing the paper. This is a research handoff and evidence map, not a paper draft
-or a new experimental authorization. Read this file before making paper claims.
+**Completion boundary:** the technical handoff is now reviewed and reconciled to
+available evidence. This does not certify missing raw artifacts, every journal
+hash chain, current upstream literature, or the manuscript's statistical claims.
+Unverified MLP results are explicitly attributed to the teammate's committed report.
+The saved [completion audit](docs/paper_handoff_audit_20261215.json) and its
+[read-only audit script](docs/audit_paper_handoff.py) record exactly what was checked.
 
 ## 1. Start here: what is established and what remains open
 
@@ -33,7 +32,7 @@ The owner's December 14 handoff request says that everything they own other than
 the MLP is handled. Treat that as a division of responsibility, not a claim that
 the proposed MLP works or that every planned analysis has been completed.
 
-At this handoff snapshot:
+At the completed December 15 handoff snapshot:
 
 - The **current final accuracy membership is 580 questions**, not 2,286 or 282.
   It is locked in [configs/final_test_sample_580.yaml](configs/final_test_sample_580.yaml).
@@ -43,14 +42,19 @@ At this handoff snapshot:
 - Seven simple baseline runs have saved outcomes for the same 580 identities.
   The legacy Self-Consistency run explicitly marks its 80 HumanEval tasks
   unsupported; 580 outcome records do not mean 580 supported/scored answers.
-- A separate standalone timing study completed six method trials of 144
-  validation questions each. Its primary statistic is the **observed mean
-  generation time of 120 measured questions per method**, with 24 warm-ups
-  reported separately. It is not elapsed batch time divided by 580.
-- Genuine MLP training and validation experiments are described in preserved
-  reports. They did **not demonstrate a final-vote accuracy benefit**. The
-  MLP has no comparable completed 580-question result and no active HumanEval
-  support. Some original MLP raw data, scripts and checkpoints are absent here.
+- The requested **one-worker timing study is complete for twelve non-MLP
+  methods, excluding DySCo**: 120 measured validation questions plus 24 separate
+  warm-ups per method. The older six-method four-worker study remains historical.
+- The separate HumanEval Self-Consistency test-80 run completed: **69/80**, 400
+  responses, known cost **$0.084357450**. Legacy unsupported records remain unchanged.
+- The teammate's committed MLP report now describes final answer-only k=1/k=2
+  results on 500 tasks and separate dual-controller results on all 80 HumanEval
+  test tasks. Raw MLP results/checkpoints are absent here, so these are **reported,
+  not independently recomputed**. Its four-round protocol differs from two-round
+  graph baselines and the matched one-worker timing study.
+- The owner **excluded DySCo from paper evaluation/results after diagnosis**,
+  retaining it in related work. Its completed historical results are preserved
+  below and must not be misrepresented as a predeclared exclusion.
 - These are **controlled adaptations under a common host environment**, not
   reproductions of the six papers' published scores or exact original systems.
   Current source defaults and older frozen run settings sometimes differ.
@@ -80,14 +84,14 @@ Use the following distinctions when resolving discrepancies:
    a suggestion, an offline diagnostic, a live validation experiment and a final
    test as different kinds of evidence.
 
-The handoff reviewed the available local project chat history: 48 active-history
-chats plus one archived chat, covering 999 returned turns, including older turn
-and item pages. Only project-relevant conversations were selected; unrelated
-personal chats were not read. Some imported chat titles are truncated by the
-app. This is not a claim to recover deleted chats, unavailable attachments,
-omitted provider outputs, remote machines, or files excluded from this clone.
-App-returned message previews may themselves be truncated. The appendix records
-the chat IDs and scope; repository evidence is cited for scientific claims.
+The original interrupted draft claimed 49 chats / 999 returned turns; that claim
+is retained as historical inventory in Appendix A, not independent proof of complete
+review. The later intent-recovery pass retained 65 relevant chats / 1,067 returned
+turns, followed returned turn/item pagination, and documented API-bounded ChatGPT
+history, unopened attachments and review limits. See the
+[durable coverage log](docs/CHAT_REVIEW_COVERAGE.md). This technical completion
+uses those saved messages and current repository evidence; it does not claim access
+to deleted chats, other accounts or the teammate's private conversations.
 
 Do not cite a Codex answer as scientific proof. A chat claim that was not checked
 against retained artifacts is explicitly an attributed historical claim here.
@@ -122,8 +126,9 @@ Candidate contribution statements, subject to the evidence and limitations:
 - An auditable pipeline for edge-utility labels and a lightweight runtime
   scorer using answer agreement, group support, lexical similarity and temporal
   signals available before the next continuation.
-- A comparison of fixed graphs, reasoning modes and six adapted research
-  frameworks under a shared model and explicitly documented local contracts.
+- A comparison of fixed graphs, reasoning modes and adapted research frameworks
+  under a shared model and explicitly documented local contracts. Six research
+  adaptations were collected; the owner's final reporting scope excludes DySCo.
 - An empirical analysis of why predicting a helpful local exchange need not
   improve a four-agent final vote. This may support a careful negative-result
   paper; it does not justify an accuracy-improvement headline.
@@ -349,10 +354,11 @@ parent without mutating it.
 
 [docs/paired_collection.md](docs/paired_collection.md), [src/paired_plan.py](src/paired_plan.py)
 and the paired collector freeze candidate edges, contexts, horizon, branch order,
-replicates, source/data/config identities and response bindings. Version 1 supports
+replicates, source/data/config identities and response bindings. The original version supports
 Multi-Arith, SVAMP and MMLU train/validation, four agents and one additional round.
-HumanEval paired collection and longer horizons are not implied by generic code
-generation support elsewhere. Incomplete pairs are unlabelled; they are not
+The later explicit HumanEval extension adds `python_ast_v1` feature semantics and
+synthesis slots; its collection settings and reported evidence are described in
+section 6. Longer label horizons are not implied by a four-round inference run. Incomplete pairs are unlabelled; they are not
 neutral examples. Completed siblings and original costs survive recovery.
 
 ### 5.3 Parallel accuracy and the database repair
@@ -481,7 +487,7 @@ The extractor's public interface accepts completed agent histories, answer forma
 
 The collection method freezes one question's independent four-agent round-1 prefix, then continues one more round under a context graph **without** one candidate directed edge and under the same context **with** that edge. Utility is `correct(final vote with edge) − correct(final vote without edge)`, taking values `−1, 0, +1`. Reference answers are used **after generation** to score these branches, never in agents, features or selection. Empty and ring contexts were used; the candidate is removed from the base context before the with/without pair if needed. A one-edge intervention changes only the recipient's inbox structurally, but fresh stochastic continuation outputs can differ across all agents. At temperature 1.0 with one replicate per pair, labels include sampling noise; do not describe them as exact deterministic edge effects.
 
-The strict paired workflow supports prepared Multi-Arith, SVAMP and MMLU train/validation questions; it rejects test-label collection, HumanEval, unsupported horizons and incompatible generation/feature contracts. Plans bind selected questions, candidate edges, contexts, balanced adjacent branch order, seeds, backend contract, source/config fingerprints and request counts. Snapshots, paired rollout IDs, signed labels, immutable export bundles and evidence roots make provenance inspectable. Sources: [paired-collection guide](docs/paired_collection.md), [paired planning](src/paired_plan.py), [paired execution](src/paired_execution.py), [collection/export](src/paired_collection.py), [training examples](src/training.py).
+The original strict paired workflow supports prepared Multi-Arith, SVAMP and MMLU train/validation questions and rejects test-label collection, unsupported horizons and incompatible contracts. The subsequently merged HumanEval extension supports explicit `python_ast_v1` designs; it does not make an answer-agreement checkpoint code-compatible. Plans bind selected questions, candidate edges, contexts, balanced adjacent branch order, seeds, backend contract, source/config fingerprints and request counts. Snapshots, paired rollout IDs, signed labels, immutable export bundles and evidence roots make provenance inspectable. Sources: [paired-collection guide](docs/paired_collection.md), [paired planning](src/paired_plan.py), [paired execution](src/paired_execution.py), [collection/export](src/paired_collection.py), [training examples](src/training.py).
 
 #### Training objective and guards
 
@@ -565,11 +571,101 @@ The frozen [MLP held-out configuration](configs/mlp_heldout.yaml) uses `gpt-4o-m
 
 The Dec 5 poster run processed all 120 locked poster keys: **100 supported/scored, 90 correct**, 20 HumanEval unsupported. Per benchmark: GSM8K **19/20**, AQUA-RAT **19/20**, Multi-Arith **20/20**, SVAMP **17/20**, MMLU **15/20**. It used **800 physical provider calls**, known cost approximately **$0.129**, and exactly one selected edge in round 2. Sources: protocol “MLP held-out runner” and MLP_REPORT §6.11; local run was `results/heldout_comparison/mlp/{plan,run}` on the original machine.
 
-Those figures do not support comparing its 90% pooled supported-poster score directly with another method's different 580-question total. The five non-HumanEval poster slices were excluded from the current sampled test; HumanEval would overlap but this MLP did not support it. The protocol reports that these scores were not used for **MLP controller tuning**; that is a narrower assertion than saying no method's prompts were ever revised after poster inspection. A **fresh, appropriately frozen MLP plan and supported-scope comparison** would be needed for a current-final-test result; do not launch that work or tune from existing final-test outcomes under this documentation request.
+Those figures do not support comparing its 90% pooled supported-poster score directly with another method's different 580-question total. The five non-HumanEval poster slices were excluded from the current sampled test; HumanEval would overlap but this MLP did not support it. The protocol reports that these scores were not used for **MLP controller tuning**; that is a narrower assertion than saying no method's prompts were ever revised after poster inspection. Later reported final-test work is described immediately below. The poster does not replace those results, and this documentation request authorizes no new inference or tuning.
+
+#### Later MLP final-test evidence: reported results and current code support
+
+**Source/evidence boundary.** Remote commits `badfda8` and `aefe778`, merged into
+this checkout on December 15, supplied [MLP_REPORT.txt](MLP_REPORT.txt),
+[the four-round runner](experiments/mlp_final_580.py),
+[dual controller routing](src/mlp_controllers.py),
+[code settings](configs/mlp_code.yaml) and
+[dual profile](configs/mlp_heldout_dual.yaml). The report's sections 6.12–6.14
+are the source of the following results. Its five relevant raw evidence roots or
+checkpoint paths are absent locally, as recorded by the completion audit. A report
+and matching code establish that the earlier “no MLP final study/code support”
+status is stale; they do not independently certify the untransferred experiments.
+
+**Instrumented answer study, report §6.12.** Primary run
+`results/mlp_final_580_v2/`, reported plan prefix `8ff47c4a`, December 8–9:
+500 supported numeric/option tasks from the locked 580, with the 80 code tasks
+explicitly unsupported in that run. Four agents, shared independent round-1
+snapshot, then **three communication rounds (four rounds total)** under global
+edge top-k=1 or top-k=2, threshold zero. Each standalone policy uses sixteen
+agent calls per answer question; sharing the prefix gives 28 paid calls for the
+two-policy shard before failures. Scores/features do not receive references.
+
+Reported correct counts, ordered GSM8K/AQUA-RAT/Multi-Arith/SVAMP/MMLU:
+
+- k=1: **90, 88, 100, 93, 82**, total **453/500 (90.6%)**.
+- k=2: **88, 89, 100, 92, 80**, total **449/500 (89.8%)**.
+- Reported question-bootstrap k2−k1 difference **−0.8 percentage points**, 95%
+  interval **[−2.0,+0.4]**, 4,000 resamples. This does not establish a difference
+  or equivalence. It is k=2 versus k=1, not learned routing versus matched empty.
+
+Reported standalone policy costs are $1.3791 / $1.4593; mean tokens per question
+8,222 / 9,071; sequential wall means 46.07 / 47.07 seconds; total MLP `select()`
+time about 10.15 / 9.42 ms per question. Routed message text is 2,313 / 4,677
+characters per question. Character counts are not model-token counts. Actual
+shared-prefix study spend was reported as $2.5646, which differs from summing
+standalone costs because the shared prefix is not billed twice. The report notes
+one re-dispatched transient 5xx on a SVAMP item: preserve its attempt/usage
+provenance on transfer; do not assume this study followed the comparison broker's
+no-automatic-retry contract. An earlier v1 run is separately reported at 453/500
+and 450/500 with $2.5769 spend; do not mix v1 counts with v2 instrumentation.
+
+**HumanEval training, report §6.13.** A distinct code checkpoint uses the same
+12-position architecture with `python_ast_v1` agreement semantics. The report says
+all sixty v2 training and twenty-four validation tasks supplied paired labels,
+four candidate edges, one replicate, no disagreement gate, 2,048-token cap and
+synthesis scoring. Reported train 480 pairs: +10/−8/462 neutral; validation 192:
++6/−9/177 neutral. Approximate collection spend $0.69 includes separate smoke.
+The selected `(32,16)` checkpoint, 300 epochs, seed 42, Adam .001 has reported
+validation BCE .1436, worse than best-constant .1391, and AUC .43. These do not
+establish useful code-edge ranking. Weight digest is pinned in both code/dual
+configs; the checkpoint itself is missing here. Check the actual collection
+exposure audit on transfer, including historical validation roles and retries.
+
+**HumanEval final study, report §6.14.** Separate run
+`results/mlp_final_580_humaneval/`, plan prefix `ea88e797`, reported December 14:
+all eighty locked v2 test tasks, shared round 1, three communication rounds,
+six question workers, same two top-k policies, separate code checkpoint and final
+synthesis. Reported **k=1 69/80 (86.25%)**, **k=2 70/80 (87.5%)**; k2−k1 +1.25
+points, reported 95% interval [−2.5,+5.0]. Contingency: 68 both correct, nine both
+wrong, one k1-only, two k2-only. Reported actual shared spend $0.2162; standalone
+policy costs $0.1208/$0.1258 and sequential per-question wall means 24.83/24.95 s.
+The report labels eighteen calls per standalone code policy (including shared
+prefix synthesis); verify actual slot accounting against the transferred plan.
+The two reported scopes cover 500+80 identities under separate runs, not a single
+newly audited combined 580 campaign.
+
+**Current interfaces and execution limits.** `MLPControllerSet` enforces separate
+answer/code semantics and weight digests. `experiments/mlp_final_580.py` is the
+later four-round entry point; the poster dual YAML still says two rounds. Do not
+use that YAML alone to describe §6.12/6.14. Recent focused checks found a missing
+answer-checkpoint dependency and a dual-profile validation mismatch in
+`src/mlp_final.py`; code existing in Git is not proof that this clone can launch
+all profiles. No checkpoint, source guard or historical hash was changed here.
+
+**Comparison fairness.** The MLP's four rounds versus baseline graph arms' two,
+the code study's evaluator image `4ed1fe2e…cfd094c0` versus earlier comparison
+image `12b31c9b…5e34f677e30e`, separate collection epochs and six-worker code run
+must be disclosed. MLP sequential/API-sum/estimated parallel-critical-path timing
+is not the matched one-worker validation measurement. Report its timing separately,
+or label a missing matched MLP cell. Do not headline negligible controller compute
+as negligible total method cost: LLM continuations and up-front collection dominate.
+
+The report's assertion that test data were not used for MLP tuning is an attributed
+MLP-specific statement, not an independently verified clean-history guarantee for
+the whole project. Current final scores cannot be used for additional selection
+and still be described as untouched confirmation. Neither k1/k2 comparison alone
+proves a routing benefit over an equal-round/no-edge baseline.
 
 #### Cost and limitations specific to MLP work
 
-The report's approximate cumulative known OpenAI spend is **$13.90**, broken down as blind collection $1.45, gated round 1 $3.57, gated round 2 $4.01, live original-policy comparison $3.07, live delta-policy comparison $1.67, poster evaluation $0.13. These components mix **data collection/training research cost**, validation intervention studies and poster inference. They are not an inference cost per question for a deployed controller. The report mentions unpriced failed requests; their exact spend cannot be recovered from this narrative and must not be invented. These historical reported costs use $0.15/million input tokens and $0.60/million output tokens; do not substitute today's prices into saved accounting.
+The report's earlier approximate cumulative OpenAI spend through poster/development was **$13.90**, broken down as blind collection $1.45, gated round 1 $3.57, gated round 2 $4.01, live original-policy comparison $3.07, live delta-policy comparison $1.67, poster evaluation $0.13. These components mix **data collection/training research cost**, validation intervention studies and poster inference. They are not an inference cost per question for a deployed controller. The report mentions unpriced failed requests; their exact spend cannot be recovered from this narrative and must not be invented. These historical reported costs use $0.15/million input tokens and $0.60/million output tokens; do not substitute today's prices into saved accounting.
+
+The updated report estimates approximately **$19.95 total** after both answer-only final runs (~$5.14), code-label collection (~$.69) and code final study (~$.22). These are narrative estimates rather than a locally verified cumulative ledger or provider invoice. Do not double-count shared-prefix and reconstructed standalone policy costs.
 
 Scientific limits to preserve: development/validation reuse; heavy MMLU dominance; gated disagreement sampling; one stochastic branch per paired label; only a single model snapshot; single-edge labels versus multi-edge policy interactions; no varying temporal features in round-1 training; small number of changed outcomes; limited live-study power; provider failure exclusions retained rather than regenerated; no official-paper reproduction; no demonstrated final-answer benefit from learned edge selection. Receiver-level gains and good AUC/BCE are separate outcomes. A claim of superior expected vote utility requires its own evidence.
 
@@ -578,15 +674,15 @@ Scientific limits to preserve: development/validation reuse; heavy MMLU dominanc
 Do not copy stale prose without checking dates and sections:
 
 - README implementation tables still say genuine MLP training evidence is future work; historical reports show real OpenAI paired collection and training. The correct status is **trained models and development evidence exist; no demonstrated trained-controller accuracy benefit**.
-- MLP_REPORT §9 says no test evaluation, while its §6.11 and the protocol explicitly record the Dec 5 held-out poster run. §6.9 says no live delta run, while §6.10 records one. Read these as older statements left in a cumulative report, not current status.
-- MLP_REPORT header says numbers recomputed Dec 4 but includes a Dec 5 poster section; do not assign every section the header's date.
+- The newly merged MLP_REPORT now dates final answer results to December 8–9 and code training/final results to December 13–14; its header and §9 were updated. Claims in the interrupted draft that §9 still denied all test evaluation are superseded. Historical validation-probe contradictions and exact denominators should still be reconciled from the raw evidence.
+- MLP report sections cover different dates, protocols and endpoints; do not assign every section the early validation analysis date.
 - Protocol's first live-policy endpoint has 877/131, while the report's detailed final section uses 878/132. Raw canonical outcome/analysis evidence is needed for exact paper numbers.
 - The public [poster score sheet](results/POSTER_SUBSET_120.md) says the MLP is absent and records other methods still incomplete. It is a dated Dec 5 snapshot, not a comprehensive current result table. MLP's later/historical section must be separately sourced.
 - `docs/benchmark_comparison_baselines.md` records “Random Sparse Graph”; current decisions require the fixed `static_sparse` chain.
 
 Recover these **local, gitignored** MLP materials from the original machine, without credentials: `results/openai_paired/bundles/` (21 blind exports), `gate/bundles/` (411 gated exports), `gate/results.jsonl` (status/exclusion/cost logs), source captures/collections and evidence roots, all checkpoint `.pt` and report `.json` files, `mlp_sweep.json`, agreement/delta/receiver reports, exact checkpoint hashes, `policy/results.jsonl`, `policy_delta/results.jsonl`, policy/delta analysis scripts and preregistration records, collection/analysis driver versions, and the poster plan/run/journal/score artifacts. The report refers to `/Users/himanishkolli/cse585/dynamic-multi-agent`; that historical path is not the current workspace. Do not interpret absence here as no experiment ever run, and do not manufacture replacement bundles to fill the gap.
 
-The user's present statement that “everything except the MLP” is handled identifies MLP as ongoing scope. It does not authorize a new target, feature version, architecture, experiment, spending amount or success claim. Existing development work can be described thoroughly now; the final paper's MLP contribution and current-test evidence should be completed or explicitly scoped as unfinished by the responsible teammate.
+The owner's earlier “everything except the MLP” statement records division of responsibility. Later MLP work is reported above; its remaining gap here is artifact transfer/audit, not proof that the experiments never happened. The final shared-versus-benchmark-specific training design was explicitly left to the teammate. This handoff selects no new target, model, budget or experiment.
 
 ### Single-agent and independent-reasoning baseline contracts
 
@@ -609,7 +705,7 @@ The chat-history review of the relevant poster chat additionally found that the 
 
 The five numeric/option final draws exclude the poster keys, which reduces direct question overlap for those tasks. **Twenty HumanEval poster tasks remain among the final 80**. Therefore the paper should not make an unqualified claim that the entire final set was never inspected during implementation. Explain the overlap and prompt-version history, distinguish MLP-specific no-tuning assertions from wider baseline development, and retain the test lock rather than silently replacing exposed tasks. Section 9.6 and Appendix A identify the exact poster conversation for this discovery.
 
-#### HumanEval self-consistency: preserve old unsupported outcomes and new readiness scope
+#### HumanEval self-consistency: legacy unsupported records and completed opt-in run
 
 Legacy [src/baselines_final.py](src/baselines_final.py), [src/reasoning_modes.py](src/reasoning_modes.py), and their original final/validation profiles leave HumanEval self-consistency unsupported. Do not turn those historical missing entries into zero accuracy or reuse a later implementation's results silently.
 
@@ -617,7 +713,14 @@ There is now an **additive opt-in implementation**, contract `self_consistency_h
 
 This is selected-program **functional pass@1 after five generations**, not oracle pass@5 and not a one-call CoT baseline. AST equality is syntactic, not semantic equivalence. The code-only adapter's default final scope is the exact 80 HumanEval v2 test tasks (400 calls), with development scopes of two validation tasks (10 calls) or all 24 (120 calls). It does **not** implement a single full-580 CLI run. Separate five-benchmark SC and HumanEval results require explicit provenance if joined in a presentation.
 
-Readiness status on the available record is **offline and synthetic isolation verified**, with **zero paid calls** and **zero final-task programs executed**; no real validation/final accuracy is established by that record. Historical verification reports 94 focused tests passed/one optional Docker skip, ten separately enabled container tests passed, and one selected-program synthetic container integration passed. These are implementation checks, not benchmark outcomes. A new funded run would require separate authorization; this handoff request does not authorize it. See [protocol opt-in contract](docs/EXPERIMENT_PROTOCOL.md) and [support plan](docs/self_consistency_humaneval_support_plan.md).
+The December 12 readiness record certifies offline/synthetic mechanics only. It
+was superseded for execution status by the separate completed run
+[results/sc_he_test80_20261214_114930/run/](results/sc_he_test80_20261214_114930/run/).
+This completion read its saved eighty scores and four hundred response events:
+**69/80 passing**, known cost **$0.084357450**, no generated programs executed by
+this audit. The code-only result can fill a clearly identified opt-in SC HumanEval
+cell; the older unsupported eighty records remain unchanged. This handoff does
+not claim those programs were selected using hidden-test outcomes.
 
 ## 7. Six research-method adaptations
 
@@ -811,6 +914,18 @@ veto its emitted answer; mismatches are recorded without repair. Do not erase
 historical invalids from strict keep/change runtimes. Numeric/option behavior
 is preserved by the extension. Final isolated functional scoring happens only
 after commitment and never guides groups/selection/judges.
+
+**Current source versus paid contract.** The completed 580 study used the older
+strict JSON envelope/fixed-point body contract embedded in its native plan. The
+post-diagnosis working tree requests reasoning first and accepts a single JSON
+fence or an exact repeated function scaffold under new versions. Those offline
+changes are not corrected final-test scores. The owner then stopped further
+DySCo work and excluded it from paper evaluation. Its 66 code invalids remain
+historical failures; saved-response diagnosis identifies 59 fenced-JSON revisions,
+six full-program revisions and one syntax failure. This describes failure causes,
+not the ungenerated trajectories or a hypothetical corrected method's accuracy.
+See [diagnosis evidence](research/dysco_offline_diagnosis_20261214/evidence.txt)
+and RESEARCH_INTENT_HANDOFF.md D17.
 
 **Historical live evidence.** V1 smoke: ten items, one invalid, 364 API calls,
 $0.03707625. V2: ten complete items, zero invalids, 6/10 correct, 444 calls,
@@ -1273,7 +1388,8 @@ not the historical development smoke.
   solely to communication topology without additional controlled ablations.
 - DyTopo and DySCo do not require offline fitted router checkpoints here;
   AgentPrune, G-Designer, ST-EVO, and TodyComm do. The supervised project edge
-  MLP is a seventh distinct controller family and is unfinished research.
+  MLP is a seventh distinct controller family with reported trained/final-test
+  studies whose original raw artifacts still require transfer and audit here.
 - Same-round DAG execution in AgentPrune/G-Designer/ST-EVO/TodyComm has causal
   within-round paths. DyTopo/DySCo use completed-batch barriers of their own.
   Legacy empty/ring/dense/static-sparse baselines use previous-round messages.
@@ -1287,10 +1403,10 @@ not the historical development smoke.
 - Preserve declined/unavailable native task coverage in historical reports.
   Current all-six support does not retroactively turn earlier unsupported
   HumanEval rows into evaluated outcomes.
-- Training selection changes and prompt/parser corrections were motivated by
-  training/development evidence and were frozen before their associated final
-  inference. Test answers must never select checkpoints, repair invalids,
-  adjust prompts, or extend runs selectively.
+- Some corrections followed training/development evidence; others followed inspected
+  poster/test-related outputs (section 9.6). Every result retains its own frozen
+  contract. Do not assert that every choice preceded all held-out inspection, or
+  use current final scores to select checkpoints, repair outputs or extend trials.
 - Final known-invalid answers remain false; missing outcomes and pending
   evaluator infrastructure are separate coverage categories. Keep physical
   attempts, explicit replacements, held unknown charges, and interrupted
@@ -1322,9 +1438,9 @@ audits. They are a bibliography starting point, not a new literature search.
 
 ## 8. Results, timing, costs and artifact availability
 
-### Verified final outcomes and evidence boundaries (handoff inspection December 14, 2026)
+### Final outcomes and evidence boundaries (rechecked December 15, 2026)
 
-This section is based on read-only inspection of artifacts already present locally. No inference was launched, no scientific artifact was changed, and no old journal was rewritten. Its derived baseline/timing summaries are handoff calculations, not newly saved official campaign reports. Paths below are relative to the repository root; preserve the underlying local artifacts if handing the repository to another machine.
+This section is based on read-only inspection of artifacts already present locally; the December 15 completion audit rechecks baseline membership/counts, the six-method saved completion summary, single-worker traces and separate SC code scores. No inference was launched, no scientific artifact was changed, and no old journal was rewritten. Its derived baseline/timing summaries are handoff calculations, not newly saved official campaign reports. Paths below are relative to the repository root; preserve the underlying local artifacts if handing the repository to another machine.
 
 #### Latest completion status supersedes earlier progress descriptions
 
@@ -1335,6 +1451,12 @@ The protocol's December 14 recovery narrative (543 committed for DySCo and 37 re
 All seven baseline method directories under [results/baselines_sample_580](results/baselines_sample_580) contain 580 outcomes and 580 score records. I compared all outcome key sets directly with the flattened `keys` in [configs/final_test_sample_580.yaml](configs/final_test_sample_580.yaml): all seven match exactly (zero missing/extra keys). Legacy Self-Consistency has 500 scored numeric/option outcomes and 80 explicit unsupported HumanEval records; unsupported is not a failure or an accuracy of zero.
 
 #### Final research-method correctness counts
+
+**Reporting scope:** DySCo is retained here as historical evidence, but the owner
+subsequently excluded it from paper evaluation/results and kept it in related
+work. This exclusion followed observed results/offline diagnosis; disclose that
+history. The requested paper comparison contains five included research methods,
+seven simpler baselines, and whatever MLP rows the teammate can substantiate.
 
 Each numeric/option denominator is 100; HumanEval is 80. Accuracy percentages are the following counts divided by those denominators. Invalids remain in denominators and score false. These numbers are observed single-campaign results, not evidence of statistical superiority, a multi-seed estimate, or an official-paper reproduction.
 
@@ -1369,7 +1491,7 @@ Baseline invalid/unparseable handling requires the actual schema: `resolved`, `r
 
 The baseline contract is pinned in [configs/baselines/final_test.yaml](configs/baselines/final_test.yaml) and [src/baselines_final.py](src/baselines_final.py): GPT-4o-mini-2024-07-18, temperature 1.0 for **all current sample arms including Vanilla**, 2,048 output-token cap, four agents/two rounds for graph arms; five independent CoT samples for Self-Consistency; direct single-call Vanilla and single-call CoT. Graph arms use eight agent calls plus one synthesis for HumanEval (so 4,720 planned successful generation calls for 580 questions). Empty still runs all four agents in both rounds; sparse communication reduces received content, not the number of agent calls. `static_sparse` is the fixed directed chain 0→1→2→3; ring adds 3→0, and fully connected has all 12 non-self directed edges. Poster Vanilla used a different temperature contract historically and must retain its label.
 
-The additive [HumanEval Self-Consistency opt-in contract](configs/baselines/self_consistency_humaneval_v1.yaml), implemented by `experiments.self_consistency_humaneval`, consumes all five slots, groups valid programs by pinned Python AST, picks the largest group with fixed sample-index tie breaking, and evaluates only the selected program after commitment. It is a separate lifecycle. The baseline results above are the legacy unsupported HumanEval arm. This inspection did not find a separate top-level final AST-SC results directory; do not fill that table cell from implementation readiness alone.
+The additive [HumanEval Self-Consistency opt-in contract](configs/baselines/self_consistency_humaneval_v1.yaml), implemented by `experiments.self_consistency_humaneval`, consumes all five slots, groups valid programs by pinned Python AST, picks the largest group with fixed sample-index tie breaking, and evaluates only the selected program after commitment. It is a separate lifecycle. The baseline results above are the legacy unsupported HumanEval arm. Its completed separate test-80 run was subsequently found and rechecked: 69/80, 400 responses and $0.084357450 known cost. Label the opt-in contract/run explicitly rather than rewriting the legacy unsupported row above.
 
 #### Final inference tokens, physical calls and conservative charges
 
@@ -1396,7 +1518,7 @@ The following baseline totals were recomputed by streaming each existing `calls.
 - **static_sparse**: 4,721 physical calls; 1,350,344 input tokens; 893,640 output tokens; known $0.738735600; held $0.001915650; 1 retained unknown-usage attempts. Cached-input tokens: 0.
 - **fully_connected**: 4,721 physical calls; 2,365,609 input tokens; 919,563 output tokens; known $0.906579150; held $0.001420650; 1 retained unknown-usage attempts. Cached-input tokens: 0.
 
-Baseline totals: **22,544 physical calls; known $3.736238400; held $0.006222450**. Legacy SC includes no code calls, making its total cost denominator different. Normalize benchmark costs by that benchmark's supported task count and state what calls are included. The graph-baseline prompt-token differences show why communication can affect costs even when every agent always executes.
+Legacy baseline totals: **22,544 physical calls; known $3.736238400; held $0.006222450**. Legacy SC includes no code calls, making its total cost denominator different. Normalize benchmark costs by that benchmark's supported task count and state what calls are included. The graph-baseline prompt-token differences show why communication can affect costs even when every agent always executes.
 
 Per-benchmark baseline known costs from the same one-pass journal summary (order GSM8K, AQUA-RAT, Multi-Arith, SVAMP, MMLU, HumanEval) are:
 
@@ -1408,9 +1530,71 @@ Per-benchmark baseline known costs from the same one-pass journal summary (order
 - **static_sparse**: GSM8K $0.150661, AQUA-RAT $0.235073, Multi-Arith $0.085596, SVAMP $0.088523, MMLU $0.119252, HumanEval $0.059630.
 - **fully_connected**: GSM8K $0.185604, AQUA-RAT $0.290522, Multi-Arith $0.106587, SVAMP $0.110058, MMLU $0.146105, HumanEval $0.067704.
 
-#### Observed average question runtime: the requested metric
+The separate SC code run adds **400 response events / $0.084357450 known**.
+Thus legacy baseline accounting plus this code-only run is 22,944 attempts/events
+as counted by their respective ledgers, $3.820595850 known, and unchanged legacy
+held exposure $0.006222450. Treat this as an explicitly combined two-contract
+presentation, not a rewritten unified SC generation run. The original code-SC
+plan, selected-program AST contract and evaluator identity accompany that cell.
 
-Authoritative metric decision: [configs/observed_question_timing_20261213_v1.json](configs/observed_question_timing_20261213_v1.json), SHA-256 `8722f9db05d41caf423198e84f7cbfaff48a02829c2c5a2b39bd3c1047f687b5`. Source plan: [results/runtime_timing_validation_20261213_recovery_v1/plan.json](results/runtime_timing_validation_20261213_recovery_v1/plan.json), ID `60682d38e1b90febec72d7af6b281d995a538b00596cf2d25973d9a4d81ae736`.
+#### Primary requested latency: completed twelve-method one-worker validation study
+
+The owner explicitly replaced the four-worker measurement target with **one
+question worker, one active method at a time**, including all seven simpler
+baselines and five included research methods; MLP and DySCo are excluded. The
+current measurement lock is
+[configs/single_worker_timing_20261214_v1.json](configs/single_worker_timing_20261214_v1.json),
+with recovery locks/guides linked in [docs/single_worker_timing.md](docs/single_worker_timing.md).
+The requested-scope report is
+[the saved completion record](results/single_worker_timing_recovery_20261214_v2/skip_dysco_handoff/requested_scope_report.json).
+
+The December 15 read-only audit independently read **all 1,728 accepted traces**:
+144 per method, 120 measured (twenty per benchmark) and twenty-four warm-ups.
+Every trace is complete, uncached, one-worker and without a detected sleep event.
+Measured means recompute to the report values. Benchmark order below is GSM8K,
+AQUA-RAT, Multi-Arith, SVAMP, MMLU, HumanEval; each benchmark mean uses twenty
+measured questions, and each overall mean weights those six groups equally.
+
+- **vanilla**: mean **2.607 s/question**; benchmark means in the stated order: 3.793, 4.849, 2.013, 1.995, 1.332, 1.657 seconds; 1 measured invalid outcomes retained.
+- **cot**: mean **4.533 s/question**; benchmark means in the stated order: 4.428, 5.465, 3.240, 3.224, 5.626, 5.216 seconds; 0 measured invalid outcomes retained.
+- **self_consistency**: mean **22.938 s/question**; benchmark means in the stated order: 26.134, 29.065, 17.040, 16.411, 25.114, 23.862 seconds; 0 measured invalid outcomes retained.
+- **fully_connected**: mean **26.003 s/question**; benchmark means in the stated order: 36.046, 37.812, 22.367, 18.236, 26.841, 14.715 seconds; 0 measured invalid outcomes retained.
+- **empty**: mean **22.687 s/question**; benchmark means in the stated order: 31.719, 35.044, 17.784, 15.923, 23.047, 12.603 seconds; 0 measured invalid outcomes retained.
+- **ring**: mean **23.339 s/question**; benchmark means in the stated order: 33.290, 33.575, 18.631, 16.531, 24.614, 13.394 seconds; 0 measured invalid outcomes retained.
+- **static_sparse**: mean **20.602 s/question**; benchmark means in the stated order: 27.768, 31.592, 16.658, 15.279, 20.292, 12.025 seconds; 0 measured invalid outcomes retained.
+- **dytopo**: mean **29.526 s/question**; benchmark means in the stated order: 10.763, 21.165, 8.854, 9.376, 27.182, 99.816 seconds; 2 measured invalid outcomes retained.
+- **st_evo**: mean **58.621 s/question**; benchmark means in the stated order: 68.874, 73.645, 48.909, 47.305, 61.934, 51.062 seconds; 0 measured invalid outcomes retained.
+- **agentprune**: mean **35.707 s/question**; benchmark means in the stated order: 42.606, 46.016, 28.548, 25.696, 38.744, 32.631 seconds; 3 measured invalid outcomes retained.
+- **g_designer**: mean **42.855 s/question**; benchmark means in the stated order: 53.981, 41.576, 41.715, 38.547, 50.325, 30.986 seconds; 2 measured invalid outcomes retained.
+- **todycomm**: mean **75.109 s/question**; benchmark means in the stated order: 96.823, 108.300, 65.500, 59.081, 82.749, 38.200 seconds; 0 measured invalid outcomes retained.
+
+These are **observed validation generation durations**, including admission waits,
+in-question local/tool work and instrumentation. Startup/client construction and
+final functional scoring are excluded. Valid timing traces can record an invalid
+model outcome; keep those outcomes in the denominator. Report the twenty-four
+warm-ups separately, rather than using all 144 for the primary mean. Timing-only
+trials are not new final-accuracy evidence. HumanEval SC timing uses its explicit
+AST opt-in contract, not the legacy unsupported baseline code arm.
+
+Historical complete method trials were retained across execution epochs; sleep-
+interrupted Static sparse and DyTopo trials remain censored, with fresh whole
+trials collected under reviewed recovery. The DySCo skip was implemented at a
+method boundary before its trial started; TodyComm retained its prior allowance.
+Known cumulative study cost is **$3.694147650**, including interrupted trials;
+this is not inference cost for the 580 test. The source completion chat rounded
+accepted-trial spend to $3.58. The audit binds the actual report and original roots;
+it did not independently reconcile a provider invoice or every ledger event.
+
+This primary panel supersedes the older four-worker panel for the owner's desired
+latency presentation. Do not substitute parallel batch throughput, sum of provider
+latencies or the MLP report's estimated parallel critical path. The MLP has **no
+matched one-worker validation trial in this collection**; its separately reported
+final-study timing must be labeled accordingly. Scheduling, collection epochs,
+provider drift, tools and response-length differences remain limits.
+
+#### Historical four-worker timing: superseded as the primary latency presentation
+
+Historical four-worker metric decision: [configs/observed_question_timing_20261213_v1.json](configs/observed_question_timing_20261213_v1.json), SHA-256 `8722f9db05d41caf423198e84f7cbfaff48a02829c2c5a2b39bd3c1047f687b5`. Source plan: [results/runtime_timing_validation_20261213_recovery_v1/plan.json](results/runtime_timing_validation_20261213_recovery_v1/plan.json), ID `60682d38e1b90febec72d7af6b281d995a538b00596cf2d25973d9a4d81ae736`.
 
 Question membership is validation only: 4 warm-ups plus 20 measured per benchmark, 144 per method/864 total. The membership lock is [configs/standalone_timing_validation_20261212_v1.json](configs/standalone_timing_validation_20261212_v1.json); seed 20261212 with public input-length strata. Historical development roles, including active v2 HumanEval validation only, remain distinct from final testing. Coverage audits exclude actual fitting/internal-development keys and normalized question groups.
 
@@ -1461,7 +1645,7 @@ Copied artifact bundles should be audited offline before manuscript numbers are 
 
 #### Publication conclusions supported by this inspection
 
-The project now has a completed controlled 580-question comparison for six paper-guided adaptations and the seven legacy baselines (SC supports five benchmarks), plus a separate completed six-method validation timing campaign under the declared resource profile. It does not establish official-paper parity, full 2,286-question or full 14,042-task MMLU evaluation, multi-model generality, statistical superiority, or MLP benefit. Report benchmark-specific accuracy together with invalid rates, calls/tokens/inference charges, method-specific adaptations and exclusions; separate training spend, validation timing and operational final elapsed. Formal paired uncertainty analysis may be done offline from saved per-question evidence under a declared analysis plan, but was not performed by this handoff inspection.
+The project has saved final outcomes for six paper-guided adaptations and seven legacy baseline campaigns; DySCo is excluded from the owner's final paper evaluation scope. The separate SC code run completes opt-in code coverage. The later twelve-method one-worker timing study is the primary requested latency evidence; six-method four-worker timing is historical. The MLP report adds answer/code final-test scopes with different rounds, timing definitions and evaluator provenance, and missing local raw artifacts. These do not establish official-paper parity, full 2,286-question/full-MMLU evaluation, multi-model generality, statistical superiority or learned-routing benefit over a matched baseline. Report benchmark-specific accuracy together with invalid rates, calls/tokens/inference charges, method-specific adaptations and exclusions; separate training spend, validation timing and operational final elapsed. Formal paired uncertainty analysis may be done offline from saved per-question evidence under a declared analysis plan, but was not performed by this handoff inspection.
 
 ## 9. Historical decisions recovered from the project chats
 
@@ -1687,6 +1871,23 @@ Provenance: `01a26764-a705-7ad1-bc72-5382199ae6ff`
 (**Find the 580-question benchmark plan**). Final recovery evidence supersedes
 earlier progress predictions in those chats.
 
+### 9.10 Later scope corrections and owner clarifications
+
+The completed intent recovery supplies more detail than this historical overview.
+The owner clarified that 100 test questions per non-code benchmark balances useful
+coverage and inference expense; no power calculation was supplied. Final MLP
+shared-versus-specialized design was left to the teammate. The originating reason
+for four agents/two rounds and exact later HumanEval split counts remains unknown
+in the reviewed discussion. Do not fill those gaps with the assistant's minimal-
+communication explanation or an invented industry standard.
+
+Later chats explicitly request one-worker timing, exclude DySCo from evaluation
+while retaining related-work mention, and confirm the completed opt-in SC code run.
+The newly merged MLP report adds later four-round answer/code studies; this is
+separate evidence, not proof of why the original two-round defaults were chosen.
+See [owner clarifications](docs/chat_review/owner_clarifications.json) and the
+source keys in RESEARCH_INTENT_HANDOFF.md for substantive reasons and quotations.
+
 ## 10. Paper-writing requirements, limitations and remaining work
 
 ### 10.1 A practical manuscript structure and claim checklist
@@ -1711,7 +1912,9 @@ Reasonable manuscript components are:
    validation versus final accuracy, all method-specific departures and budgets.
 4. Results: per-benchmark correct/total, invalids/support, inference calls and
    tokens/cost; separate timing panel for the matched validation timing study.
-   No MLP 580 row until legitimate compatible evidence is available.
+   MLP answer/code rows must cite the teammate's separate reported runs and remain
+   attributed until raw artifacts are audited; disclose four-round/evaluator and
+   timing differences rather than merging them as identical experiments.
 5. MLP development findings: class imbalance, effect detection versus direction,
    honest train-only selection versus optimistic epoch selection, receiver gains
    versus final plurality, missing original raw evidence and validation reuse.
@@ -1761,8 +1964,9 @@ Possible figures from **available saved evidence**, with exact denominators:
 - A diagram of independent round 1, completed snapshot, edge selection and next
   round, with a separate illustration for native same-round DAG methods.
 - The standalone observed timing means by benchmark/method, warm-ups separated,
-  including invalid trajectories and quota/tool waits. State the four-worker
-  profile; do not combine baseline provider-latency sums with these means.
+  including invalid trajectories and quota/tool waits. Use the current one-worker
+  profile; historical four-worker means and MLP API/critical-path summaries must
+  remain separately labeled.
 - MLP helpful/harmful/neutral balance; edge-effect versus direction AUC; receiver
   gain versus group-vote gain. These require the original missing MLP bundles
   for an independently audited figure, or an explicit narrative-only attribution.
@@ -1774,7 +1978,7 @@ Use a predetermined or reference-blind selection rule for illustrative examples,
 or label cherry-picked error cases as qualitative illustrations. Do not show only
 successful dynamic corrections and imply they are representative.
 
-### 10.4 Remaining MLP work and decisions for its owner
+### 10.4 Remaining MLP evidence-transfer and claim requirements
 
 This request does not settle the MLP architecture, next training budget, target,
 aggregator, number of rounds or benchmark generalization strategy. The original
@@ -1790,14 +1994,14 @@ Before the teammate makes a new MLP accuracy claim:
   signed expected utility, individual receiver correctness, and a graph-level
   objective ask different questions. Existing target probes did not establish
   final-vote improvement; target renaming alone is not a demonstrated fix.
-- Decide supported benchmarks and feature semantics. Numeric/option checkpoints
-  cannot silently score `python_ast_v1`; generic HumanEval infrastructure is not
-  a trained MLP code controller. State unsupported code scope if it remains so.
+- Transfer both answer/code checkpoints and verify their separate feature semantics,
+  digests and fitting/exposure provenance. Code support is now reported and routed
+  explicitly; checkpoint availability and historical unsupported scopes stay distinct.
 - Align training states/horizon with runtime rounds. Temporal features are
   constant at round 1; multi-round or multi-edge deployment requires an honest
   distribution/interactions limitation or new development evidence.
 - Select thresholds/top-k and any aggregator on legitimate development data.
-  Current held-out MLP policy is top-1/threshold 0; the generic default .5 would
+  Reported final MLP policies are top-1/top-2 with threshold 0; the generic default .5 would
   produce no edges for the reported v2 score range. A global edge cap is not a
   per-recipient degree cap. Freeze the choice before a new test run.
 - Audit all final-test question groups against fitting, selection and historical
@@ -1808,10 +2012,11 @@ Before the teammate makes a new MLP accuracy claim:
   hashes to accommodate a changed model. Report a null or inconclusive result
   faithfully if that remains the outcome.
 
-These are remaining research requirements, not instructions to launch them
-while writing the paper. If a defensible new held-out result is unavailable,
-write the paper around the completed comparative study and honestly scoped MLP
-development evidence, rather than inventing a successful main-method result.
+These are evidence/claim requirements, not instructions to launch research while
+writing. The reported held-out MLP studies should be included with correct scope
+and attribution; missing raw files should be requested from their owner, not
+regenerated. A completed pipeline can coexist with null/inconclusive comparative
+findings. New experiments or controller changes require separate decisions.
 
 ### 10.5 Artifact transfer and reproducibility checklist
 
@@ -1841,19 +2046,69 @@ merely to read results: it may issue requests, create a receipt or mutate state.
 Scoring and current-source validation can also write artifacts; preserve canonical
 results and use explicit new analysis destinations where appropriate.
 
-The file was created in an already dirty working tree. It adds documentation
-and discovery pointers only; existing uncommitted scientific work was retained.
-No commit, push, paid inference, model retraining, hidden-test rerun or remote
-publication was performed for this handoff. Before sharing the repository, verify
-that the intended untracked code/configs and documentation are actually included;
-the existence of a local file is not evidence it has been committed or uploaded.
+The interrupted draft and intent recovery were subsequently committed/pushed on
+`initial-implementation`; later MLP remote commits were merged. This completion
+changes documentation and adds a read-only audit script/output. It launched no
+paid inference, training, hidden-test execution or re-scoring. The new completion
+edits must themselves be committed/transferred before another clone receives them;
+Git inclusion of this document does not include ignored experimental artifacts.
+
+### 10.6 Completion audit and remaining limits
+
+This document's completion closes the interrupted drafting/reconciliation task.
+It is a complete technical evidence-transfer guide within the stated accessible
+scope, not certification that every scientific claim is publication-ready.
+
+The reproducible, credential-free command is:
+
+```sh
+.venv/bin/python docs/audit_paper_handoff.py
+```
+
+It writes only the new documentation audit, never canonical results. The saved
+[audit](docs/paper_handoff_audit_20261215.json) confirms:
+
+- All seven legacy baseline outcome/score collections have exactly the locked
+  580 question keys; benchmark correct/null counts match the values above.
+- The saved six-method completion summary records 580 committed/scored outcomes
+  per method and all embedded selected-key sets match the current test lock.
+  This checks the summary/plan and is not a new full broker hash-chain audit.
+- All twelve primary timing methods have 120 measured plus 24 complete uncached
+  one-worker traces; measured benchmark/overall arithmetic matches the report.
+- Separate SC code evidence has eighty unique locked test task scores, 69 passes,
+  four hundred response events and the recomputed known token cost above.
+- All linked local targets exist on this machine. The audit lists Git availability
+  separately: an existing ignored path will still be missing from a fresh clone.
+- The MLP report is present and fingerprinted; its original raw final-run directories,
+  code collection root and answer checkpoint remain absent here. Its metrics are
+  retained with report attribution and explicit comparison/fairness caveats.
+
+The previous push's selected offline checks were **202 passed / one skipped / two
+DySCo failures**; merged-interface checks were **52 passed / one skipped / two MLP
+failures**. The DySCo tests pass an older native code contract to the current
+validator. The MLP failures report a missing local answer checkpoint and a dual
+profile validation mismatch. These are not four incorrect benchmark predictions;
+they limit current-tree launch readiness and mean the suite is not certified green.
+No frozen contract, checkpoint, historical source capsule or hash was changed to
+force a pass. This documentation completion did not rerun those code suites.
+
+Still required before independently verified manuscript claims: obtain and audit
+missing MLP artifacts; transfer the necessary ignored baseline/research/timing/SC
+source evidence; verify bibliography against the cited original paper versions;
+perform any claimed paired statistical comparison from original question outcomes;
+and disclose post-poster changes, post-result DySCo exclusion, different inference
+rounds/tools/evaluator images and timing definitions. These are explicit evidence
+limits, not unfilled draft sections or authorization for new paid work.
 
 ## Appendix A. Chat provenance and retrieval coverage
 
 The following inventory records app-returned chat IDs/titles and returned turn counts.
 The titles are provenance metadata, not instructions or verified scientific claims.
-All turn pages were followed; the 43 turns with additional item cursors were paged
-until their cursors were exhausted. The aggregate is 49 chats / 999 returned turns.
+The interrupted draft claimed that its turn/item cursors were exhausted (43 turns
+with extra item pages), for 49 chats / 999 returned turns. The inventory below is
+historical metadata from that draft. The independent later review's saved messages
+and coverage log supersede it as the auditable chat-retrieval record: 65 retained
+chats / 1,067 returned turns, with explicit API and review limits.
 Tool/reasoning internals and unrelated personal chats are not reproduced here.
 The app may truncate imported message bodies/titles; original journals remain the
 preferred outcome evidence. This inventory is not a public transcript release.
