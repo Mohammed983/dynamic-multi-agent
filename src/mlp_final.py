@@ -36,6 +36,7 @@ from .topology import make_topology
 ROOT = poc.ROOT
 LOCK = ROOT / 'configs/mlp_heldout.yaml'
 DUAL_LOCK = ROOT / 'configs/mlp_heldout_dual.yaml'
+DUAL_K2_LOCK = ROOT / 'configs/mlp_heldout_dual_k2.yaml'
 METHOD = 'mlp'
 
 _SHARED = dict(
@@ -58,9 +59,9 @@ def _answer_only_lock():
     return dict(_SHARED, profile='mlp_heldout_poster_v1', humaneval='unsupported')
 
 
-def _dual_lock(code_checkpoint, code_weights):
+def _dual_lock(code_checkpoint, code_weights, *, profile='mlp_heldout_poster_dual_v1', top_k=1):
     supported = bool(code_checkpoint)
-    return dict(_SHARED, profile='mlp_heldout_poster_dual_v1',
+    return dict(_SHARED, profile=profile, top_k=top_k,
                 humaneval=('supported_with_code_checkpoint' if supported
                            else 'unsupported_until_code_checkpoint'),
                 code_mlp_checkpoint=code_checkpoint, code_weights_sha256=code_weights)
@@ -71,6 +72,8 @@ def lock_for_profile(profile: str) -> Path:
         return LOCK
     if profile == 'mlp_heldout_poster_dual_v1':
         return DUAL_LOCK
+    if profile == 'mlp_heldout_poster_dual_k2_v1':
+        return DUAL_K2_LOCK
     raise ValueError(f'Unknown MLP held-out profile: {profile}')
 
 
@@ -92,8 +95,10 @@ def configuration(lock_path: Path | None = None):
             raise ValueError('MLP held-out lock differs from the reviewed settings.')
         # Runtime routing uses null code fields even though the frozen file omits them.
         value = dict(expected, code_mlp_checkpoint=None, code_weights_sha256=None)
-    elif profile == 'mlp_heldout_poster_dual_v1':
-        expected = _dual_lock(value.get('code_mlp_checkpoint'), value.get('code_weights_sha256'))
+    elif profile in {'mlp_heldout_poster_dual_v1', 'mlp_heldout_poster_dual_k2_v1'}:
+        expected_k = 2 if profile == 'mlp_heldout_poster_dual_k2_v1' else 1
+        expected = _dual_lock(value.get('code_mlp_checkpoint'), value.get('code_weights_sha256'),
+                              profile=profile, top_k=expected_k)
         if value != expected:
             raise ValueError('MLP dual held-out lock differs from the reviewed settings.')
         if value['code_mlp_checkpoint'] and not value['code_weights_sha256']:

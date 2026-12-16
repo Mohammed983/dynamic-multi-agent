@@ -159,3 +159,18 @@ def test_dual_lock_file_parses_with_locked_code_checkpoint():
     assert settings['code_weights_sha256'] == (
         '2b4adc8ad22e9381f0d29630ceeffafe97beb716f14e3cc75bab88be31d574fb')
     assert mlp.controller_set(settings).supports_code
+    assert settings['top_k'] == 1
+
+
+def test_dual_k2_lock_keeps_same_checkpoints_with_top_k_2():
+    from src import mlp_final as mlp
+    settings = mlp.configuration(mlp.DUAL_K2_LOCK)
+    assert settings['profile'] == 'mlp_heldout_poster_dual_k2_v1'
+    assert settings['top_k'] == 2
+    assert settings['mlp_threshold'] == 0.0
+    assert settings['weights_sha256'] == (
+        '642a4024c82a7aa2841ba324524ad5c6d881720001ed0a8e92bf51f688f8c2d2')
+    assert settings['code_weights_sha256'] == (
+        '2b4adc8ad22e9381f0d29630ceeffafe97beb716f14e3cc75bab88be31d574fb')
+    assert mlp.controller_set(settings).supports_code
+    assert mlp.controller_set(settings).answer.top_k == 2
