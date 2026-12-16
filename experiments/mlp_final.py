@@ -13,6 +13,8 @@ def main(argv=None):
     prepare = commands.add_parser('prepare')
     prepare.add_argument('--output', type=Path, required=True)
     prepare.add_argument('--checked-at', required=True)
+    prepare.add_argument('--lock', type=Path, default=None,
+                        help='Held-out lock YAML (default answer-only; use configs/mlp_heldout_dual.yaml for HumanEval).')
     check = commands.add_parser('check')
     check.add_argument('--plan', type=Path, required=True)
     authorize = commands.add_parser('authorize')
@@ -31,7 +33,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == 'prepare':
-            result = mlp.prepare(args.output, checked_at=args.checked_at)
+            result = mlp.prepare(args.output, checked_at=args.checked_at, lock_path=args.lock)
         elif args.command == 'check':
             manifest, _ = mlp.check(args.plan)
             result = dict(plan_id=manifest['plan_id'], questions=manifest['selected_count'],

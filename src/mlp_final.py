@@ -20,6 +20,8 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
+import statistics
+import time
 
 import yaml
 
@@ -59,8 +61,25 @@ def _answer_only_lock():
 def _dual_lock(code_checkpoint, code_weights):
     supported = bool(code_checkpoint)
     return dict(_SHARED, profile='mlp_heldout_poster_dual_v1',
-                humaneval='supported' if supported else 'unsupported_until_code_checkpoint',
+                humaneval=('supported_with_code_checkpoint' if supported
+                           else 'unsupported_until_code_checkpoint'),
                 code_mlp_checkpoint=code_checkpoint, code_weights_sha256=code_weights)
+
+
+def lock_for_profile(profile: str) -> Path:
+    if profile == 'mlp_heldout_poster_v1':
+        return LOCK
+    if profile == 'mlp_heldout_poster_dual_v1':
+        return DUAL_LOCK
+    raise ValueError(f'Unknown MLP held-out profile: {profile}')
+
+
+def _settings_for_compare(settings):
+    """Answer-only manifests omit null code fields; runtime injects them for routing."""
+    if settings.get('profile') == 'mlp_heldout_poster_v1':
+        return {key: value for key, value in settings.items()
+                if key not in {'code_mlp_checkpoint', 'code_weights_sha256'}}
+    return settings
 
 
 def configuration(lock_path: Path | None = None):
@@ -181,8 +200,8 @@ def _assemble_poster():
     return public, references, str(hroot.resolve())
 
 
-def prepare(output, *, checked_at):
-    settings = configuration()
+def prepare(output, *, checked_at, lock_path: Path | None = None):
+    settings = configuration(lock_path)
     stamp = datetime.fromisoformat(checked_at)
     if stamp.tzinfo is None or abs((datetime.now(timezone.utc) - stamp).total_seconds()) > 7 * 24 * 3600:
         raise ValueError('Pricing check must be a timezone-aware timestamp within 7 days.')
@@ -196,7 +215,10 @@ def prepare(output, *, checked_at):
                 handle.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
     controllers = controller_set(settings)
     smoke = [key for name in poc.NAMES for key in [k for k in poster_subset.membership() if k.startswith(name + '/')][:2]]
+    lock_file = Path(lock_path) if lock_path is not None else lock_for_profile(settings['profile'])
     manifest = dict(schema_version=1, profile=settings['profile'], study='poster_subset_120_v1',
+                    lock=str(lock_file.relative_to(ROOT) if lock_file.is_absolute() and ROOT in lock_file.parents
+                             else lock_file),
                     settings=settings, selected_count=120,
                     poster_keys=list(poster_subset.membership()), smoke_keys=smoke,
                     parent_cohort_id=poster_subset.COHORT_ID,
@@ -205,27 +227,36 @@ def prepare(output, *, checked_at):
                     checkpoint_weights_sha256=controllers.answer_weights_sha256,
                     code_checkpoint_weights_sha256=controllers.code_weights_sha256,
                     controllers=controllers.descriptor(),
+                    sequential_question_workers=1,
                     pricing_checked_at=stamp.isoformat(), provider_calls_made=0,
                     scores_used_for_tuning=False, replaces_final_test=False)
     manifest['plan_id'] = poc.object_hash(manifest)
     poc.write_json(output / 'manifest.json', manifest)
     return dict(plan_id=manifest['plan_id'], questions=120, smoke=len(smoke),
-                poster=len(manifest['poster_keys']), provider_calls_made=0)
+                poster=len(manifest['poster_keys']), profile=settings['profile'],
+                provider_calls_made=0)
 
 
 def check(path):
     path = Path(path)
     manifest = poc.read_json(path / 'manifest.json')
     body = {key: value for key, value in manifest.items() if key != 'plan_id'}
-    settings = configuration()
+    lock_path = lock_for_profile(manifest.get('profile', 'mlp_heldout_poster_v1'))
+    if manifest.get('lock'):
+        lock_path = ROOT / manifest['lock'] if not Path(manifest['lock']).is_absolute() else Path(manifest['lock'])
+    settings = configuration(lock_path)
     public = poc.read_rows(path / 'cohort/questions.jsonl')
-    if (poc.object_hash(body) != manifest.get('plan_id') or manifest.get('settings') != settings
+    if (poc.object_hash(body) != manifest.get('plan_id')
+            or _settings_for_compare(manifest.get('settings') or {}) != _settings_for_compare(settings)
             or manifest.get('selected_count') != 120
             or manifest.get('poster_keys') != list(poster_subset.membership())
             or [row['key'] for row in public] != list(poster_subset.membership())
             or manifest.get('keys_sha256') != poster_subset.KEYS_SHA256
             or manifest.get('parent_cohort_id') != poster_subset.COHORT_ID
             or manifest.get('checkpoint_weights_sha256') != settings['weights_sha256']
+            or manifest.get('code_checkpoint_weights_sha256', settings.get('code_weights_sha256'))
+               != settings.get('code_weights_sha256')
+            or manifest.get('sequential_question_workers', 1) != 1
             or manifest.get('replaces_final_test') is not False
             or manifest.get('scores_used_for_tuning') is not False):
         raise ValueError('MLP poster plan does not match the lock, checkpoint, or the frozen 120 keys.')
@@ -272,12 +303,29 @@ def _ledger_config(manifest):
                 budget_nano_usd=settings['budget_nano_usd'], pricing=settings['pricing'])
 
 
+def _question_latency(ledger, names):
+    """Sum recorded provider completion latencies for this question's slots."""
+    responses = ledger.inspect()['responses']
+    total = 0.0
+    counted = 0
+    for name in names:
+        row = responses.get(name)
+        if row is None:
+            continue
+        latency = row.get('completion', {}).get('latency')
+        if isinstance(latency, (int, float)):
+            total += float(latency)
+            counted += 1
+    return total, counted
+
+
 def execute_item(item, settings, ledger, live, controllers: MLPControllerSet):
     names = slots(item, settings, controllers)
     controller = controllers.for_item(item)
     if not names or controller is None:
         return dict(schema_version=1, key=item['key'], benchmark=item['benchmark'], method=METHOD,
-                    status='unsupported', reason='mlp_answer_agreement_humaneval', prediction=None, slots=[])
+                    status='unsupported', reason='mlp_answer_agreement_humaneval', prediction=None, slots=[],
+                    generation_seconds=0.0, provider_latency_seconds=0.0, question_calls=0)
     state = ledger.inspect()
     if state['blocking_unknown_usage_attempts'] or state['bound_violations'] or state['model_errors']:
         raise RuntimeError('Unresolved MLP call blocks further dispatch. The saved journal was kept.')
@@ -286,20 +334,30 @@ def execute_item(item, settings, ledger, live, controllers: MLPControllerSet):
     if any(name not in state['responses'] for name in names) and live is None:
         raise RuntimeError('Uncommitted MLP slot has no provider. No call was invented.')
     from .runner import run_question
+    started = time.perf_counter()
     result = run_question(item['question'], backend, settings['agents'], settings['rounds'],
                           'dynamic', (), controller=controller,
                           answer_format=item['answer_format'], option_labels=item['option_labels'])
+    generation_seconds = time.perf_counter() - started
     if backend.pending:
         raise RuntimeError('MLP runner did not consume its call slots.')
     edges = [record['edges'] for record in result['trace']]
     samples = settings['agents'] * settings['rounds'] + (1 if item['answer_format'] == 'code' else 0)
+    provider_latency, question_calls = _question_latency(ledger, names)
+    # After explicit slot recovery, wall time covers only the live remainder; use the
+    # larger of wall and summed provider latencies so mean seconds stay comparable.
+    generation_seconds = max(generation_seconds, provider_latency)
     return dict(schema_version=1, key=item['key'], benchmark=item['benchmark'], method=METHOD,
                 prediction=result['prediction'], status='recorded', samples=samples,
                 slots=list(names), round_edges=edges,
-                feature_semantics=controller.provenance.get('feature_semantics'))
+                feature_semantics=controller.provenance.get('feature_semantics'),
+                generation_seconds=generation_seconds,
+                provider_latency_seconds=provider_latency,
+                question_calls=question_calls)
 
 
-def run(plan, root, authorization, *, stage='poster', resume=False, live_factory=None, evaluator=None):
+def run(plan, root, authorization, *, stage='poster', resume=False, live_factory=None, evaluator=None,
+        ledger_factory=Ledger):
     manifest, public = check(plan)
     if stage not in {'smoke', 'poster'}:
         raise ValueError('MLP poster runner supports smoke or poster only (full 2,286 needs the historical cohort).')
@@ -308,10 +366,11 @@ def run(plan, root, authorization, *, stage='poster', resume=False, live_factory
     if root.resolve() == plan or root.resolve() in plan.parents or plan in root.resolve().parents:
         raise ValueError('Plan and run directories must be separate.')
     selected = manifest['smoke_keys'] if stage == 'smoke' else manifest['poster_keys']
-    binding = dict(schema_version=1, kind='mlp_heldout_poster_v1', plan_id=manifest['plan_id'], method=METHOD,
+    binding = dict(schema_version=1, kind=manifest['profile'], plan_id=manifest['plan_id'], method=METHOD,
                    weights_sha256=manifest['checkpoint_weights_sha256'],
+                   code_weights_sha256=manifest.get('code_checkpoint_weights_sha256'),
                    mlp_threshold=manifest['settings']['mlp_threshold'], top_k=manifest['settings']['top_k'],
-                   stage=stage)
+                   stage=stage, sequential_question_workers=1)
     if root.exists() and (root / 'execution.json').is_file():
         if not resume or poc.read_json(root / 'execution.json') != binding:
             raise ValueError('Existing MLP journal requires explicit resume of the same binding.')
@@ -328,27 +387,31 @@ def run(plan, root, authorization, *, stage='poster', resume=False, live_factory
         _receipt(authorization, manifest, stage)
     if datetime.now(timezone.utc).date() >= datetime(2027, 1, 14).date():
         raise ValueError('Frozen model shutdown date reached. No provider was constructed.')
-    return _run_body(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding)
+    return _run_body(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding,
+                     ledger_factory)
 
 
-def _run_body(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding):
+def _run_body(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding,
+              ledger_factory=Ledger):
     live_box = {}
     try:
-        return _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding, live_box)
+        return _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding,
+                           live_box, ledger_factory)
     finally:
         live = live_box.get('live')
         if live is not None and hasattr(live, 'close'):
             live.close()
 
 
-def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding, live_box):
+def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, evaluator, binding, live_box,
+                ledger_factory=Ledger):
     settings = manifest['settings']
     controllers = controller_set(settings)
     live = None
     with writer(root):
         if not (root / 'execution.json').is_file():
             poc.write_json(root / 'execution.json', binding)
-        ledger = Ledger(root, manifest['plan_id'], _ledger_config(manifest))
+        ledger = ledger_factory(root, manifest['plan_id'], _ledger_config(manifest))
         if pending:
             state = ledger.inspect()
             needs_live = any(name not in state['responses']
@@ -364,6 +427,7 @@ def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, e
                                            max_output_tokens=settings['max_output_tokens'],
                                            temperature=settings['temperature'], timeout=settings['timeout'])
                 live_box['live'] = live
+            # One question at a time: no worker pool, no concurrent agent trials.
             for item in pending:
                 base._write(base._outcome_path(root, item['key']),
                             execute_item(item, settings, ledger, live, controllers))
@@ -374,10 +438,24 @@ def _run_locked(plan, root, manifest, selected, pending, by_key, live_factory, e
     return report(root)
 
 
+def _usage_config_from_plan(root):
+    for candidate in (root.parent / 'plan' / 'manifest.json', root.parent / 'manifest.json'):
+        if candidate.is_file():
+            settings = poc.read_json(candidate).get('settings')
+            if settings:
+                return dict(model=settings['model'], max_output_tokens=settings['max_output_tokens'],
+                            context_token_limit=settings['context_token_limit'],
+                            minimum_request_interval_seconds=settings['minimum_request_interval_seconds'],
+                            budget_nano_usd=settings['budget_nano_usd'], pricing=settings['pricing'])
+    return None
+
+
 def report(root):
     root = Path(root)
     binding = poc.read_json(root / 'execution.json')
     scores = [json.loads(path.read_text(encoding='utf-8')) for path in sorted((root / 'scores').glob('*.json'))]
+    outcomes = [json.loads(path.read_text(encoding='utf-8'))
+                for path in sorted((root / 'outcomes').glob('*.json'))]
     applicable = [row for row in scores if row['status'] == 'scored']
     correct = sum(row['correct'] is True for row in applicable)
     by_bench = {}
@@ -389,10 +467,39 @@ def report(root):
         elif row['status'] == 'scored':
             bucket['scored'] += 1
             bucket['correct'] += int(row['correct'] is True)
+    timed = [row for row in outcomes
+             if row.get('status') == 'recorded' and isinstance(row.get('generation_seconds'), (int, float))]
+    mean_seconds = statistics.mean(row['generation_seconds'] for row in timed) if timed else None
+    provider_rows = [row for row in timed if isinstance(row.get('provider_latency_seconds'), (int, float))]
+    mean_provider_latency = (statistics.mean(row['provider_latency_seconds'] for row in provider_rows)
+                             if provider_rows else None)
+    metrics = dict(mean_generation_seconds=mean_seconds,
+                   mean_provider_latency_seconds=mean_provider_latency,
+                   timed_questions=len(timed),
+                   physical_calls=None, known_cost_usd=None, known_tokens=None,
+                   input_tokens=None, output_tokens=None, cached_input_tokens=None)
+    config = _usage_config_from_plan(root)
+    if config is not None and (root / 'calls.jsonl').is_file():
+        # allow_abandoned: poster journals may retain explicit unknown-usage dispositions.
+        state = Ledger(root, binding['plan_id'], config, allow_abandoned=True).inspect()
+        tokens = state['known_tokens']
+        metrics.update(
+            physical_calls=state['physical_calls'],
+            known_cost_usd=state['known_cost_nano_usd'] / 1e9,
+            known_cost_nano_usd=state['known_cost_nano_usd'],
+            known_tokens=int(tokens.get('input_tokens', 0) + tokens.get('output_tokens', 0)),
+            input_tokens=int(tokens.get('input_tokens', 0)),
+            output_tokens=int(tokens.get('output_tokens', 0)),
+            cached_input_tokens=int(tokens.get('cached_input_tokens', 0)),
+            unknown_usage_attempts=state['unknown_usage_attempts'],
+            reserved_exposure_nano_usd=state['reserved_exposure_nano_usd'])
     return dict(method=binding['method'], plan_id=binding['plan_id'], stage=binding.get('stage'),
-                weights_sha256=binding.get('weights_sha256'), top_k=binding.get('top_k'),
+                profile=binding.get('kind'), weights_sha256=binding.get('weights_sha256'),
+                code_weights_sha256=binding.get('code_weights_sha256'),
+                top_k=binding.get('top_k'),
                 scored=len(applicable), correct=correct,
                 accuracy=(correct / len(applicable) if applicable else None),
                 unsupported=sum(row['status'] == 'unsupported' for row in scores),
                 by_benchmark=by_bench, scores_used_for_tuning=False, replaces_final_test=False,
-                provider_calls_made_by_report=0)
+                sequential_question_workers=binding.get('sequential_question_workers', 1),
+                provider_calls_made_by_report=0, **metrics)

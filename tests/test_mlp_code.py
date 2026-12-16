@@ -149,10 +149,13 @@ def test_mlp_final_answer_only_slots_keep_humaneval_unsupported():
     assert mlp.slots(item, settings, controllers) == ()
 
 
-def test_dual_lock_file_parses_without_code_checkpoint():
+def test_dual_lock_file_parses_with_locked_code_checkpoint():
     from src import mlp_final as mlp
     settings = mlp.configuration(mlp.DUAL_LOCK)
     assert settings['profile'] == 'mlp_heldout_poster_dual_v1'
-    assert settings['humaneval'] == 'unsupported_until_code_checkpoint'
-    assert settings['code_mlp_checkpoint'] is None
-    assert not mlp.controller_set(settings).supports_code
+    assert settings['humaneval'] == 'supported_with_code_checkpoint'
+    assert settings['code_mlp_checkpoint'] == (
+        'results/paired_humaneval/checkpoints/mlp_humaneval_python_ast_v1.pt')
+    assert settings['code_weights_sha256'] == (
+        '2b4adc8ad22e9381f0d29630ceeffafe97beb716f14e3cc75bab88be31d574fb')
+    assert mlp.controller_set(settings).supports_code
