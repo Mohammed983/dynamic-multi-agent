@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use ReWire in your research, please cite the accompanying paper."
+type: software
+title: "ReWire: Dynamic Topology Adaptation for Scalable Multi-Agent Reasoning"
+authors:
+  - family-names: Almakrami
+    given-names: Mohammed
+  - family-names: Nair
+    given-names: Ayan
+  - family-names: Elankumaran
+    given-names: Vaelone
+  - family-names: Kolli
+    given-names: Himanish
+repository-code: "https://github.com/Mohammed983/dynamic-multi-agent"
+url: "https://github.com/Mohammed983/dynamic-multi-agent"
+preferred-citation:
+  type: generic
+  title: "ReWire: Dynamic Topology Adaptation for Scalable Multi-Agent Reasoning"
+  authors:
+    - family-names: Almakrami
+      given-names: Mohammed
+    - family-names: Nair
+      given-names: Ayan
+    - family-names: Elankumaran
+      given-names: Vaelone
+    - family-names: Kolli
+      given-names: Himanish
+  year: 2026
+  notes: "Course research paper for CSE 585: Advanced Scalable Systems for Agentic AI, University of Michigan, Fall 2026."
+  url: "https://github.com/Mohammed983/dynamic-multi-agent"

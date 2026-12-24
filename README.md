@@ -1,15 +1,27 @@
-# Dynamic Multi-Agent Communication for LLM Reasoning
+# ReWire: Dynamic Topology Adaptation for Scalable Multi-Agent Reasoning
+
+**ReWire** is a research framework for studying **which LLM agents should communicate, and when**. Agents solve the same problem independently, exchange responses over a directed graph, and revise their answers across synchronized reasoning rounds. The proposed learned controller scores candidate communication edges so that the system can retain useful exchanges and reduce redundant context.
+
+## Research paper
+
+[**Read the ReWire paper (PDF)**](docs/paper/rewire.pdf)
+
+**ReWire: Dynamic Topology Adaptation for Scalable Multi-Agent Reasoning**
+
+Mohammed Almakrami, Ayan Nair, Vaelone Elankumaran, and Himanish Kolli.
+
+CSE 585: Advanced Scalable Systems for Agentic AI, University of Michigan, Fall 2026. Course research paper.
+
+The paper studies rule-based and learned controllers that adapt communication between reasoning rounds. Citation metadata is available in [CITATION.cff](CITATION.cff).
 
 For paper Table 4, the committed [token metrics packet](results/paper_token_metrics_20261215/README.md)
 includes all twelve methods' input/output token totals, per-question averages,
 supporting usage records, and ready-to-paste LaTeX. No inference rerun or private
 logs are needed to use or rebuild those tables.
 
-A research framework for studying **which LLM agents should communicate, and when**. Agents solve the same problem independently, exchange responses over a directed graph, and revise their answers across synchronized reasoning rounds. The proposed learned controller scores candidate communication edges so that the system can retain useful exchanges and reduce redundant context.
-
 This CSE 585 project includes a communication engine, fixed-topology baselines, a heuristic controller, benchmark-specific evaluation, and six research-framework integrations. Saved final comparison outcomes and the requested twelve-method single-worker timing study are complete; DySCo was subsequently excluded from the paper's evaluation scope. The teammate's MLP report describes real training and separate answer/code final-test studies, whose raw artifacts are not included in this clone. These results do not by themselves establish a learned-routing benefit over a matched baseline. Older readiness sections below retain their historical scope.
 
-**Writing the report:** start with [research intentions](RESEARCH_INTENT_HANDOFF.md),
+**Research background and evidence:** start with [research intentions](RESEARCH_INTENT_HANDOFF.md),
 then the [completed technical handoff](PAPER_HANDOFF.md), and
 [the teammate's MLP report](MLP_REPORT.txt). The technical handoff distinguishes
 locally checked evidence, reported results, historical contracts and missing artifacts.
@@ -652,6 +664,8 @@ The lower-level `run_baseline` CLI supports `--backend gemini` and `--backend mo
 ```text
 dynamic-multi-agent/
 ├── README.md
+├── CITATION.cff                # Project and preferred paper citation
+├── docs/paper/rewire.pdf        # ReWire course research paper
 ├── requirements.txt
 ├── pytest.ini
 ├── configs/                    # Baselines, backend settings, roles and diagnostics
